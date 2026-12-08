@@ -1,0 +1,27 @@
+# Simulador UR3 + Wrist Camera
+
+Simulador 3D en el navegador de un robot colaborativo UR3 con una cámara Robotiq Wrist Camera en la muñeca. La interfaz de programación sigue el esquema de una consola de robot (teach pendant), sin logotipos ni marcas del fabricante. Es material de formación y el modelo está simplificado.
+
+**Uso:** abre `index.html` en un navegador. No hace falta instalar nada; three.js se carga desde jsDelivr. También se puede publicar con GitHub Pages (Settings → Pages → rama `main`, carpeta raíz).
+
+## Qué incluye
+- Cinemática directa del UR3 con sus parámetros DH oficiales y cinemática inversa numérica. Las poses están en el sistema Base de la consola.
+- Wrist Camera en la brida: sensor desplazado 35,7 mm, cono de visión, zona que ve sobre la mesa e imagen de la cámara. El campo es el del manual con UR3: de 100 × 75 a 360 × 270 mm.
+- Pestañas Ejecutar, Programa, Instalación, Mover, E/S y Registro, con barra inferior de encendido, velocidad, play, paso a paso y stop.
+- Árbol de programa con subir, bajar, deshacer, rehacer, cortar, copiar, pegar, eliminar y suprimir.
+- Nodos:
+  - **Básico:** Mover (MoveJ, MoveL y MoveP con velocidad y aceleración), Punto de paso (fijo, relativo o variable; parar o mezclar con radio; Hasta), Dirección + Hasta, Esperar, Ajustar, Mensaje, Detener, Comentario, Carpeta y Ajustar carga.
+  - **Avanzado:** Bucle, SubProg, Asignación, Si / Sino si / Sino, Script, Evento, Hilo, Switch, Temporizador e Inicio.
+  - **Plantillas:** Buscar, Fuerza, Paletizado, Seguimiento de cinta y Atornillado. Fuerza, Seguimiento de cinta y Atornillado no se simulan físicamente.
+  - **URCaps:** Cam Locate (localiza piezas con un error de ±2 mm) y Pinza.
+- Varias piezas en la mesa (Instalación → Piezas), con un programa de ejemplo que hace Cam Locate y paletizado de 3 × 2.
+- Exportación aproximada a URScript.
+
+## Limitaciones
+- No hay dinámica.
+- Solo se detectan las colisiones con la mesa.
+- Fuerza, Seguimiento de cinta y Atornillado se simplifican.
+- Hay un eje de la cámara configurable (de 0 a 30°) porque el manual no es claro sobre la «línea de visión a 30°».
+
+## Código fuente
+`src/` contiene las piezas con las que se genera `index.html`: `sh src/build3.sh <url de three.min.js> > index.html`. Hay que ejecutarlo desde `src/`.

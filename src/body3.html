@@ -1,0 +1,154 @@
+<svg width="0" height="0" style="position:absolute" aria-hidden="true"><defs>
+<symbol id="i-run" viewBox="0 0 24 24"><rect x="3" y="3" width="18" height="18" rx="3"/><path d="M10 8l6 4-6 4z" fill="currentColor"/></symbol>
+<symbol id="i-prog" viewBox="0 0 24 24"><path d="M4 3h8l-4 5zM8 8v12M8 12h4M8 18h4"/><rect x="13" y="9.5" width="8" height="5"/><rect x="13" y="15.5" width="8" height="5"/></symbol>
+<symbol id="i-inst" viewBox="0 0 24 24"><path d="M3 21h18M7 21v-3h6v3M10 18l-2-6 6-5 4 2"/><circle cx="8" cy="12" r="1.6"/><circle cx="14" cy="7" r="1.6"/></symbol>
+<symbol id="i-move" viewBox="0 0 24 24"><path d="M12 2v20M2 12h20M12 2L9 5M12 2l3 3M12 22l-3-3M12 22l3-3M2 12l3-3M2 12l3 3M22 12l-3-3M22 12l-3 3"/></symbol>
+<symbol id="i-io" viewBox="0 0 24 24"><circle cx="12" cy="12" r="8.5"/><path d="M7 10h9l-3-3M17 14H8l3 3"/></symbol>
+<symbol id="i-log" viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="16"/><path d="M5 13h3l2-5 3 9 2-4h4"/></symbol>
+<symbol id="i-new" viewBox="0 0 24 24"><path d="M6 3h8l4 4v14H6zM12 10v7M8.5 13.5h7"/></symbol>
+<symbol id="i-open" viewBox="0 0 24 24"><path d="M3 6h7l2 2h9v12H3z"/></symbol>
+<symbol id="i-save" viewBox="0 0 24 24"><path d="M4 4h13l3 3v13H4zM8 4v5h8V4M8 20v-6h8v6"/></symbol>
+<symbol id="t-move" viewBox="0 0 24 24"><path d="M12 3v18M3 12h18M12 3l-3 3M12 3l3 3M12 21l-3-3M12 21l3-3M3 12l3-3M3 12l3 3M21 12l-3-3M21 12l-3 3"/></symbol>
+<symbol id="t-wp" viewBox="0 0 24 24"><circle cx="12" cy="12" r="6"/><circle cx="12" cy="12" r="1.5" fill="currentColor"/></symbol>
+<symbol id="t-dir" viewBox="0 0 24 24"><path d="M4 12h15M14 7l5 5-5 5"/></symbol>
+<symbol id="t-wait" viewBox="0 0 24 24"><circle cx="12" cy="12" r="8"/><path d="M12 7v5l3 2"/></symbol>
+<symbol id="t-set" viewBox="0 0 24 24"><rect x="3" y="8" width="18" height="8" rx="4"/><circle cx="16" cy="12" r="2" fill="currentColor"/></symbol>
+<symbol id="t-popup" viewBox="0 0 24 24"><path d="M4 5h16v11H9l-4 4z"/></symbol>
+<symbol id="t-halt" viewBox="0 0 24 24"><path d="M8 3h8l5 5v8l-5 5H8l-5-5V8z"/></symbol>
+<symbol id="t-comment" viewBox="0 0 24 24"><path d="M10 4L8 20M17 4l-2 16M4 9h17M3 15h17"/></symbol>
+<symbol id="t-folder" viewBox="0 0 24 24"><path d="M3 6h7l2 2h9v11H3z"/></symbol>
+<symbol id="t-payload" viewBox="0 0 24 24"><path d="M6 9h12l3 11H3zM9 9a3 3 0 0 1 6 0"/></symbol>
+<symbol id="t-loop" viewBox="0 0 24 24"><path d="M20 12a8 8 0 1 1-2.5-5.8M20 4v5h-5"/></symbol>
+<symbol id="t-if" viewBox="0 0 24 24"><path d="M12 3l9 9-9 9-9-9z"/></symbol>
+<symbol id="t-pallet" viewBox="0 0 24 24"><path d="M4 4h7v7H4zM13 4h7v7h-7zM4 13h7v7H4zM13 13h7v7h-7z"/></symbol>
+<symbol id="t-cam" viewBox="0 0 24 24"><rect x="3" y="7" width="18" height="13" rx="2"/><circle cx="12" cy="13.5" r="3.5"/><path d="M8 7l2-3h4l2 3"/></symbol>
+<symbol id="t-grip" viewBox="0 0 24 24"><path d="M6 3h12v7H6zM8 10v11M16 10v11"/></symbol>
+<symbol id="t-root" viewBox="0 0 24 24"><rect x="2" y="2" width="20" height="20"/><path d="M6 7h12l-6 10z" fill="#222" stroke="none"/></symbol>
+<symbol id="t-emp" viewBox="0 0 24 24"><rect x="2" y="4" width="20" height="16"/><path d="M6 12h12" stroke="#222" stroke-width="4"/></symbol>
+<symbol id="t-vars" viewBox="0 0 24 24"><rect x="2" y="2" width="20" height="20"/><path d="M7 7l10 10M17 7L7 17"/></symbol>
+<symbol id="t-until" viewBox="0 0 24 24"><path d="M3 12h12M11 7l5 5-5 5M20 5v14"/></symbol>
+<symbol id="t-sub" viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="16"/><path d="M8 9h8M8 13h8M8 17h5"/></symbol>
+<symbol id="t-call" viewBox="0 0 24 24"><path d="M4 12h12M12 7l5 5-5 5"/><rect x="18" y="6" width="3" height="12"/></symbol>
+<symbol id="t-assign" viewBox="0 0 24 24"><path d="M5 9h14M5 15h14"/></symbol>
+<symbol id="t-script" viewBox="0 0 24 24"><path d="M8 7l-5 5 5 5M16 7l5 5-5 5"/></symbol>
+<symbol id="t-event" viewBox="0 0 24 24"><path d="M13 2L5 14h6l-1 8 8-12h-6z"/></symbol>
+<symbol id="t-thread" viewBox="0 0 24 24"><path d="M6 3v18M12 3v18M18 3v18"/></symbol>
+<symbol id="t-switch" viewBox="0 0 24 24"><path d="M4 12h6M10 12l8-6M10 12h8M10 12l8 6"/></symbol>
+<symbol id="t-case" viewBox="0 0 24 24"><path d="M5 5v8h12M13 9l4 4-4 4"/></symbol>
+<symbol id="t-timer" viewBox="0 0 24 24"><circle cx="12" cy="13" r="8"/><path d="M12 13V9M9 2h6"/></symbol>
+<symbol id="t-home" viewBox="0 0 24 24"><path d="M3 11l9-8 9 8M6 9v11h12V9"/></symbol>
+<symbol id="t-seek" viewBox="0 0 24 24"><circle cx="10" cy="10" r="6"/><path d="M15 15l6 6"/></symbol>
+<symbol id="t-force" viewBox="0 0 24 24"><path d="M12 3v14M7 12l5 5 5-5M4 21h16"/></symbol>
+<symbol id="t-conv" viewBox="0 0 24 24"><rect x="2" y="9" width="20" height="7" rx="3.5"/><circle cx="6" cy="12.5" r="1.3"/><circle cx="18" cy="12.5" r="1.3"/></symbol>
+<symbol id="t-screw" viewBox="0 0 24 24"><path d="M8 3h8v4H8zM12 7v14M9 10l6 2M9 14l6 2"/></symbol>
+<symbol id="b-up" viewBox="0 0 24 24"><path d="M12 4l7 8h-4v8H9v-8H5z" fill="currentColor"/></symbol>
+<symbol id="b-dn" viewBox="0 0 24 24"><path d="M12 20l7-8h-4V4H9v8H5z" fill="currentColor"/></symbol>
+<symbol id="b-undo" viewBox="0 0 24 24"><path d="M9 7L4 12l5 5M4 12h11a5 5 0 0 1 0 10"/></symbol>
+<symbol id="b-redo" viewBox="0 0 24 24"><path d="M15 7l5 5-5 5M20 12H9a5 5 0 0 0 0 10"/></symbol>
+<symbol id="b-cut" viewBox="0 0 24 24"><circle cx="6" cy="18" r="3"/><circle cx="18" cy="18" r="3"/><path d="M8 16L18 3M16 16L6 3"/></symbol>
+<symbol id="b-copy" viewBox="0 0 24 24"><rect x="8" y="8" width="12" height="13"/><path d="M4 16V3h12"/></symbol>
+<symbol id="b-paste" viewBox="0 0 24 24"><rect x="5" y="4" width="14" height="17"/><path d="M9 3h6v3H9zM8 11h8M8 15h8"/></symbol>
+<symbol id="b-del" viewBox="0 0 24 24"><path d="M4 6h16M9 6V3h6v3M6 6l1 15h10l1-15M10 10v8M14 10v8"/></symbol>
+<symbol id="b-sup" viewBox="0 0 24 24"><rect x="2" y="7" width="20" height="10" stroke-dasharray="3 2"/><path d="M5 12h14"/></symbol>
+</defs></svg>
+<div class="pc">
+<header class="tb">
+ <nav class="tt" role="tablist" aria-label="Pantallas">
+  <button role="tab" data-page="run" aria-selected="false"><svg class="i"><use href="#i-run"/></svg>Ejecutar</button>
+  <button role="tab" data-page="program" aria-selected="true"><svg class="i"><use href="#i-prog"/></svg>Programa</button>
+  <button role="tab" data-page="install" aria-selected="false"><svg class="i"><use href="#i-inst"/></svg>Instalación</button>
+  <button role="tab" data-page="move" aria-selected="false"><svg class="i"><use href="#i-move"/></svg>Mover</button>
+  <button role="tab" data-page="io" aria-selected="false"><svg class="i"><use href="#i-io"/></svg>E/S</button>
+  <button role="tab" data-page="log" aria-selected="false"><svg class="i"><use href="#i-log"/></svg>Registro</button>
+ </nav>
+ <div class="pinfo"><span>PROGRAMA</span><b id="pname">—</b><span>INSTALACIÓN</span><b>ur3_wrist_camera</b></div>
+ <div class="fb"><button id="fNew"><svg class="i"><use href="#i-new"/></svg>Nuevo</button><button id="fOpen"><svg class="i"><use href="#i-open"/></svg>Abrir</button><button id="fSave"><svg class="i"><use href="#i-save"/></svg>Guardar</button></div>
+</header>
+<main class="pages">
+ <section class="page" id="pg-run" hidden>
+  <div class="slot" id="slot-run"></div>
+  <div class="pane">
+   <h2 id="runName">Programa</h2>
+   <div class="status" id="runState">Detenido</div>
+   <p class="mut" id="runLine">—</p>
+   <div class="stats"><div class="st"><small>Tiempo de ciclo</small><b id="runTime">0,0 s</b></div><div class="st"><small>Piezas en la mesa</small><b id="runParts">—</b></div></div>
+   <h3>Variables</h3><table class="vars"><tbody id="varsRun"></tbody></table>
+  </div>
+ </section>
+ <section class="page" id="pg-program">
+  <div class="nl" aria-label="Lista de nodos">
+   <div class="acc" open><button>Básico</button><div>
+    <button data-add="move">Mover</button><button data-add="wp">Punto de paso</button><button data-add="dir">Dirección</button><button data-add="wait">Esperar</button><button data-add="set">Ajustar</button><button data-add="popup">Mensaje</button><button data-add="halt">Detener</button><button data-add="comment">Comentario</button><button data-add="folder">Carpeta</button><button data-add="payload">Ajustar carga</button>
+   </div></div>
+   <div class="acc"><button>Avanzado</button><div><button data-add="loop">Bucle</button><button data-add="sub">SubProg</button><button data-add="assign">Asignación</button><button data-add="if">Si</button><button data-add="script">Script</button><button data-add="event">Evento</button><button data-add="thread">Hilo</button><button data-add="switch">Switch</button><button data-add="timer">Temporizador</button><button data-add="home">Inicio</button></div></div>
+   <div class="acc"><button>Plantillas</button><div><button data-add="seek">Buscar</button><button data-add="force">Fuerza</button><button data-add="pallet">Paletizado</button><button data-add="conveyor">Seguimiento de cinta</button><button data-add="screw">Atornillado</button></div></div>
+   <div class="acc" open><button>URCaps</button><div><button data-add="cam">Cam Locate</button><button data-add="grip">Pinza</button></div></div>
+  </div>
+  <div class="tree">
+   <div class="srch"><input type="text" id="search" placeholder="Buscar en el programa" aria-label="Buscar en el programa"></div>
+   <div class="rows" id="rows" role="tree"></div>
+   <div class="tbar">
+    <button id="bUp" title="Subir" aria-label="Subir"><svg><use href="#b-up"/></svg></button><button id="bDn" title="Bajar" aria-label="Bajar"><svg><use href="#b-dn"/></svg></button>
+    <button id="bUndo" title="Deshacer" aria-label="Deshacer"><svg><use href="#b-undo"/></svg></button><button id="bRedo" title="Rehacer" aria-label="Rehacer"><svg><use href="#b-redo"/></svg></button>
+    <button id="bCut" title="Cortar" aria-label="Cortar"><svg><use href="#b-cut"/></svg></button><button id="bCopy" title="Copiar" aria-label="Copiar"><svg><use href="#b-copy"/></svg></button><button id="bPaste" title="Pegar" aria-label="Pegar"><svg><use href="#b-paste"/></svg></button>
+    <button id="bDel" title="Eliminar" aria-label="Eliminar"><svg><use href="#b-del"/></svg></button><button id="bSup" title="Suprimir (desactivar)" aria-label="Suprimir"><svg><use href="#b-sup"/></svg></button>
+   </div>
+  </div>
+  <div class="rp">
+   <div class="rt" role="tablist"><button role="tab" data-rt="cmd" aria-selected="true">Comando</button><button role="tab" data-rt="gfx" aria-selected="false">Gráficos</button><button role="tab" data-rt="var" aria-selected="false">Variables</button></div>
+   <div class="rb"><div id="cmd"></div><div id="slot-prog" class="slot" hidden></div><div id="varP" class="pane" hidden><table class="vars"><tbody id="varsProg"></tbody></table></div></div>
+  </div>
+ </section>
+ <section class="page" id="pg-install" hidden>
+  <div class="nl im" id="imenu">
+   <h3>General</h3><button data-im="tcp" aria-selected="true">TCP</button><button data-im="payload" aria-selected="false">Carga útil</button><button data-im="mount" aria-selected="false">Montaje</button>
+   <h3>URCaps</h3><button data-im="camera" aria-selected="false">Wrist Camera</button><button data-im="gripper" aria-selected="false">Pinza</button>
+   <h3>Escena</h3><button data-im="parts" aria-selected="false">Piezas</button>
+  </div>
+  <div class="pane" id="icont"></div>
+  <div class="slot" id="slot-inst"></div>
+ </section>
+ <section class="page" id="pg-move" hidden>
+  <div class="slot" id="slot-move"></div>
+  <div class="pane">
+   <p class="mut" id="mvSt" aria-live="polite"></p>
+   <h3>Herramienta (TCP) respecto a Base</h3>
+   <div class="pose">
+    <label>X (mm)<input type="number" step="1" id="p0"></label><label>Y (mm)<input type="number" step="1" id="p1"></label><label>Z (mm)<input type="number" step="1" id="p2"></label>
+    <label>RX (rad)<input type="number" step="0.01" id="p3"></label><label>RY (rad)<input type="number" step="0.01" id="p4"></label><label>RZ (rad)<input type="number" step="0.01" id="p5"></label>
+   </div>
+   <div class="row"><button class="btn" id="goJ">Ir a la pose (MoveJ)</button><button class="btn" id="goL">Ir a la pose (MoveL)</button></div>
+   <h3>Mover herramienta (mantén pulsado)</h3>
+   <div class="row" style="align-items:center"><div class="seg" id="frame"><button aria-pressed="true" data-f="base">Base</button><button aria-pressed="false" data-f="tool">Herramienta</button></div></div><div class="row"><label style="display:flex;gap:8px;align-items:center;font-size:13px;flex:1">Velocidad <input type="range" id="jogV" min="5" max="150" value="50"><output id="jogVo" style="white-space:nowrap">50 mm/s</output></label></div>
+   <div class="jog" id="jog">
+    <button data-a="0" data-s="-1">−X</button><button data-a="0" data-s="1">+X</button><button data-a="1" data-s="-1">−Y</button><button data-a="1" data-s="1">+Y</button><button data-a="2" data-s="-1">−Z</button><button data-a="2" data-s="1">+Z</button>
+    <button data-a="3" data-s="-1">−RX</button><button data-a="3" data-s="1">+RX</button><button data-a="4" data-s="-1">−RY</button><button data-a="4" data-s="1">+RY</button><button data-a="5" data-s="-1">−RZ</button><button data-a="5" data-s="1">+RZ</button>
+   </div>
+   <h3>Mover articulaciones (grados)</h3>
+   <div id="joints"></div>
+   <div class="row"><button class="btn" id="home">Home</button><button class="btn" id="ready">Posición de trabajo</button><button class="btn" id="toSnap">Posición de foto</button></div>
+   <div class="row"><button class="btn" id="gOpen">Abrir pinza</button><button class="btn" id="gClose">Cerrar pinza</button></div>
+  </div>
+ </section>
+ <section class="page" id="pg-io" hidden><div class="pane">
+  <h2>Entradas y salidas</h2>
+  <h3>Salidas digitales (pulsa para cambiar)</h3><div class="io" id="dout"></div>
+  <h3>Herramienta</h3><div class="io" id="tio"></div>
+  <p class="mut">La pinza se controla con su URCap; las salidas digitales se cambian con el nodo Ajustar.</p>
+ </div></section>
+ <section class="page" id="pg-log" hidden><div class="pane"><h2>Registro</h2><div class="log" id="log" aria-live="polite"></div></div></section>
+</main>
+<footer class="bb">
+ <button class="pw on" id="power"><i></i><span id="powerL">Normal</span></button>
+ <div class="spd"><input type="range" id="spd" min="5" max="100" value="60" aria-label="Velocidad"><span id="spdo">Velocidad 60 %</span></div>
+ <div class="ctl"><button id="play" title="Ejecutar" aria-label="Ejecutar"><svg viewBox="0 0 24 24" id="playIc"><path d="M7 4l13 8-13 8z"/></svg></button><button id="stepB" title="Paso a paso" aria-label="Paso a paso"><svg viewBox="0 0 24 24"><path d="M5 4l10 8-10 8zM17 4h3v16h-3z"/></svg></button><button id="stop" title="Parar" aria-label="Parar"><svg viewBox="0 0 24 24"><rect x="5" y="5" width="14" height="14"/></svg></button></div>
+ <div class="sim"><span>Simulación</span><i></i></div>
+</footer>
+</div>
+<div class="stage" id="stage">
+ <div class="loading" id="loading">Cargando el motor 3D…</div>
+ <canvas id="view" aria-label="Vista 3D de la célula con el robot UR3"></canvas>
+ <div class="vbtns"><button data-view="iso">Perspectiva</button><button data-view="top">Superior</button><button data-view="front">Frontal</button><button data-view="side">Lateral</button><button id="tgCone" aria-pressed="true">Cono</button><button id="tgTrail" aria-pressed="true">Trayectoria</button></div>
+ <div class="cam"><canvas id="camView" width="320" height="240" aria-label="Imagen de la Wrist Camera"></canvas><canvas id="camOver" width="320" height="240"></canvas><div class="camcap"><span>Wrist Camera</span><span id="camCap">—</span></div></div>
+</div>
+<div class="modal" id="modal" hidden><div class="mbox" role="dialog" aria-modal="true" aria-labelledby="mT"><h4 id="mT"></h4><div class="mc"><div id="mB"></div><div class="row" id="mA"></div></div></div></div>

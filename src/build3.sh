@@ -1,0 +1,1 @@
+{ cat head3.html body3.html; echo "<script src=\"$1\"></script>"; echo "<script>"; grep -v "module.exports" kin.js; cat app3.js; echo "</script></body></html>"; }

@@ -1,0 +1,624 @@
+{
+const $=s=>document.querySelector(s),$$=s=>[...document.querySelectorAll(s)];
+const PI=Math.PI,d2r=PI/180,r2d=180/PI;
+if(!window.THREE){$('#loading').textContent='No se pudo cargar el motor 3D (three.js). Recarga la página.';throw new Error('THREE')}
+$('#loading').remove();
+const CAM_Z=0.0135,SENS=[0,0.0357,0.0135],HFOV=2*Math.atan(180/347),VFOV=2*Math.atan(135/347);
+const PW=0.05,PD=0.03,PH=0.025,SNAP_C=[0.31,-0.06,0.29],PAL0={x:0.10,y:0.22};
+const DEF_PARTS=[{x:0.32,y:-0.08,a:15*d2r},{x:0.25,y:-0.03,a:-30*d2r},{x:0.37,y:-0.015,a:60*d2r}];
+const HOME=[0,-90,0,-90,0,0].map(v=>v*d2r),READY=[0,-90,90,-90,-90,0].map(v=>v*d2r);
+const JN=['Base','Hombro','Codo','Muñeca 1','Muñeca 2','Muñeca 3'];
+const S={q:READY.slice(),tcpZ:0.15,grip:true,gw:0.085,held:null,parts:[],pid:1,tilt:0,payload:0.3,frame:'base',jog:null,jj:null,jogV:50,running:false,paused:false,step:false,speed:0.6,power:true,cone:true,trail:true,det:null,err:'',warn:'',col:false,DO:Array(8).fill(false),t0:0,tRun:0};
+const V={};
+const tcpM=()=>K.tr(0,0,S.tcpZ);
+const ad=(p,z,s)=>[p[0]+z[0]*s,p[1]+z[1]*s,p[2]+z[2]*s];
+const apply=(T,v)=>[T[0]*v[0]+T[1]*v[1]+T[2]*v[2]+T[3],T[4]*v[0]+T[5]*v[1]+T[6]*v[2]+T[7],T[8]*v[0]+T[9]*v[1]+T[10]*v[2]+T[11]];
+const down=(x,y,z,yaw)=>K.mul(K.tr(x,y,z),K.mul(K.rz(yaw),K.rx(PI)));
+const partT=p=>K.mul(K.tr(p.x,p.y,0),K.rz(p.a));
+const wrapH=a=>((a+PI/2)%PI+PI)%PI-PI/2;
+const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const mm=v=>(v*1000).toFixed(1),f1=v=>v.toFixed(1).replace('.',',');
+
+/* ================= escena 3D ================= */
+const stage=$('#stage'),view=$('#view');
+const R=new THREE.WebGLRenderer({canvas:view,antialias:true});
+R.setPixelRatio(Math.min(devicePixelRatio,2));R.shadowMap.enabled=true;R.shadowMap.type=THREE.PCFSoftShadowMap;R.outputEncoding=THREE.sRGBEncoding;
+const R2=new THREE.WebGLRenderer({canvas:$('#camView'),antialias:true});R2.setPixelRatio(1);R2.setSize(320,240,false);R2.outputEncoding=THREE.sRGBEncoding;R2.setClearColor(0x30353a);
+const scene=new THREE.Scene();
+const cam=new THREE.PerspectiveCamera(38,1,0.01,30);cam.layers.enable(1);
+scene.add(new THREE.HemisphereLight(0xffffff,0x6f757b,0.55));
+const sun=new THREE.DirectionalLight(0xffffff,0.62);sun.position.set(1.0,2.4,1.4);sun.castShadow=true;sun.shadow.mapSize.set(2048,2048);
+Object.assign(sun.shadow.camera,{left:-1,right:1,top:1,bottom:-1,near:0.5,far:6});sun.shadow.bias=-0.0004;scene.add(sun);
+const rg=new THREE.Group();rg.rotation.x=-PI/2;scene.add(rg);
+const M=(c,o={})=>new THREE.MeshStandardMaterial({color:c,roughness:0.55,metalness:0.12,...o});
+const mGray=M(0xd3d7da),mBlue=M(0x2f86c8,{roughness:0.4}),mDark=M(0x34393f),mBlack=M(0x17191c,{roughness:0.35,metalness:0.3}),mLens=M(0x0f2a40,{roughness:0.08,metalness:0.7}),mTable=M(0xc8cbc4,{roughness:0.9,metalness:0}),mLeg=M(0x8c9298),mPart=M(0xf08a24,{roughness:0.5}),mSteel=M(0xa0a7ad,{metalness:0.6,roughness:0.3});
+const box=(w,d,h,mat,x,y,z,par=rg)=>{const m=new THREE.Mesh(new THREE.BoxGeometry(w,d,h),mat);m.position.set(x,y,z);m.castShadow=m.receiveShadow=true;par.add(m);return m};
+box(1.1,1.2,0.04,mTable,0.2,0,-0.02).castShadow=false;
+for(const[x,y]of[[-0.3,-0.55],[0.7,-0.55],[-0.3,0.55],[0.7,0.55]])box(0.05,0.05,0.72,mLeg,x,y,-0.4);
+const grid=new THREE.GridHelper(1.0,20,0x9aa0a6,0xb9bec2);grid.rotation.x=PI/2;grid.position.set(0.2,0,0.0006);grid.material.transparent=true;grid.material.opacity=0.45;rg.add(grid);
+const baseAx=new THREE.AxesHelper(0.15);baseAx.position.z=0.002;baseAx.layers.set(1);rg.add(baseAx);
+const palG=new THREE.Group();rg.add(palG);
+const geoC=new THREE.CylinderGeometry(1,1,1,40),Yv=new THREE.Vector3(0,1,0),va=new THREE.Vector3(),vb=new THREE.Vector3(),vd=new THREE.Vector3();
+const L1=0.12,L2=0.027,P=(F,i)=>K.pos(F[i]),Z=(F,i)=>K.col(F[i],2);
+const LINKS=[
+ [mGray,0.064,F=>[P(F,0),ad(P(F,0),Z(F,0),0.07)]],[mBlue,0.065,F=>[ad(P(F,0),Z(F,0),0.07),ad(P(F,0),Z(F,0),0.078)]],[mGray,0.046,F=>[ad(P(F,0),Z(F,0),0.078),ad(P(F,1),Z(F,0),0.046)]],
+ [mGray,0.046,F=>[ad(P(F,1),Z(F,1),-0.05),ad(P(F,1),Z(F,1),L1+0.045)]],[mBlue,0.047,F=>[ad(P(F,1),Z(F,1),L1+0.045),ad(P(F,1),Z(F,1),L1+0.055)]],[mGray,0.034,F=>[ad(P(F,1),Z(F,1),L1),ad(P(F,2),Z(F,1),L1)]],
+ [mGray,0.038,F=>[ad(P(F,2),Z(F,2),L2-0.04),ad(P(F,2),Z(F,2),L1+0.04)]],[mBlue,0.039,F=>[ad(P(F,2),Z(F,2),L2-0.05),ad(P(F,2),Z(F,2),L2-0.04)]],[mGray,0.028,F=>[ad(P(F,2),Z(F,2),L2),ad(P(F,3),Z(F,2),L2)]],
+ [mGray,0.032,F=>[ad(P(F,3),Z(F,3),L2-0.035),ad(P(F,4),Z(F,3),0.035)]],[mBlue,0.033,F=>[ad(P(F,4),Z(F,3),0.035),ad(P(F,4),Z(F,3),0.043)]],
+ [mGray,0.032,F=>[ad(P(F,4),Z(F,4),-0.035),ad(P(F,5),Z(F,4),0.035)]],[mBlue,0.033,F=>[ad(P(F,4),Z(F,4),-0.043),ad(P(F,4),Z(F,4),-0.035)]],
+ [mGray,0.032,F=>[ad(P(F,5),Z(F,5),-0.035),ad(P(F,6),Z(F,5),-0.008)]],[mSteel,0.031,F=>[ad(P(F,6),Z(F,5),-0.008),P(F,6)]]
+].map(([mat,r,fn])=>{const m=new THREE.Mesh(geoC,mat);m.castShadow=m.receiveShadow=true;rg.add(m);return{m,r,fn}});
+function placeCyl(o,a,b){va.fromArray(a);vb.fromArray(b);vd.subVectors(vb,va);const L=vd.length();o.m.position.addVectors(va,vb).multiplyScalar(0.5);o.m.quaternion.setFromUnitVectors(Yv,vd.normalize());o.m.scale.set(o.r,L,o.r)}
+const fl=new THREE.Group();fl.matrixAutoUpdate=false;rg.add(fl);
+const zc=(mat,r,z0,z1,x=0,y=0,par=fl)=>{const m=new THREE.Mesh(geoC,mat);m.rotation.x=PI/2;m.scale.set(r,z1-z0,r);m.position.set(x,y,(z0+z1)/2);m.castShadow=true;par.add(m);return m};
+zc(mBlack,0.0375,-0.0089,CAM_Z);zc(mDark,0.0125,CAM_Z,0.0152,0,SENS[1]);zc(mLens,0.0085,CAM_Z,0.0168,0,SENS[1]);box(0.012,0.014,0.012,mDark,0,-0.042,0.0,fl);
+const gg=new THREE.Group();fl.add(gg);
+zc(mDark,0.031,CAM_Z,0.0235,0,0,gg);box(0.082,0.04,0.064,mDark,0,0,0.0555,gg);box(0.084,0.042,0.008,mBlack,0,0,0.08,gg);
+const fing=[-1,1].map(s=>{const g=new THREE.Group();gg.add(g);box(0.012,0.022,0.0755,mSteel,s*0.006,0,0.12575,g);return g});
+const tcpAx=new THREE.AxesHelper(0.05);tcpAx.layers.set(1);fl.add(tcpAx);
+const wc=new THREE.PerspectiveCamera(VFOV*r2d,4/3,0.005,4);const cm=new THREE.Group();cm.position.set(...SENS);fl.add(cm);cm.add(wc);
+function setTilt(t){S.tilt=t;cm.quaternion.setFromRotationMatrix(new THREE.Matrix4().makeBasis(new THREE.Vector3(1,0,0),new THREE.Vector3(0,-Math.cos(t),-Math.sin(t)),new THREE.Vector3(0,Math.sin(t),-Math.cos(t))))}
+const frG=new THREE.BufferGeometry();frG.setAttribute('position',new THREE.BufferAttribute(new Float32Array(48),3));
+const frL=new THREE.LineSegments(frG,new THREE.LineBasicMaterial({color:0x0B63A6}));frL.layers.set(1);frL.frustumCulled=false;scene.add(frL);
+const fpG=new THREE.BufferGeometry();fpG.setAttribute('position',new THREE.BufferAttribute(new Float32Array(12),3));fpG.setIndex([0,1,2,0,2,3]);
+const fpM=new THREE.Mesh(fpG,new THREE.MeshBasicMaterial({color:0x2f86c8,transparent:true,opacity:0.18,side:THREE.DoubleSide,depthWrite:false}));fpM.layers.set(1);fpM.frustumCulled=false;scene.add(fpM);
+const partMeshes=new Map(),geoP=new THREE.BoxGeometry(PW,PD,PH),edP=new THREE.EdgesGeometry(geoP),mEd=new THREE.LineBasicMaterial({color:0x6b3200});
+function partMesh(p){let g=partMeshes.get(p.id);if(!g){g=new THREE.Group();const b=new THREE.Mesh(geoP,mPart);b.position.z=PH/2;b.castShadow=b.receiveShadow=true;b.add(new THREE.LineSegments(edP,mEd));g.add(b);rg.add(g);partMeshes.set(p.id,g)}return g}
+function syncMeshes(){for(const[id,g]of partMeshes)if(!S.parts.some(p=>p.id===id)){rg.remove(g);partMeshes.delete(id)}}
+const featAx=new THREE.AxesHelper(0.06);featAx.layers.set(1);featAx.visible=false;rg.add(featAx);
+const TN=4000,trG=new THREE.BufferGeometry();trG.setAttribute('position',new THREE.BufferAttribute(new Float32Array(TN*3),3));trG.setDrawRange(0,0);
+const trL=new THREE.Line(trG,new THREE.LineBasicMaterial({color:0xf08a24}));trL.layers.set(1);trL.frustumCulled=false;rg.add(trL);let trN=0,trLast=null;
+function trail(p){if(!S.trail)return;if(trLast&&Math.hypot(p[0]-trLast[0],p[1]-trLast[1],p[2]-trLast[2])<0.002)return;if(trN>=TN)trN=0;trG.attributes.position.array.set(p,trN*3);trN++;trG.setDrawRange(0,trN);trG.attributes.position.needsUpdate=true;trLast=p}
+const clearTrail=()=>{trN=0;trLast=null;trG.setDrawRange(0,0)};
+
+/* ================= cinemática ================= */
+let FK=K.fk(S.q,tcpM());
+function check(q){const{F,tool}=K.fk(q,tcpM());const f=F[6];const pts=[apply(f,[0,0,CAM_Z])];if(S.grip)pts.push(apply(f,[0.045,0,0.16]),apply(f,[-0.045,0,0.16]),apply(f,[0,0,0.163]));
+ let col=pts.some(p=>p[2]<-0.001)||[2,3,4,5,6].some(i=>F[i][11]<0.03);
+ if(S.held){const T=K.mul(f,S.held.rel);for(const c of[[1,1],[1,-1],[-1,1],[-1,-1]])if(apply(T,[c[0]*PW/2,c[1]*PD/2,0])[2]<-0.002)col=true}
+ return{F,tool,col}}
+function setQ(q,strict){const c=check(q);if(strict&&c.col)throw new Error('Parada de protección: colisión con la mesa');S.q=q;FK=c;S.col=c.col}
+function sing(q){const w=[];if(Math.abs(Math.sin(q[4]))<0.035)w.push('muñeca');if(Math.abs(Math.sin(q[2]))<0.035)w.push('codo');const p=K.pos(FK.F[5]);if(Math.hypot(p[0],p[1])<0.06)w.push('hombro');return w}
+function ikAny(T,seeds){for(const s of seeds){const r=K.ik(T,s,tcpM(),160);if(r.ok&&!check(r.q).col)return r.q}return null}
+const toolOf=(q,tcp)=>K.fk(q,tcp||tcpM()).tool;
+
+/* ================= movimiento ================= */
+let mo=null,waits=[];
+function trap(D,v,a){D=Math.abs(D);if(D<1e-9||v<=0)return{T:0.05,f:()=>1};a=Math.max(a,1e-6);const ta=v/a,da=0.5*a*ta*ta;
+ if(2*da>=D){const tp=Math.sqrt(D/a),T=2*tp;return{T,f:t=>{t=Math.min(Math.max(t,0),T);return(t<tp?0.5*a*t*t:D-0.5*a*(T-t)**2)/D}}}
+ const tc=(D-2*da)/v,T=2*ta+tc;return{T,f:t=>{t=Math.min(Math.max(t,0),T);return(t<ta?0.5*a*t*t:t<ta+tc?da+v*(t-ta):D-0.5*a*(T-t)**2)/D}}}
+const cosP=T=>({T,f:t=>0.5-0.5*Math.cos(PI*Math.min(1,t/T))});
+function tween(pr,step,o={}){return new Promise((res,rej)=>{mo={T:Math.max(pr.T,0.05),f:pr.f,t:0,step,res,rej,real:o.real,until:o.until}})}
+function stopMotion(msg){if(mo){const r=mo.rej;mo=null;r(new Error(msg))}}
+function waitSec(sec){return new Promise((res,rej)=>waits.push({left:+sec||0,res,rej}))}
+function moveJ(qt,v=60,a=80,until){const q0=S.q.slice(),D=Math.max(...qt.map((x,i)=>Math.abs(x-q0[i])));return tween(trap(D,v*d2r,a*d2r),s=>setQ(q0.map((x,i)=>x+(qt[i]-x)*s),true),{until})}
+function lineProf(dist,ang,v,a){const p1=trap(dist,v,a),p2=trap(ang,1.05,1.4);return p1.T>=p2.T?p1:p2}
+function ikStep(T,tcp){const r=K.ik(T,S.q,tcp,40);if(!r.ok)throw new Error('MoveL: la línea recta sale del alcance del robot');if(Math.max(...r.q.map((x,i)=>Math.abs(x-S.q[i])))>0.3)throw new Error('MoveL: la trayectoria pasa por una singularidad');setQ(r.q,true)}
+function moveL(Tt,v=0.25,a=1.2,until,tcp=tcpM()){const T0=K.fk(S.q,tcp).tool,p0=K.pos(T0),p1=K.pos(Tt),q0=K.m2q(T0),q1=K.m2q(Tt);const dist=Math.hypot(p1[0]-p0[0],p1[1]-p0[1],p1[2]-p0[2]);const dot=Math.min(1,Math.abs(q0.reduce((s,x,i)=>s+x*q1[i],0))),ang=2*Math.acos(dot);
+ return tween(lineProf(dist,ang,v,a),s=>ikStep(K.q2m(K.slerp(q0,q1,s),p0.map((x,i)=>x+(p1[i]-x)*s)),tcp),{until})}
+function graspable(){if(!S.grip)return null;const T=FK.tool,p=K.pos(T),z=K.col(T,2),x=K.col(T,0);if(z[2]>-0.95||p[2]<0.003||p[2]>PH+0.004)return null;
+ return S.parts.find(c=>Math.hypot(p[0]-c.x,p[1]-c.y)<0.012&&Math.abs(x[0]*-Math.sin(c.a)+x[1]*Math.cos(c.a))>Math.cos(12*d2r))||null}
+function gripper(close){const g0=S.gw;let g1=0.085;
+ if(close){const p=graspable();if(p){g1=PD;S.held={id:p.id,rel:K.mul(K.inv(FK.F[6]),partT(p))};log(`Pinza cerrada: pieza ${p.id} agarrada`,'o')}else{g1=0;log('Pinza cerrada sin pieza')}}
+ else if(S.held){const id=S.held.id;release();log(`Pinza abierta: pieza ${id} soltada`)}
+ return tween(cosP(0.6),s=>{S.gw=g0+(g1-g0)*s},{real:true})}
+function release(){const T=K.mul(FK.F[6],S.held.rel),p=S.parts.find(x=>x.id===S.held.id);S.held=null;if(p){p.x=T[3];p.y=T[7];p.a=Math.atan2(T[4],T[0])}save()}
+function contact(){const f=FK.F[6],tip=apply(f,[0,0,S.grip?0.1635:CAM_Z]);let surf=0;for(const p of S.parts){if(S.held&&S.held.id===p.id)continue;const dx=tip[0]-p.x,dy=tip[1]-p.y,c=Math.cos(p.a),s=Math.sin(p.a);if(Math.abs(dx*c+dy*s)<PW/2&&Math.abs(-dx*s+dy*c)<PD/2)surf=PH}return tip[2]<=surf+0.0008}
+/* trayectorias con mezcla (blend) */
+const lerpV=(a,b,t)=>a.map((v,i)=>v+(b[i]-v)*t),d3=(a,b)=>Math.hypot(a[0]-b[0],a[1]-b[1],a[2]-b[2]);
+function buildPieces(P,X,R,Qs){const L=[];let st=P[0],qs=Qs&&Qs[0];
+ for(let i=1;i<P.length;i++){const last=i===P.length-1;let end=P[i],qe=Qs&&Qs[i],cn=null;
+  if(!last&&R[i]>0){const fi=Math.min(0.5,R[i]/Math.max(d3(X[i-1],X[i]),1e-6)),fo=Math.min(0.5,R[i]/Math.max(d3(X[i],X[i+1]),1e-6));
+   end=lerpV(P[i],P[i-1],fi);qe=Qs&&K.slerp(Qs[i-1],Qs[i],1-fi);cn={k:'b',a:end,c:P[i],b:lerpV(P[i],P[i+1],fo),qa:qe,qb:Qs&&K.slerp(Qs[i],Qs[i+1],fo),wp:i}}
+  L.push({k:'l',a:st,b:end,qa:qs,qb:qe,wp:i});if(cn){L.push(cn);st=cn.b;qs=cn.qb}else{st=end;qs=qe}}return L}
+const evalPiece=(p,t)=>p.k==='l'?lerpV(p.a,p.b,t):p.a.map((v,i)=>(1-t)*(1-t)*v+2*(1-t)*t*p.c[i]+t*t*p.b[i]);
+/* ================= cámara ================= */
+const vo=new THREE.Vector3(),vc=new THREE.Vector3(),hitP=[0,0,0,0].map(()=>new THREE.Vector3()),endP=[0,0,0,0].map(()=>new THREE.Vector3());
+function camGeom(){scene.updateMatrixWorld();vo.setFromMatrixPosition(wc.matrixWorld);const tx=Math.tan(HFOV/2),ty=Math.tan(VFOV/2);let ok=true;
+ [[-tx,-ty],[tx,-ty],[tx,ty],[-tx,ty]].forEach(([a,b],i)=>{vc.set(a,b,-1).applyMatrix4(wc.matrixWorld).sub(vo);if(vc.y<-1e-6){hitP[i].copy(vo).addScaledVector(vc,-vo.y/vc.y)}else ok=false;endP[i].copy(vo).addScaledVector(vc.normalize(),0.3)});
+ vc.set(0,0,-1).applyMatrix4(wc.matrixWorld).sub(vo).normalize();const ang=Math.acos(Math.min(1,-vc.y)),dist=vc.y<-1e-6?-vo.y/vc.y:Infinity;if(dist>1.2)ok=false;
+ const fw=ok?(hitP[0].distanceTo(hitP[1])+hitP[3].distanceTo(hitP[2]))/2:0,fh=ok?(hitP[1].distanceTo(hitP[2])+hitP[0].distanceTo(hitP[3]))/2:0;
+ const E=ok?hitP:endP,a=frG.attributes.position.array;let k=0;const put=v=>{a[k++]=v.x;a[k++]=v.y;a[k++]=v.z};for(let i=0;i<4;i++){put(vo);put(E[i])}for(let i=0;i<4;i++){put(E[i]);put(E[(i+1)%4])}frG.attributes.position.needsUpdate=true;
+ if(ok){const b=fpG.attributes.position.array;hitP.forEach((h,i)=>{b[i*3]=h.x;b[i*3+1]=h.y+0.0012;b[i*3+2]=h.z});fpG.attributes.position.needsUpdate=true}
+ fpM.visible=ok&&S.cone;frL.visible=S.cone;return{ok,dist,ang,fw,fh}}
+function camState(g){if(!g.ok)return{ok:false,msg:'la cámara no apunta a la mesa'};if(g.ang>20*d2r)return{ok:false,msg:`la cámara está inclinada ${(g.ang*r2d).toFixed(0)}° respecto a la vertical (máx. 20°)`};
+ if(g.dist<0.07)return{ok:false,msg:'demasiado cerca: por debajo del enfoque mínimo de 70 mm'};if(g.dist>0.37)return{ok:false,msg:'demasiado lejos: fuera del rango útil con UR3 (≈347 mm)'};return{ok:true,msg:'lista para localizar'}}
+const corners=p=>[[1,1],[1,-1],[-1,-1],[-1,1]].map(([a,b])=>rg.localToWorld(new THREE.Vector3(...apply(partT(p),[a*PW/2,b*PD/2,PH]))));
+function detect(){const g=camGeom(),st=camState(g);if(!st.ok)return st;
+ const c=S.parts.filter(p=>!(S.held&&S.held.id===p.id)).map(p=>({p,n:corners(p).map(v=>v.project(wc))})).filter(o=>o.n.every(v=>Math.abs(v.x)<0.97&&Math.abs(v.y)<0.97&&v.z<1));
+ if(!c.length)return{ok:false,msg:'no hay ninguna pieza completa en la imagen'};
+ const cd=o=>{const x=o.n.reduce((s,v)=>s+v.x,0)/4,y=o.n.reduce((s,v)=>s+v.y,0)/4;return x*x+y*y};c.sort((a,b)=>cd(a)-cd(b));
+ const p=c[0].p,n=()=>Math.random()*2-1,pose={x:p.x+n()*0.002,y:p.y+n()*0.002,a:p.a+n()*0.5*d2r};
+ S.det={pose,others:c.slice(1).map(o=>({...o.p})),t:performance.now()};featAx.visible=true;featAx.position.set(pose.x,pose.y,PH+0.001);featAx.rotation.z=pose.a;return{ok:true,pose,id:p.id,count:c.length}}
+
+/* ================= expresiones ================= */
+const truthy=v=>Array.isArray(v)?v.length>0:!!v;
+const num=v=>{if(typeof v==='number')return v;if(typeof v==='boolean')return v?1:0;throw new Error('Se esperaba un número')};
+const eqv=(a,b)=>JSON.stringify(a)===JSON.stringify(b);
+function lex(s){const T=[];let i=0;while(i<s.length){const c=s[i];if(/\s/.test(c)){i++;continue}
+ if(/[0-9.]/.test(c)){let j=i;while(j<s.length&&/[0-9.eE]/.test(s[j]))j++;T.push({t:'n',v:parseFloat(s.slice(i,j))});i=j;continue}
+ if(/[A-Za-z_]/.test(c)){let j=i;while(j<s.length&&/\w/.test(s[j]))j++;T.push({t:'id',v:s.slice(i,j)});i=j;continue}
+ if(c==='"'||c==="'"){let j=i+1;while(j<s.length&&s[j]!==c)j++;T.push({t:'s',v:s.slice(i+1,j)});i=j+1;continue}
+ const two=s.substr(i,2);if(['==','!=','<=','>='].includes(two)){T.push({t:'op',v:two});i+=2;continue}
+ if('+-*/%<>()[],'.includes(c)){T.push({t:'op',v:c});i++;continue}throw new Error('Carácter no válido en la expresión: '+c)}return T}
+function getVar(n){if(n==='pieza_en_pinza')return!!S.held;if(n==='piezas_en_mesa')return S.parts.length-(S.held?1:0);if(n in V)return V[n];throw new Error(`Variable «${n}» no definida`)}
+function callFn(f,a){const M1={floor:Math.floor,ceil:Math.ceil,round:Math.round,sqrt:Math.sqrt,abs:Math.abs,sin:Math.sin,cos:Math.cos,tan:Math.tan,d2r:x=>x*d2r,r2d:x=>x*r2d};
+ if(M1[f])return M1[f](num(a[0]));if(f==='str'||f==='to_str')return fmtV(a[0]);if(f==='get_standard_digital_out')return S.DO[num(a[0])]||false;
+ if(f==='get_actual_tcp_pose'){const T=FK.tool;return[T[3],T[7],T[11],...K.q2rv(K.m2q(T))]}if(f==='get_actual_joint_positions')return S.q.slice();
+ if(f==='pose_add'){const[p,q]=a;return[p[0]+q[0],p[1]+q[1],p[2]+q[2],...K.q2rv(K.qmul(K.rv2q(q.slice(3)),K.rv2q(p.slice(3))))]}
+ if(f==='norm')return Array.isArray(a[0])?Math.hypot(...a[0].slice(0,3)):Math.abs(num(a[0]));
+ throw new Error(`Función no disponible en el simulador: ${f}()`)}
+function evalExpr(src){const T=lex(String(src));let k=0;const is=v=>T[k]&&(T[k].t==='op'||T[k].t==='id')&&T[k].v===v,ex=v=>{if(!is(v))throw new Error(`Se esperaba «${v}» en la expresión`);k++};
+ const or=()=>{let a=and();while(is('or')){k++;const b=and();a=truthy(a)||truthy(b)}return a},and=()=>{let a=not();while(is('and')){k++;const b=not();a=truthy(a)&&truthy(b)}return a},
+ not=()=>{if(is('not')){k++;return!truthy(not())}return cmp()},
+ cmp=()=>{let a=add();while(T[k]&&T[k].t==='op'&&['==','!=','<','>','<=','>='].includes(T[k].v)){const o=T[k++].v,b=add();a=o==='=='?eqv(a,b):o==='!='?!eqv(a,b):o==='<'?num(a)<num(b):o==='>'?num(a)>num(b):o==='<='?num(a)<=num(b):num(a)>=num(b)}return a},
+ add=()=>{let a=mul();while(is('+')||is('-')){const o=T[k++].v,b=mul();a=o==='+'?(typeof a==='string'||typeof b==='string'?fmtV(a)+fmtV(b):num(a)+num(b)):num(a)-num(b)}return a},
+ mul=()=>{let a=un();while(is('*')||is('/')||is('%')){const o=T[k++].v,b=un();a=o==='*'?num(a)*num(b):o==='/'?num(a)/num(b):num(a)%num(b)}return a},
+ un=()=>{if(is('-')){k++;return-num(un())}return post()},
+ post=()=>{let a=prim();while(is('[')){k++;const i=num(or());ex(']');if(!Array.isArray(a))throw new Error('Índice sobre algo que no es una lista');a=a[i]}return a},
+ list=()=>{const L=[];if(!is(']')){L.push(or());while(is(',')){k++;L.push(or())}}ex(']');return L},
+ prim=()=>{const t=T[k++];if(!t)throw new Error('Expresión incompleta');if(t.t==='n'||t.t==='s')return t.v;
+  if(t.t==='op'&&t.v==='('){const v=or();ex(')');return v}if(t.t==='op'&&t.v==='[')return list();
+  if(t.t==='id'){if(t.v==='True')return true;if(t.v==='False')return false;if(t.v==='p'&&is('[')){k++;return list()}
+   if(is('(')){k++;const a=[];if(!is(')')){a.push(or());while(is(',')){k++;a.push(or())}}ex(')');return callFn(t.v,a)}return getVar(t.v)}
+  throw new Error('Expresión no válida')};
+ const v=or();if(k<T.length)throw new Error('Sobra texto al final de la expresión');return v}
+function fmtV(v){if(Array.isArray(v))return'['+v.map(x=>typeof x==='number'?+x.toFixed(4):fmtV(x)).join(', ')+']';if(typeof v==='boolean')return v?'True':'False';if(typeof v==='number')return String(+v.toFixed(4));return String(v)}
+const okName=s=>/^[A-Za-z_]\w*$/.test(s)&&!['True','False','and','or','not','p'].includes(s);
+
+/* ================= programa: modelo ================= */
+let root,nid=1,sel='n0',cur=null,clip=null,undoS=[],redoS=[];
+const DEF={root:{name:'sin_nombre',loop:false,preOn:false,pre:null,vars:[],kids:[]},
+ move:{mt:'J',feat:'base',tcp:'active',vj:60,aj:80,vl:250,al:1200,br:20,useJ:false,kids:[]},
+ wp:{name:'',wt:'fixed',q:null,rel:null,vname:'',stop:true,r:10,par:'shared',v:60,a:80,kids:[]},
+ dir:{fr:'base',ax:2,sg:-1,kids:[]},until:{ut:'dist',dist:50,expr:'True',ch:0,on:true,kids:[]},
+ wait:{wt:'time',sec:1,expr:'True'},set:{ch:0,on:true},popup:{text:'Revisa la célula',kind:'msg'},halt:{},comment:{text:'Comentario'},folder:{name:'Carpeta',kids:[]},payload:{kg:0.3},
+ loop:{mode:'n',n:3,expr:'True',kids:[]},sub:{name:'SubProg',kids:[]},call:{sub:''},assign:{var:'var_1',expr:'0'},
+ if:{expr:'pieza_en_pinza',kids:[]},elif:{expr:'False',kids:[]},else:{kids:[]},script:{code:'textmsg("Hola")'},
+ event:{expr:'get_standard_digital_out(0)',kids:[]},thread:{name:'Hilo',kids:[]},switch:{expr:'var_1',kids:[]},case:{val:'1',kids:[]},default:{kids:[]},
+ timer:{act:'start',var:'temporizador_1'},home:{},seek:{fr:'base',ax:2,sg:-1,max:200,v:50,kids:[]},force:{fz:10,kids:[]},conveyor:{vel:50,kids:[]},screw:{torque:1.0,sec:1.5},
+ pallet:{rows:2,cols:3,dx:70,dy:50,ox:PAL0.x,oy:PAL0.y,kids:[]},cam:{snap:null,ref:null,kids:[]},grip:{close:true},pre:{kids:[]}};
+function fill(n){const d=DEF[n.t]||{};for(const k in d)if(!(k in n))n[k]=Array.isArray(d[k])?[]:d[k];(n.kids||[]).forEach(fill);if(n.pre)fill(n.pre);return n}
+function mk(t,o={}){const n=fill({id:nid++,t,...o});if(t==='wp'&&!n.name)n.name='Punto_'+n.id;if(t==='cam'&&!n.snap)n.snap=S.q.slice();if((t==='sub'||t==='thread')&&!o.name)n.name+='_'+n.id;return n}
+const wp=(name,q,o={})=>mk('wp',{name,q:q.slice(),...o});
+const mv=(mt,kids,o={})=>mk('move',{mt,kids,...o});
+function find(id,n=root,par=null,i=-1){if(n.id===id)return{n,par,i};const L=n.kids||[];for(let j=0;j<L.length;j++){const r=find(id,L[j],n,j);if(r)return r}if(n===root&&root.pre){const r=find(id,root.pre,null,-1);if(r)return r}return null}
+const selNode=()=>sel&&sel[0]==='n'?find(+sel.slice(1)):null;
+const snapshot=()=>JSON.stringify(root);
+function mutate(fn){if(S.running){log('Detén el programa antes de editarlo','e');return false}undoS.push(snapshot());if(undoS.length>60)undoS.shift();redoS=[];fn();save();renderTree();return true}
+function reid(n){n.id=nid++;if(n.t==='wp'&&/^Punto_\d+$/.test(n.name))n.name='Punto_'+n.id;(n.kids||[]).forEach(reid);return n}
+function demo(){nid=1;S.tcpZ=0.15;S.grip=true;S.parts=DEF_PARTS.map((p,i)=>({id:i+1,...p}));S.pid=4;S.held=null;S.gw=0.085;syncMeshes();
+ let s=READY;const go=T=>{const q=ikAny(T,[s,READY,HOME]);if(!q)throw new Error('IK demo');s=q;return q};
+ const P0=DEF_PARTS[0],ya=P0.a+PI/2;
+ const qSnap=go(down(SNAP_C[0],SNAP_C[1]+SENS[1],SNAP_C[2]-(S.tcpZ-CAM_Z),0));
+ const qA=go(down(P0.x,P0.y,0.09,ya)),qG=go(down(P0.x,P0.y,0.02,ya));s=qA;const qU=go(down(P0.x,P0.y,0.12,ya));
+ s=READY;const qPA=go(down(PAL0.x,PAL0.y,0.12,PI/2)),qPD=go(down(PAL0.x,PAL0.y,0.0205,PI/2)),qPU=go(down(PAL0.x,PAL0.y,0.06,PI/2));
+ root=fill({id:0,t:'root',name:'cam_locate_paletizado',vars:[{name:'piezas_cogidas',expr:'0'}],kids:[]});
+ root.kids=[mk('comment',{text:'Coge las piezas que ve la cámara y las deja en un palé de 3 × 2'}),mv('J',[wp('Inicio',READY)]),
+  mk('pallet',{rows:2,cols:3,kids:[
+   mk('cam',{snap:qSnap,ref:{...P0},kids:[mv('J',[wp('Aproximación',qA)]),mv('L',[wp('Agarre',qG)],{vl:100}),mk('grip',{close:true}),mk('assign',{var:'piezas_cogidas',expr:'piezas_cogidas + 1'}),mv('L',[wp('Subida',qU)])]}),
+   mv('J',[wp('Sobre_palé',qPA)]),mv('L',[wp('Cerca_palé',qPU,{stop:false,r:20}),wp('Dejar',qPD)],{vl:100}),mk('grip',{close:false}),mv('L',[wp('Retirada',qPA)])]}),
+  mv('J',[wp('Fin',READY)])];
+ sel='n0';undoS=[];redoS=[]}
+const INMOVE_NO=new Set(['move','sub','thread','event','pallet']);
+function targetOf(t){if(sel[0]==='e')return{target:find(+sel.slice(1)).n,idx:0};
+ let f=selNode();if(!f||f.n.t==='root')return{target:root,idx:root.kids.length};if(f.n.t==='pre')return{target:f.n,idx:f.n.kids.length};
+ if(f.n.t==='move'&&t==='wp')return{target:f.n,idx:f.n.kids.length};
+ while(f.par&&['wp','dir','switch'].includes(f.par.t))f=find(f.par.id);if(!f.par)return{target:root,idx:root.kids.length};return{target:f.par,idx:f.i+1}}
+function insert(t){if(S.running){log('Detén el programa antes de editarlo','e');return}let focus;
+ mutate(()=>{const n=mk(t);focus=n;if(t==='move')n.kids.push(mk('wp'));if(t==='dir')n.kids.push(mk('until'));if(t==='switch')n.kids.push(mk('case'),mk('default'));
+  if(t==='thread'||t==='event'){root.kids.push(n);sel='n'+n.id;return}
+  let item=n;if(t==='sub'){root.kids.push(n);item=mk('call',{sub:n.name});focus=item}
+  let{target,idx}=targetOf(t);
+  if((t==='wp'||t==='dir')&&target.t!=='move')item=mk('move',{mt:t==='dir'?'L':'J',kids:[n]});
+  if(target.t==='move'&&INMOVE_NO.has(item.t)){const g=find(target.id);target=g.par;idx=g.i+1}
+  target.kids.splice(idx,0,item);sel='n'+focus.id});
+ setRT('cmd');if(focus)log(`Añadido: ${label(focus)}`)}
+$$('[data-add]').forEach(b=>b.onclick=()=>insert(b.dataset.add));
+$$('.acc>button').forEach(b=>b.onclick=()=>b.parentElement.toggleAttribute('open'));
+function moveSel(d){const f=selNode();if(!f||!f.par)return;const L=f.par.kids,j=f.i+d;if(j<0||j>=L.length)return;mutate(()=>{L.splice(f.i,1);L.splice(j,0,f.n)})}
+$('#bUp').onclick=()=>moveSel(-1);$('#bDn').onclick=()=>moveSel(1);
+$('#bUndo').onclick=()=>{if(S.running||!undoS.length)return;redoS.push(snapshot());root=JSON.parse(undoS.pop());save();renderTree()};
+$('#bRedo').onclick=()=>{if(S.running||!redoS.length)return;undoS.push(snapshot());root=JSON.parse(redoS.pop());save();renderTree()};
+$('#bCopy').onclick=()=>{const f=selNode();if(f&&f.par){clip=JSON.stringify(f.n);log('Copiado: '+label(f.n));renderTree()}};
+$('#bCut').onclick=()=>{const f=selNode();if(f&&f.par){clip=JSON.stringify(f.n);mutate(()=>{f.par.kids.splice(f.i,1);sel=f.par.kids[f.i]?'n'+f.par.kids[f.i].id:'n'+f.par.id})}};
+$('#bPaste').onclick=()=>{if(!clip)return;const n=reid(JSON.parse(clip));mutate(()=>{const{target,idx}=targetOf(n.t);target.kids.splice(idx,0,n);sel='n'+n.id})};
+$('#bDel').onclick=()=>{const f=selNode();if(f&&f.par)mutate(()=>{f.par.kids.splice(f.i,1);const nx=f.par.kids[f.i]||f.par.kids[f.i-1];sel='n'+(nx?nx.id:f.par.id)})};
+$('#bSup').onclick=()=>{const f=selNode();if(f&&f.par)mutate(()=>{f.n.off=!f.n.off})};
+$('#search').oninput=()=>renderTree();
+/* etiquetas */
+const AX='XYZ',dirTxt=n=>`${n.fr==='base'?'Base':'Herramienta'} ${AX[n.ax]}${n.sg>0?'+':'−'}`;
+function label(n){switch(n.t){case'root':return'Programa del robot';case'pre':return'Secuencia previa al inicio';case'move':return'Move'+n.mt;case'wp':return n.name;case'dir':return'Dirección: '+dirTxt(n);
+ case'until':return'Hasta: '+(n.ut==='dist'?`distancia ${n.dist} mm`:n.ut==='contact'?'contacto de la herramienta':n.ut==='io'?`DO[${n.ch}] = ${n.on?'On':'Off'}`:n.expr);
+ case'wait':return n.wt==='time'?`Esperar: ${f1(+n.sec)} s`:'Esperar hasta: '+n.expr;case'set':return`Ajustar: DO[${n.ch}] = ${n.on?'On':'Off'}`;case'popup':return'Mensaje: '+n.text;case'halt':return'Detener';case'comment':return'# '+n.text;case'folder':return n.name;case'payload':return`Ajustar carga: ${n.kg} kg`;
+ case'loop':return n.mode==='always'?'Bucle siempre':n.mode==='n'?`Bucle ${n.n} veces`:'Bucle mientras '+n.expr;case'sub':return'SubProg: '+n.name;case'call':return'Llamar '+(n.sub||'?');case'assign':return`${n.var} ≔ ${n.expr}`;
+ case'if':return'Si '+n.expr;case'elif':return'Sino si '+n.expr;case'else':return'Sino';case'script':return'Script: '+String(n.code).split('\n')[0];case'event':return'Evento: '+n.expr;case'thread':return n.name;
+ case'switch':return'Switch '+n.expr;case'case':return'Caso '+n.val;case'default':return'Por defecto';case'timer':return`Temporizador: ${{start:'iniciar',stop:'parar',reset:'reiniciar'}[n.act]} ${n.var}`;case'home':return'Inicio';
+ case'seek':return`Buscar: ${dirTxt(n)} hasta contacto`;case'force':return`Fuerza: ${n.fz} N (no simulada)`;case'conveyor':return'Seguimiento de cinta (no simulado)';case'screw':return'Atornillado (no simulado)';
+ case'pallet':return`Paletizado ${n.cols} × ${n.rows}`;case'cam':return'Cam Locate';case'grip':return'Pinza: '+(n.close?'cerrar':'abrir')}return n.t}
+const ICON={root:'t-root',pre:'t-root',move:'t-move',wp:'t-wp',dir:'t-dir',until:'t-until',wait:'t-wait',set:'t-set',popup:'t-popup',halt:'t-halt',comment:'t-comment',folder:'t-folder',payload:'t-payload',loop:'t-loop',sub:'t-sub',call:'t-call',assign:'t-assign',if:'t-if',elif:'t-if',else:'t-if',script:'t-script',event:'t-event',thread:'t-thread',switch:'t-switch',case:'t-case',default:'t-case',timer:'t-timer',home:'t-home',seek:'t-seek',force:'t-force',conveyor:'t-conv',screw:'t-screw',pallet:'t-pallet',cam:'t-cam',grip:'t-grip'};
+const NOEMPTY=new Set(['wp','dir','switch']);
+function renderTree(){if((sel[0]==='n'||sel[0]==='e')&&!find(+sel.slice(1)))sel='n0';const q=$('#search').value.trim().toLowerCase();const out=[];let ln=1;
+ const row=(k,d,ic,lb,cls)=>out.push(`<div class="tr ${cls}" data-k="${k}" role="treeitem"><span class="ln">${ln++}</span><span class="in" style="--d:${d}"></span><svg class="ic${ic==='t-root'||ic==='t-emp'?' y':''}"><use href="#${ic}"/></svg><span class="lb">${esc(lb)}</span></div>`);
+ row('vars',0,'t-vars','Configuración de variables',sel==='vars'?'sel':'');
+ const walk=(n,d)=>{const k='n'+n.id,lb=label(n);row(k,d,ICON[n.t],lb,[sel===k&&'sel',cur===n.id&&'cur',n.off&&'off',n.t==='wp'&&n.wt==='fixed'&&!n.q&&'und',(n.t==='root'||n.t==='pre')&&'root',q&&lb.toLowerCase().includes(q)&&'hit'].filter(Boolean).join(' '));
+  if(n.kids){n.kids.forEach(c=>walk(c,d+1));if(!n.kids.length&&!NOEMPTY.has(n.t))row('e'+n.id,d+1,'t-emp','<vacío>',(sel==='e'+n.id?'sel ':'')+'emp')}};
+ if(root.preOn&&root.pre)walk(root.pre,0);walk(root,0);$('#rows').innerHTML=out.join('');$('#pname').textContent=root.name;
+ const f=selNode();['bUp','bDn','bCut','bCopy','bDel','bSup'].forEach(id=>$('#'+id).disabled=!f||!f.par);$('#bPaste').disabled=!clip;$('#bUndo').disabled=!undoS.length;$('#bRedo').disabled=!redoS.length;
+ renderCmd();drawPallets()}
+$('#rows').addEventListener('click',e=>{const r=e.target.closest('.tr');if(!r)return;sel=r.dataset.k;renderTree()});
+/* panel Comando */
+const fld=(lb,k,v,type='text',x='',u='')=>`<label class="f"><span>${lb}</span><span class="fu"><input type="${type}" data-k="${k}" value="${esc(v)}" ${x}>${u?`<em>${u}</em>`:''}</span></label>`;
+const sl=(lb,k,v,opts,x='')=>`<label class="f"><span>${lb}</span><select data-k="${k}" ${x}>${opts.map(([a,b])=>`<option value="${esc(a)}"${String(a)===String(v)?' selected':''}>${esc(b)}</option>`).join('')}</select></label>`;
+const btn=(a,t,c='',x='')=>`<button class="btn ${c}" data-act="${a}" ${x}>${t}</button>`;
+const CHIPS=['pieza_en_pinza','piezas_en_mesa','cam_encontrada','get_standard_digital_out(0)','True','False','==','>','and','not'];
+const exprF=(lb,k,v)=>`${fld(lb,k,v)}<div class="chips">${CHIPS.map(c=>`<button data-chip="${esc(c)}" data-ck="${k}">${esc(c)}</button>`).join('')}</div>`;
+const ph=(t,sel2='')=>`<div class="ph"><h2>${t}</h2>${sel2}</div>`;
+function poseTxt(q,tcp){const T=toolOf(q,tcp),r=K.q2rv(K.m2q(T));return`X ${mm(T[3])} · Y ${mm(T[7])} · Z ${mm(T[11])} mm<br>RX ${r[0].toFixed(3)} · RY ${r[1].toFixed(3)} · RZ ${r[2].toFixed(3)} rad`}
+const moveOf=f=>{let p=f.par;while(p){if(p.t==='move')return p;const g=find(p.id);p=g&&g.par}return null};
+function renderCmd(){const C=$('#cmd');if(sel==='vars'){C.innerHTML=`${ph('Configuración de variables')}<p>Variables del programa y su valor inicial (se calcula al pulsar ▶). Se pueden usar en Asignación, Si, Bucle, Switch, Esperar y Script.</p><div class="vlist">${root.vars.map((v,i)=>`<div class="vi"><input type="text" data-vi="${i}" data-vk="name" value="${esc(v.name)}" aria-label="Nombre"><span>=</span><input type="text" data-vi="${i}" data-vk="expr" value="${esc(v.expr)}" aria-label="Valor inicial"><button data-act="vdel" data-i="${i}" aria-label="Quitar">✕</button></div>`).join('')||'<p class="mut">No hay variables.</p>'}</div><div class="row">${btn('vadd','+ Añadir variable')}</div><h3>Valores actuales</h3><table class="vars"><tbody>${varRows()}</tbody></table>`;return}
+ if(sel[0]==='e'){C.innerHTML=`${ph('Nodo vacío')}<p>Elige un nodo en la lista de la izquierda para colocarlo aquí.</p>`;return}
+ const f=sel==='n0'?{n:root}:selNode();if(!f){C.innerHTML='';return}const n=f.n;let h=ph(esc(label(n)));const m=moveOf(f);
+ switch(n.t){
+ case'root':h=`${ph('Programa')}<p>Para programar el robot, elige nodos en la <b>lista de nodos</b> y aparecerán en el <b>árbol del programa</b>, debajo de la línea seleccionada. Para meter un nodo dentro de otro, selecciona su línea <i>&lt;vacío&gt;</i>.</p>${fld('Nombre del programa','name',n.name)}<div class="box"><label class="chk"><input type="checkbox" data-k="preOn"${n.preOn?' checked':''}> Añadir secuencia previa al inicio</label><label class="chk"><input type="checkbox" data-k="loop"${n.loop?' checked':''}> El programa se repite indefinidamente</label></div><details><summary>Ver como URScript</summary><div class="row">${btn('copyScr','Copiar')}</div><pre>${esc(urscript())}</pre></details>`;break;
+ case'pre':h+='<p>Se ejecuta una sola vez al pulsar ▶, antes del programa del robot (aunque el programa se repita).</p>';break;
+ case'move':h=ph('Mover',`<select data-k="mt" aria-label="Tipo de movimiento">${[['J','MoveJ'],['L','MoveL'],['P','MoveP']].map(([a,b])=>`<option value="${a}"${n.mt===a?' selected':''}>${b}</option>`).join('')}</select>`)+`<p>Indica cómo se mueve el robot entre los puntos de paso. Los valores se aplican a todos los puntos de dentro y dependen del tipo de movimiento.</p>
+  <div class="cols"><div><h3>Posición</h3>${sl('Característica','feat',n.feat,[['base','Base'],['tool','Herramienta']])}${sl('Fijar TCP','tcp',n.tcp,[['active','Usar TCP activo'],['flange','Ignorar TCP (brida)']])}<label class="chk"><input type="checkbox" data-k="useJ"${n.useJ?' checked':''}${n.mt!=='J'?' disabled':''}> Usar ángulos articulares</label></div>
+  <div><h3>Movimiento</h3>${sl('Controles de movimiento','mc','classic',[['classic','Clásico']])}${n.mt==='J'?fld('Velocidad articular','vj',n.vj,'number','min="1" max="180"','°/s')+fld('Aceleración articular','aj',n.aj,'number','min="1" max="800"','°/s²'):fld('Velocidad herramienta','vl',n.vl,'number','min="1" max="1000"','mm/s')+fld('Aceleración herramienta','al',n.al,'number','min="1" max="5000"','mm/s²')}${n.mt==='P'?fld('Radio de mezcla','br',n.br,'number','min="0" max="100"','mm'):''}</div></div>
+  <p class="mut">${n.mt==='J'?'MoveJ: cada articulación va de su ángulo inicial al final; la herramienta describe una curva. «Usar ángulos articulares» ignora Cam Locate y Paletizado.':n.mt==='L'?'MoveL: el TCP va en línea recta entre puntos.':'MoveP: velocidad constante del TCP y mezcla circular en todos los puntos.'} «Característica» solo cambia el sistema de los nodos Dirección.</p><div class="row end">${btn('reset','Restablecer')}</div>`;break;
+ case'wp':{const mt=m?m.mt:'J',sh=m?(mt==='J'?[m.vj,m.aj,'°/s','°/s²']:[m.vl,m.al,'mm/s','mm/s²']):[60,80,'°/s','°/s²'],own=n.par==='own';
+  h=ph('Punto de paso',`<select data-k="wt" aria-label="Tipo de punto">${[['fixed','Posición fija'],['rel','Posición relativa'],['var','Posición variable']].map(([a,b])=>`<option value="${a}"${n.wt===a?' selected':''}>${b}</option>`).join('')}</select>`)+`<div class="wpg"><div>${fld('Nombre','name',n.name)}`;
+  if(n.wt==='fixed')h+=`<div class="col">${btn('set','Fijar punto de paso','pri')}${btn('editPose','Editar pose','',n.q?'':'disabled')}</div></div><div class="prev">${n.q?`<p>${poseTxt(n.q)}</p>`:'<b>?</b>'}${btn('goto','Mover aquí','',n.q?'':'disabled')}</div></div>`;
+  if(n.wt==='rel')h+=`<div class="col">${btn('relFrom','Fijar punto de origen')}${btn('relTo','Fijar punto de destino','pri')}</div></div><div class="prev">${n.rel&&n.rel.to?`<p>Desplazamiento: ${relTxt(n.rel)}</p>`:'<b>?</b>'}<p class="mut">Se mueve esa distancia desde donde esté el robot.</p></div></div>`;
+  if(n.wt==='var')h+=`${fld('Variable de pose','vname',n.vname,'text','placeholder="p. ej. destino"')}</div><div class="prev"><p class="mut">La variable debe valer una pose p[x, y, z, rx, ry, rz] en metros y radianes, por ejemplo con Asignación.</p></div></div>`;
+  h+=`<hr><div class="cols"><div>${mt==='P'?`<p class="mut">MoveP: mezcla de ${m.br} mm en todos los puntos (se cambia en el nodo MoveP).</p>`:`<label class="chk"><input type="radio" name="stp" data-k="stop" value="1"${n.stop?' checked':''}> Parar en este punto</label><label class="chk"><input type="radio" name="stp" data-k="stop" value="0"${n.stop?'':' checked'}> Mezclar con radio</label>${fld('Radio','r',n.r,'number',`min="0" max="200"${n.stop?' disabled':''}`,'mm')}`}</div>
+   <div>${sl('Parámetros','par',n.par,[['shared','Parámetros compartidos'],['own','Parámetros propios']])}${fld(mt==='J'?'Velocidad articular':'Velocidad herramienta','v',own?n.v:sh[0],'number',own?'min="1"':'disabled',sh[2])}${fld(mt==='J'?'Aceleración articular':'Aceleración herramienta','a',own?n.a:sh[1],'number',own?'min="1"':'disabled',sh[3])}</div></div>
+   <div class="row">${btn('addUntil','+ Añadir Hasta')}</div>${f.par&&parentOf(f,'cam')?'<p class="mut">Está dentro de Cam Locate: se desplaza y gira con la pieza localizada.</p>':''}${f.par&&parentOf(f,'pallet')?'<p class="mut">Está dentro de Paletizado: enséñalo en la primera posición del palé.</p>':''}`;break}
+ case'dir':h+=`<p>Mueve el TCP en línea recta en esta dirección hasta que se cumpla uno de sus nodos «Hasta» (como máximo 400 mm).</p>${sl('Sistema','fr',n.fr,[['base','Base'],['tool','Herramienta']])}${sl('Eje','ax',n.ax,[[0,'X'],[1,'Y'],[2,'Z']])}${sl('Sentido','sg',n.sg,[[1,'+'],[-1,'−']])}<p class="mut">Velocidad y aceleración del nodo Mover que la contiene.</p><div class="row">${btn('addUntil','+ Añadir Hasta')}</div>`;break;
+ case'until':h+=`<p>Condición que para el movimiento del nodo padre. Al cumplirse, el robot se detiene y ejecuta lo que haya dentro de este nodo.</p>${sl('Tipo','ut',n.ut,[['dist','Distancia'],['contact','Contacto de la herramienta'],['expr','Expresión'],['io','Salida digital']])}${n.ut==='dist'?fld('Distancia','dist',n.dist,'number','min="0"','mm'):n.ut==='expr'?exprF('Expresión','expr',n.expr):n.ut==='io'?sl('Salida','ch',n.ch,[0,1,2,3,4,5,6,7].map(i=>[i,'DO['+i+']']))+sl('Valor','on',n.on?1:0,[[1,'On'],[0,'Off']]):'<p class="mut">Contacto: la punta de la herramienta toca la mesa o la cara superior de una pieza.</p>'}`;break;
+ case'wait':h+=sl('Esperar','wt',n.wt,[['time','Un tiempo'],['expr','Hasta que se cumpla una expresión']])+(n.wt==='time'?fld('Tiempo','sec',n.sec,'number','min="0" step="0.1"','s'):exprF('Expresión','expr',n.expr));break;
+ case'set':h+=sl('Salida digital','ch',n.ch,[0,1,2,3,4,5,6,7].map(i=>[i,'DO['+i+']']))+sl('Valor','on',n.on?1:0,[[1,'On'],[0,'Off']]);break;
+ case'popup':h+=sl('Tipo','kind',n.kind,[['msg','Mensaje'],['warn','Advertencia'],['err','Error (detiene)']])+fld('Texto','text',n.text);break;
+ case'halt':h+='<p>Detiene el programa al llegar a esta línea.</p>';break;
+ case'comment':h+=fld('Comentario','text',n.text);break;
+ case'folder':h+=fld('Nombre','name',n.name)+'<p class="mut">Agrupa líneas para ordenar el programa. No cambia cómo se ejecutan.</p>';break;
+ case'payload':h+=fld('Carga','kg',n.kg,'number','min="0" max="3" step="0.05"','kg')+'<p class="mut">El UR3 admite hasta 3 kg. La cámara pesa 160 g.</p>';break;
+ case'loop':h+=`<label class="chk"><input type="radio" name="lm" data-k="mode" value="always"${n.mode==='always'?' checked':''}> Repetir siempre</label><label class="chk"><input type="radio" name="lm" data-k="mode" value="n"${n.mode==='n'?' checked':''}> Repetir un número de veces</label>${n.mode==='n'?fld('Veces','n',n.n,'number','min="1"'):''}<label class="chk"><input type="radio" name="lm" data-k="mode" value="expr"${n.mode==='expr'?' checked':''}> Repetir mientras se cumpla la expresión</label>${n.mode==='expr'?exprF('Expresión','expr',n.expr):''}<p class="mut">Si dentro hay un Cam Locate que ya no encuentra piezas, el bucle termina. El contador está en la variable bucle_${n.id}.</p>`;break;
+ case'sub':h+=fld('Nombre','name',n.name)+'<p>Definición de subprograma. No se ejecuta en orden: se ejecuta desde los nodos «Llamar».</p>';break;
+ case'call':{const subs=root.kids.filter(k=>k.t==='sub');h+=subs.length?sl('Subprograma','sub',n.sub,subs.map(s=>[s.name,s.name])):'<p>No hay ningún subprograma definido.</p>';break}
+ case'assign':h+=fld('Variable','var',n.var)+exprF('Expresión','expr',n.expr)+'<p class="mut">Ejemplos: <code>contador + 1</code>, <code>p[0.3, -0.1, 0.2, 0, 3.14, 0]</code>, <code>get_actual_tcp_pose()</code>.</p>';break;
+ case'if':h+=exprF('Condición','expr',n.expr)+`<div class="row">${btn('addElif','+ Añadir Sino si')}${btn('addElse','+ Añadir Sino')}</div>`;break;
+ case'elif':h+=exprF('Condición','expr',n.expr)+'<p class="mut">Solo se evalúa si el «Si» anterior no se cumplió.</p>';break;
+ case'else':h+='<p>Se ejecuta si no se cumplió ninguna condición anterior.</p>';break;
+ case'script':h+=`<label class="f"><span>Código</span><textarea data-k="code" rows="6" spellcheck="false">${esc(n.code)}</textarea></label><p class="mut">El simulador entiende asignaciones (<code>x = 3</code>), <code>sleep(s)</code>, <code>set_standard_digital_out(n, True)</code>, <code>textmsg(...)</code> y <code>popup("...")</code>. El resto de URScript no se ejecuta.</p>`;break;
+ case'event':h+=exprF('Cuando','expr',n.expr)+'<p>Cuando la expresión pasa a ser verdadera, se ejecuta su contenido antes de la siguiente línea del programa.</p>';break;
+ case'thread':h+=fld('Nombre','name',n.name)+'<p>Se ejecuta en paralelo al programa principal y en bucle mientras el programa funciona. No puede mover el robot ni la pinza.</p>';break;
+ case'switch':h+=exprF('Valor','expr',n.expr)+`<div class="row">${btn('addCase','+ Añadir caso')}${n.kids.some(k=>k.t==='default')?'':btn('addDef','+ Añadir por defecto')}</div>`;break;
+ case'case':h+=fld('Si el valor es','val',n.val)+'<p class="mut">Se ejecuta el primer caso que coincide.</p>';break;
+ case'default':h+='<p>Se ejecuta si no coincide ningún caso.</p>';break;
+ case'timer':h+=sl('Acción','act',n.act,[['start','Iniciar'],['stop','Parar'],['reset','Reiniciar']])+fld('Variable','var',n.var)+'<p class="mut">La variable cuenta segundos mientras el temporizador está en marcha.</p>';break;
+ case'home':h+=`<p>Mueve el robot a la posición de inicio de la instalación (brazo vertical) con MoveJ.</p><div class="row">${btn('goHome','Mover aquí')}</div>`;break;
+ case'seek':h+=`<p>Baja (o avanza) en línea recta hasta tocar algo y entonces ejecuta su contenido. Útil para apilar y desapilar.</p>${sl('Sistema','fr',n.fr,[['base','Base'],['tool','Herramienta']])}${sl('Eje','ax',n.ax,[[0,'X'],[1,'Y'],[2,'Z']])}${sl('Sentido','sg',n.sg,[[1,'+'],[-1,'−']])}${fld('Distancia máxima','max',n.max,'number','min="1"','mm')}${fld('Velocidad','v',n.v,'number','min="1" max="250"','mm/s')}`;break;
+ case'force':h+=fld('Fuerza en Z','fz',n.fz,'number','','N')+'<p class="mut">El simulador no tiene sensor de fuerza: ejecuta el contenido como movimientos normales y lo indica en el registro.</p>';break;
+ case'conveyor':h+=fld('Velocidad de la cinta','vel',n.vel,'number','','mm/s')+'<p class="mut">No hay cinta en la célula simulada: se ejecuta el contenido sin seguimiento.</p>';break;
+ case'screw':h+=fld('Par','torque',n.torque,'number','step="0.1"','N·m')+fld('Tiempo','sec',n.sec,'number','step="0.1"','s')+'<p class="mut">No hay atornillador simulado: espera el tiempo indicado.</p>';break;
+ case'pallet':h+=`<p>Repite su contenido en cada posición del palé. Los puntos de paso de dentro se enseñan en la posición 1 y se desplazan para las demás. Termina cuando Cam Locate no encuentra más piezas.</p>${fld('Columnas (eje X)','cols',n.cols,'number','min="1" max="6"')}${fld('Filas (eje Y)','rows',n.rows,'number','min="1" max="6"')}${fld('Separación X','dx',n.dx,'number','','mm')}${fld('Separación Y','dy',n.dy,'number','','mm')}<p class="mut">Posición 1 dibujada en X ${mm(n.ox)}, Y ${mm(n.oy)} mm.</p><div class="row">${btn('palOrg','Posición 1 = TCP actual')}</div>`;break;
+ case'cam':h+=`<p>1. Posición de foto:</p><p class="mut">${n.snap?poseTxt(n.snap):'—'}</p><div class="row">${btn('setsnap','Fijar con la pose actual')}${btn('gosnap','Ir a la posición de foto')}</div><p>2. Referencia de la pieza: ${n.ref?`X ${mm(n.ref.x)}, Y ${mm(n.ref.y)} mm, ${(n.ref.a*r2d).toFixed(1)}°`:'<b>sin enseñar</b>'}</p><div class="row">${btn('teach','Enseñar referencia (foto ahora)','pri')}</div><p class="mut">Con varias piezas a la vista, Cam Locate elige la más cercana al centro de la imagen. Las líneas de dentro se mueven con la pieza localizada.</p>`;break;
+ case'grip':h+=sl('Acción','close',n.close?1:0,[[1,'Cerrar'],[0,'Abrir']]);break}
+ if(f.par)h+=`<div class="row" style="margin-top:18px">${btn('sup',n.off?'Activar línea':'Suprimir línea')}</div>`;C.innerHTML=h}
+const parentOf=(f,t)=>{let p=f.par;while(p){if(p.t===t)return true;if(p.t==='cam'&&t==='pallet')return false;const g=find(p.id);p=g&&g.par}return false};
+function relTxt(r){const a=K.pos(toolOf(r.from)),b=K.pos(toolOf(r.to));return`ΔX ${mm(b[0]-a[0])} · ΔY ${mm(b[1]-a[1])} · ΔZ ${mm(b[2]-a[2])} mm`}
+const NUMK=['vj','aj','vl','al','br','r','v','a','sec','kg','n','rows','cols','dx','dy','dist','max','fz','vel','torque'];
+$('#cmd').addEventListener('change',e=>{const t=e.target;
+ if(t.dataset.vk){const i=+t.dataset.vi,k=t.dataset.vk,v=t.value.trim();if(k==='name'&&!okName(v)){log('Nombre de variable no válido: usa letras, números y _','e');renderCmd();return}mutate(()=>{root.vars[i][k]=v});return}
+ const k=t.dataset.k;if(!k)return;const f=sel==='n0'?{n:root}:selNode();if(!f)return;let v=t.type==='checkbox'?t.checked:t.value;
+ if(NUMK.includes(k))v=Math.max(0,+v||0);if(['rows','cols','n'].includes(k))v=Math.max(1,Math.round(v));if(['ax','sg','ch'].includes(k))v=+v;if(k==='on'||k==='close'||k==='stop')v=v==='1';
+ if(k==='var'&&!okName(v)){log('Nombre de variable no válido','e');renderCmd();return}
+ mutate(()=>{const n=f.n;if(k==='name'&&n.t==='sub'){const old=n.name;const w=x=>{if(x.t==='call'&&x.sub===old)x.sub=v;(x.kids||[]).forEach(w)};w(root)}n[k]=v;if(k==='preOn'&&v&&!root.pre)root.pre=mk('pre');if(k==='par'&&v==='own'){const m=moveOf(f);if(m){n.v=m.mt==='J'?m.vj:m.vl;n.a=m.mt==='J'?m.aj:m.al}}})});
+$('#cmd').addEventListener('click',e=>{const ch=e.target.closest('[data-chip]');if(ch){const inp=$(`#cmd [data-k="${ch.dataset.ck}"]`);if(inp){const s=inp.value.trim(),c=ch.dataset.chip;inp.value=s?s+' '+c:c;inp.dispatchEvent(new Event('change',{bubbles:true}))}return}
+ const b=e.target.closest('[data-act]');if(!b)return;const a=b.dataset.act;
+ if(a==='copyScr'){navigator.clipboard.writeText(urscript()).then(()=>log('URScript copiado','o'),()=>log('No se pudo copiar; selecciona el texto','e'));return}
+ if(a==='vadd'){let i=1;while(root.vars.some(v=>v.name==='var_'+i))i++;mutate(()=>root.vars.push({name:'var_'+i,expr:'0'}));return}
+ if(a==='vdel'){mutate(()=>root.vars.splice(+b.dataset.i,1));return}
+ const f=selNode();if(!f)return;const n=f.n;
+ if(a==='set')mutate(()=>{n.q=S.q.slice()});if(a==='setsnap')mutate(()=>{n.snap=S.q.slice()});if(a==='sup')mutate(()=>{n.off=!n.off});
+ if(a==='relFrom')mutate(()=>{n.rel={from:S.q.slice(),to:null}});if(a==='relTo')mutate(()=>{n.rel={from:n.rel&&n.rel.from||S.q.slice(),to:S.q.slice()}});
+ if(a==='palOrg')mutate(()=>{n.ox=FK.tool[3];n.oy=FK.tool[7]});
+ if(a==='reset')mutate(()=>{Object.assign(n,{vj:60,aj:80,vl:250,al:1200,br:20,feat:'base',tcp:'active',useJ:false})});
+ if(a==='addUntil')mutate(()=>{const u=mk('until');n.kids.push(u);sel='n'+u.id});
+ if(a==='addElif'||a==='addElse')mutate(()=>{let j=f.i+1;while(f.par.kids[j]&&f.par.kids[j].t==='elif')j++;if(a==='addElse'&&f.par.kids[j]&&f.par.kids[j].t==='else')return;const x=mk(a==='addElif'?'elif':'else');f.par.kids.splice(j,0,x);sel='n'+x.id});
+ if(a==='addCase')mutate(()=>{const c=mk('case',{val:String(n.kids.filter(k=>k.t==='case').length+1)});const d=n.kids.findIndex(k=>k.t==='default');n.kids.splice(d<0?n.kids.length:d,0,c)});
+ if(a==='addDef')mutate(()=>{n.kids.push(mk('default'))});
+ if(a==='teach'){const r=detect();if(r.ok){mutate(()=>{n.ref={...r.pose}});log(`Referencia enseñada: pieza ${r.id}`,'o')}else popup('Cam Locate','No se puede enseñar la referencia: '+r.msg+'.','err',true)}
+ if(a==='goto')manual(()=>moveJ(n.q,60,80));if(a==='gosnap')manual(()=>moveJ(n.snap,60,80));if(a==='goHome')manual(()=>moveJ(HOME,60,80));
+ if(a==='editPose')editPose(n)});
+function editPose(n){const T=toolOf(n.q),r=K.q2rv(K.m2q(T)),v=[T[3]*1000,T[7]*1000,T[11]*1000,...r];$('#mT').textContent='Editar pose: '+n.name;
+ $('#mB').innerHTML=`<div class="pose">${['X (mm)','Y (mm)','Z (mm)','RX (rad)','RY (rad)','RZ (rad)'].map((l,i)=>`<label>${l}<input type="number" step="${i<3?1:0.01}" id="ep${i}" value="${v[i].toFixed(i<3?1:3)}"></label>`).join('')}</div>`;
+ $('#mA').innerHTML='<button class="btn pri" data-m="ep">Aceptar</button><button class="btn" data-m="0">Cancelar</button>';$('#modal').hidden=false;
+ mRes=null;editing=n}
+let editing=null;
+/* paletizado: dibujo */
+function drawPallets(){palG.clear();const walk=n=>{if(n.t==='pallet'&&!n.off)for(let r=0;r<n.rows;r++)for(let c=0;c<n.cols;c++){const x=n.ox+c*n.dx/1000,y=n.oy+r*n.dy/1000,g=new THREE.BufferGeometry().setFromPoints([[-1,-1],[1,-1],[1,1],[-1,1]].map(([a,b])=>new THREE.Vector3(x+a*0.03,y+b*0.022,0.001)));palG.add(new THREE.LineLoop(g,new THREE.LineBasicMaterial({color:0x0B63A6})))}(n.kids||[]).forEach(walk)};walk(root)}
+
+/* ================= ejecución ================= */
+const STOP='stop';
+class NoPart extends Error{}
+const nextFrame=()=>new Promise(r=>requestAnimationFrame(r));
+let events=[],evPrev=new Map(),pendEv=[],timers={},untilHit=null;
+function pollEvents(){for(const e of events){let v=false;try{v=truthy(evalExpr(e.expr))}catch{}if(v&&!evPrev.get(e.id))pendEv.push(e);evPrev.set(e.id,v)}}
+async function gate(ctx){if(S.running)pollEvents();while(S.paused&&S.running)await nextFrame();if(!S.running)throw new Error(STOP);
+ if(!ctx.thread&&!ctx.inEv)while(pendEv.length){const e=pendEv.shift();log('Evento: '+e.expr);await execList(e.kids,{...ctx,inEv:true})}}
+function mark(n,ctx){if(ctx&&ctx.thread)return;cur=n.id;const r=$(`#rows .tr[data-k="n${n.id}"]`);$$('#rows .tr.cur').forEach(x=>x!==r&&x.classList.remove('cur'));if(r){r.classList.add('cur');if(!$('#pg-program').hidden)r.scrollIntoView({block:'nearest'})}$('#runLine').textContent='Línea actual: '+label(n)}
+const leaf=ctx=>{if(S.step&&!ctx.thread)S.paused=true};
+const MOTION=new Set(['move','wp','dir','home','seek','pallet','cam','grip','force','conveyor','screw']);
+async function execList(L,ctx){let chain=null;for(const n of L){if(n.off)continue;
+ if(n.t==='elif'||n.t==='else'){if(chain!==false)continue;await gate(ctx);mark(n,ctx);const c=n.t==='else'||truthy(evalExpr(n.expr));if(c){chain=true;await execList(n.kids,ctx)}continue}
+ if(n.t==='sub'||n.t==='thread'||n.t==='event'||n.t==='until'||n.t==='case'||n.t==='default'){chain=null;continue}
+ if(n.t==='if'){await gate(ctx);mark(n,ctx);chain=truthy(evalExpr(n.expr));if(chain)await execList(n.kids,ctx);continue}
+ chain=null;await execNode(n,ctx)}}
+function untilFn(n){const U=(n.kids||[]).filter(k=>k.t==='until'&&!k.off);if(!U.length)return null;const p0=K.pos(FK.tool);untilHit=null;
+ return()=>{for(const u of U){let c=false;if(u.ut==='dist')c=d3(K.pos(FK.tool),p0)>=u.dist/1000;else if(u.ut==='contact')c=contact();else if(u.ut==='io')c=S.DO[u.ch]===u.on;else c=truthy(evalExpr(u.expr));if(c){untilHit=u;return true}}return false}}
+async function afterUntil(res,n,ctx){if(res==='until'&&untilHit){const u=untilHit;untilHit=null;log(`${label(n)}: se cumple «${label(u)}»`);await execList(u.kids,ctx);return true}return false}
+const spdOf=(n,m)=>n&&n.par==='own'?{v:n.v,a:n.a}:m.mt==='J'?{v:m.vj,a:m.aj}:{v:m.vl,a:m.al};
+const blendR=(w,m)=>m.mt==='P'?m.br:(w.stop?0:w.r);
+async function wpTarget(n,ctx,m,tcp){
+ if(n.wt==='rel'){if(!n.rel||!n.rel.to)throw new Error(`${n.name}: punto relativo sin definir`);const A=toolOf(n.rel.from,tcp),B=toolOf(n.rel.to,tcp),T=K.fk(S.q,tcp).tool,R=K.qmul(K.m2q(B),K.qc(K.m2q(A)));return{T:K.q2m(K.qmul(R,K.m2q(T)),K.pos(T).map((x,i)=>x+K.pos(B)[i]-K.pos(A)[i]))}}
+ if(n.wt==='var'){const p=getVar(n.vname);if(!Array.isArray(p)||p.length!==6)throw new Error(`${n.name}: la variable «${n.vname}» no es una pose`);return{T:K.q2m(K.rv2q(p.slice(3)),p.slice(0,3))}}
+ if(!n.q)throw new Error(`${n.name}: punto de paso sin definir`);
+ if(m.mt==='J'&&(!ctx.M||m.useJ))return{q:n.q};let T=toolOf(n.q,tcp);if(ctx.M&&!(m.mt==='J'&&m.useJ))T=K.mul(ctx.M,T);return{T,seed:n.q}}
+function jointsFor(t,ctx,tcp){if(t.q)return t.q;const da=ctx.da||0,s1=(t.seed||S.q).slice(),s2=s1.slice();s1[5]+=da;s2[5]-=da;for(const s of[s1,s2,S.q,t.seed||S.q]){const r=K.ik(t.T,s,tcp,160);if(r.ok&&!check(r.q).col)return r.q}throw new Error('La pose corregida no es alcanzable')}
+async function execWp(n,ctx){const m=ctx.move||fill({t:'move'}),tcp=m.tcp==='flange'?K.I():tcpM(),{v,a}=spdOf(n,m),t=await wpTarget(n,ctx,m,tcp),until=untilFn(n);let res;
+ if(m.mt==='J'){const q=jointsFor(t,ctx,tcp);res=await moveJ(q,v,a,until)}else{const T=t.T||toolOf(t.q,tcp);res=await moveL(T,v/1000,a/1000,until,tcp)}
+ await afterUntil(res,n,ctx);leaf(ctx)}
+async function blendRun(run,ctx,m){const tcp=m.tcp==='flange'?K.I():tcpM(),{v,a}=spdOf(run[0],m),R=[0];
+ const tg=[];for(const w of run)tg.push(await wpTarget(w,ctx,m,tcp));run.forEach((w,i)=>R[i+1]=i<run.length-1?blendR(w,m)/1000:0);
+ let P,X,Qs=null,cost;
+ if(m.mt==='J'){P=[S.q.slice()];let s=S.q;for(const t of tg){const q=jointsFor(t.q?t:{...t,seed:t.seed||s},ctx,tcp);P.push(q);s=q}X=P.map(q=>K.pos(toolOf(q,tcp)));cost=p=>(p.k==='l'?Math.max(...p.a.map((x,i)=>Math.abs(p.b[i]-x))):0.85*(Math.max(...p.a.map((x,i)=>Math.abs(p.c[i]-x)))+Math.max(...p.c.map((x,i)=>Math.abs(p.b[i]-x)))))/(v*d2r)}
+ else{const Ts=[K.fk(S.q,tcp).tool,...tg.map(t=>t.T||toolOf(t.q,tcp))];P=Ts.map(K.pos);X=P;Qs=Ts.map(K.m2q);
+  const len=p=>{if(p.k==='l')return d3(p.a,p.b);let L=0,pr=p.a;for(let i=1;i<=8;i++){const c=evalPiece(p,i/8);L+=d3(pr,c);pr=c}return L};
+  cost=p=>{const dot=Math.min(1,Math.abs(p.qa.reduce((s,x,i)=>s+x*p.qb[i],0)));return Math.max(len(p)/(v/1000),2*Math.acos(dot)/1.05)}}
+ const PC=buildPieces(P,X,R,Qs);const cs=PC.map(cost),Tc=cs.reduce((s,x)=>s+x,0)||0.01,pr=trap(Tc,1,m.mt==='J'?a/v:a/v);let lastWp=-1;
+ const res=await tween(pr,s=>{let u=s*Tc,i=0;while(i<PC.length-1&&u>cs[i]){u-=cs[i];i++}const p=PC[i],t=cs[i]>0?Math.min(1,u/cs[i]):1;
+  if(p.wp!==lastWp){lastWp=p.wp;mark(run[p.wp-1],ctx)}
+  if(m.mt==='J')setQ(evalPiece(p,t),true);else ikStep(K.q2m(K.slerp(p.qa,p.qb,t),evalPiece(p,t)),tcp)});
+ leaf(ctx)}
+async function execMove(n,ctx){const c={...ctx,move:n},L=n.kids.filter(k=>!k.off);let i=0;
+ while(i<L.length){const k=L[i];
+  if(k.t==='wp'&&!k.kids.some(x=>x.t==='until'&&!x.off)&&blendR(k,n)>0){const run=[k];let j=i+1;
+   while(j<L.length&&blendR(run[run.length-1],n)>0&&L[j].t==='wp'&&!L[j].kids.some(x=>x.t==='until'&&!x.off)&&L[j].par===k.par&&(k.par!=='own'||(L[j].v===k.v&&L[j].a===k.a))){run.push(L[j]);j++}
+   if(run.length>1){await gate(c);mark(k,c);await blendRun(run,c,n);i=j;continue}}
+  if(k.t==='wp'){await gate(c);mark(k,c);await execWp(k,c)}else await execList([k],c);i++}}
+function dirVec(n){const T=FK.tool;return n.fr==='base'?[0,1,2].map(i=>i===n.ax?n.sg:0):K.col(T,n.ax).map(x=>x*n.sg)}
+async function execDir(n,ctx){const m=ctx.move||fill({t:'move',mt:'L'}),until=untilFn(n);if(!until)throw new Error('Dirección: añade al menos un nodo «Hasta»');const d=dirVec(n),T=FK.tool.slice();T[3]+=d[0]*0.4;T[7]+=d[1]*0.4;T[11]+=d[2]*0.4;
+ const res=await moveL(T,(m.mt==='J'?250:m.vl)/1000,(m.mt==='J'?1200:m.al)/1000,until);if(!await afterUntil(res,n,ctx))throw new Error('Dirección: se recorrieron 400 mm sin cumplirse ningún «Hasta»');leaf(ctx)}
+async function runScript(code,ctx){for(let line of String(code).split('\n')){line=line.trim();if(!line||line[0]==='#')continue;await gate(ctx);let mt;
+ if((mt=line.match(/^([A-Za-z_]\w*)\s*=(?!=)\s*(.+)$/))){if(!okName(mt[1]))throw new Error('Script: nombre no válido '+mt[1]);V[mt[1]]=evalExpr(mt[2]);continue}
+ if((mt=line.match(/^sleep\((.*)\)$/))){await waitSec(num(evalExpr(mt[1])));continue}
+ if((mt=line.match(/^set_standard_digital_out\((.*),(.*)\)$/))){S.DO[num(evalExpr(mt[1]))]=truthy(evalExpr(mt[2]));continue}
+ if((mt=line.match(/^textmsg\((.*)\)$/))){log('Script: '+fmtV(evalExpr(mt[1])));continue}
+ if((mt=line.match(/^popup\((.*?)(,.*)?\)$/))){const ok=await popup('Mensaje',fmtV(evalExpr(mt[1])),'msg');if(!ok)throw new Error(STOP);continue}
+ log('Script: «'+line+'» = '+fmtV(evalExpr(line)))}}
+async function execNode(n,ctx){await gate(ctx);mark(n,ctx);if(ctx.thread&&MOTION.has(n.t))throw new Error(`Los hilos no pueden mover el robot («${label(n)}»)`);
+ switch(n.t){
+ case'move':await execMove(n,ctx);break;
+ case'wp':await execWp(n,ctx);break;
+ case'dir':await execDir(n,ctx);break;
+ case'wait':if(n.wt==='time')await waitSec(n.sec);else while(!truthy(evalExpr(n.expr))){await nextFrame();await gate(ctx)}leaf(ctx);break;
+ case'set':S.DO[n.ch]=n.on;log(`DO[${n.ch}] = ${n.on?'On':'Off'}`);leaf(ctx);break;
+ case'popup':{const ok=await popup(n.kind==='err'?'Error':n.kind==='warn'?'Advertencia':'Mensaje',n.text,n.kind);if(!ok)throw new Error(STOP);break}
+ case'halt':{const e=new Error('Programa detenido por el nodo Detener');e.halt=true;throw e}
+ case'payload':S.payload=+n.kg;log(`Carga útil: ${n.kg} kg`);break;
+ case'folder':case'pre':await execList(n.kids,ctx);break;
+ case'loop':{const k='bucle_'+n.id;try{for(let i=0;n.mode==='always'||(n.mode==='n'?i<n.n:truthy(evalExpr(n.expr)));i++){V[k]=i+1;await nextFrame();await execList(n.kids,ctx)}}catch(e){if(e instanceof NoPart)log(`Bucle terminado: ${e.message}`,'o');else throw e}break}
+ case'call':{const s=root.kids.find(k=>k.t==='sub'&&k.name===n.sub);if(!s)throw new Error(`Llamar: no existe el subprograma «${n.sub}»`);await execList(s.kids,ctx);break}
+ case'assign':V[n.var]=evalExpr(n.expr);leaf(ctx);break;
+ case'script':await runScript(n.code,ctx);leaf(ctx);break;
+ case'switch':{const v=evalExpr(n.expr);const c=n.kids.find(k=>k.t==='case'&&!k.off&&eqv(evalExpr(k.val),v))||n.kids.find(k=>k.t==='default'&&!k.off);if(c){mark(c,ctx);await execList(c.kids,ctx)}break}
+ case'timer':{const t=timers[n.var]||(timers[n.var]={run:false,t:0});if(n.act==='start')t.run=true;if(n.act==='stop')t.run=false;if(n.act==='reset')t.t=0;V[n.var]=+t.t.toFixed(2);break}
+ case'home':await moveJ(HOME,60,80);leaf(ctx);break;
+ case'seek':{const d=dirVec(n),T=FK.tool.slice(),L=n.max/1000;T[3]+=d[0]*L;T[7]+=d[1]*L;T[11]+=d[2]*L;const res=await moveL(T,n.v/1000,1.2,contact);if(res!=='until')throw new Error(`Buscar: no hay contacto en ${n.max} mm`);log('Buscar: contacto a Z '+mm(FK.tool[11])+' mm');await execList(n.kids,ctx);break}
+ case'force':log('Fuerza: modo fuerza no simulado; se ejecuta el contenido como movimiento normal');await execList(n.kids,ctx);break;
+ case'conveyor':log('Seguimiento de cinta no simulado; se ejecuta el contenido');await execList(n.kids,ctx);break;
+ case'screw':log(`Atornillado no simulado: espera ${n.sec} s`);await waitSec(n.sec);leaf(ctx);break;
+ case'pallet':{const N=n.rows*n.cols;let i=0;try{for(;i<N;i++){V.palet_posicion=i+1;const off=K.tr((i%n.cols)*n.dx/1000,Math.floor(i/n.cols)*n.dy/1000,0);await execList(n.kids,{...ctx,M:off,da:0})}log(`Paletizado: palé completo (${N} posiciones)`,'o')}
+  catch(e){if(e instanceof NoPart)log(`Paletizado terminado tras ${i} pieza${i===1?'':'s'}: ${e.message}`,'o');else throw e}break}
+ case'cam':{await moveJ(n.snap,60,80);await waitSec(0.5);if(!n.ref)throw new Error('Cam Locate: falta enseñar la referencia de la pieza');const r=detect();
+  if(!r.ok){V.cam_encontrada=false;throw new NoPart('Cam Locate no encuentra piezas ('+r.msg+')')}
+  const da=wrapH(r.pose.a-n.ref.a),a1=n.ref.a+da;const Mx=K.mul(K.mul(K.tr(r.pose.x,r.pose.y,0),K.rz(a1)),K.mul(K.rz(-n.ref.a),K.tr(-n.ref.x,-n.ref.y,0)));
+  Object.assign(V,{cam_encontrada:true,cam_x:+(r.pose.x*1000).toFixed(1),cam_y:+(r.pose.y*1000).toFixed(1),cam_rz:+(r.pose.a*r2d).toFixed(1),cam_visibles:r.count});
+  log(`Cam Locate: pieza ${r.id} en X ${mm(r.pose.x)}, Y ${mm(r.pose.y)} mm, ${(r.pose.a*r2d).toFixed(1)}° (${r.count} a la vista)`,'o');leaf(ctx);
+  await execList(n.kids,{...ctx,M:Mx,da});break}
+ case'grip':await gripper(n.close);leaf(ctx);break}}
+function validate(){let bad=null;const w=n=>{if(bad||n.off)return;if(n.t==='wp'&&n.wt==='fixed'&&!n.q)bad=n;(n.kids||[]).forEach(w)};w(root);if(root.preOn&&root.pre)w(root.pre);return bad}
+function runThread(th){(async()=>{try{while(S.running){await nextFrame();await execList(th.kids,{thread:true})}}catch(e){if(e.message!==STOP&&S.running){S.err='Hilo '+th.name+': '+e.message;log(S.err,'e');stopRun();popup('Parada',S.err+'.','err',true)}}})()}
+async function run(step){if(S.running){S.step=!!step;S.paused=false;return}
+ if(!S.power){popup('Robot apagado','Enciende el robot con el botón de la esquina inferior izquierda.','msg',true);return}
+ if(mo)return;if(!root.kids.some(k=>!['sub','thread','event','comment'].includes(k.t))){log('El programa está vacío','e');return}
+ const bad=validate();if(bad){sel='n'+bad.id;renderTree();popup('No se puede ejecutar',`El punto de paso «${bad.name}» no está definido.`,'err',true);return}
+ for(const k in V)delete V[k];timers={};
+ try{for(const v of root.vars)V[v.name]=evalExpr(v.expr)}catch(e){popup('Variables',`Error en el valor inicial: ${e.message}.`,'err',true);return}
+ S.running=true;S.paused=false;S.step=!!step;S.err='';S.t0=performance.now();clearTrail();log('Programa iniciado');
+ events=root.kids.filter(k=>k.t==='event'&&!k.off);evPrev=new Map();pendEv=[];root.kids.filter(k=>k.t==='thread'&&!k.off).forEach(runThread);
+ if(!$('#pg-program').hidden&&!$('#cmd').hidden)setRT('gfx');
+ try{if(root.preOn&&root.pre&&!root.pre.off)await execList(root.pre.kids,{});do{await nextFrame();await execList(root.kids,{})}while(root.loop&&S.running);log('Programa terminado','o')}
+ catch(e){if(e.message===STOP)log('Programa detenido');else if(e.halt)log(e.message);else{S.err=e.message;log(e.message,'e');popup(e instanceof NoPart?'Cam Locate':'Parada',e.message+'.','err',true)}}
+ S.running=false;S.paused=false;S.step=false;cur=null;renderTree()}
+function stopRun(){S.running=false;S.paused=false;S.step=false;stopMotion(STOP);waits.forEach(w=>w.rej(new Error(STOP)));waits=[];closePopup(false)}
+$('#play').onclick=()=>{if(S.running&&!S.paused&&!S.step){S.paused=true;return}run(false)};$('#stepB').onclick=()=>run(true);$('#stop').onclick=stopRun;
+async function manual(fn){if(S.running||mo)return;if(!S.power){popup('Robot apagado','Enciende el robot para moverlo.','msg',true);return}S.err='';try{await fn()}catch(e){if(e.message!==STOP){S.err=e.message;log(e.message,'e')}}}
+function urscript(){const f4=v=>v.toFixed(4),L=['def '+root.name.replace(/\W/g,'_')+'():',`  set_tcp(p[0, 0, ${f4(S.tcpZ)}, 0, 0, 0])`,...root.vars.map(v=>`  ${v.name} = ${v.expr}`)];
+ const ps=q=>{const T=toolOf(q);return`p[${[T[3],T[7],T[11],...K.q2rv(K.m2q(T))].map(f4).join(', ')}]`};
+ const kids=(n,ind,m,rel)=>(n.kids||[]).forEach(k=>w(k,ind,m,rel));
+ const w=(n,ind,m,rel)=>{if(n.off)return;const r=x=>rel?`pose_trans(${rel}, ${x})`:x,J=ind+'  ';switch(n.t){
+  case'move':kids(n,ind,n,rel);break;
+  case'wp':{const mt=m?m.mt:'J',sp=spdOf(n,m||fill({t:'move'})),br=m?blendR(n,m)/1000:0,tail=`${mt==='J'?`a=${(sp.a*d2r).toFixed(3)}, v=${(sp.v*d2r).toFixed(3)}`:`a=${(sp.a/1000).toFixed(3)}, v=${(sp.v/1000).toFixed(3)}`}${br?`, r=${f4(br)}`:''})  # ${n.name}`;
+   const tgt=n.wt==='var'?n.vname:n.wt==='rel'?`pose_add(get_actual_tcp_pose(), ${n.rel&&n.rel.to?`p[${[0,1,2].map(i=>f4(K.pos(toolOf(n.rel.to))[i]-K.pos(toolOf(n.rel.from))[i])).join(', ')}, 0, 0, 0]`:'?'})`:n.q?(mt==='J'&&!rel?`[${n.q.map(f4).join(', ')}]`:r(ps(n.q))):null;
+   if(!tgt){L.push(`${ind}# ${n.name}: sin definir`);break}const U=n.kids.filter(k=>k.t==='until');if(U.length)L.push(`${ind}# Hasta: ${U.map(label).join(' / ')} (se vigila durante el movimiento)`);
+   L.push(mt==='J'?`${ind}movej(${tgt.startsWith('[')?tgt:`get_inverse_kin(${tgt})`}, ${tail}`:`${ind}move${mt==='P'?'p':'l'}(${tgt}, ${tail}`);kids(n,ind,m,rel);break}
+  case'dir':L.push(`${ind}# Dirección ${dirTxt(n)} hasta: ${n.kids.map(label).join(' / ')}`,`${ind}movel(pose_add(get_actual_tcp_pose(), p[${[0,1,2].map(i=>i===n.ax?f4(n.sg*0.4):'0').join(', ')}, 0, 0, 0]))`);kids(n,ind,m,rel);break;
+  case'until':kids(n,ind,m,rel);break;
+  case'wait':L.push(n.wt==='time'?`${ind}sleep(${n.sec})`:`${ind}while not (${n.expr}):`,...(n.wt==='time'?[]:[`${J}sync()`,`${ind}end`]));break;
+  case'set':L.push(`${ind}set_standard_digital_out(${n.ch}, ${n.on?'True':'False'})`);break;
+  case'popup':L.push(`${ind}popup("${n.text.replace(/"/g,"'")}", ${n.kind==='err'?'error=True, ':n.kind==='warn'?'warning=True, ':''}blocking=True)`);break;case'halt':L.push(`${ind}halt`);break;case'comment':L.push(`${ind}# ${n.text}`);break;
+  case'payload':L.push(`${ind}set_payload(${n.kg})`);break;case'folder':case'pre':L.push(`${ind}# ${label(n)}`);kids(n,ind,m,rel);break;
+  case'loop':if(n.mode==='n'){L.push(`${ind}${'bucle_'+n.id} = 0`,`${ind}while ${'bucle_'+n.id} < ${n.n}:`);kids(n,J,m,rel);L.push(`${J}${'bucle_'+n.id} = ${'bucle_'+n.id} + 1`,`${ind}end`)}else{L.push(`${ind}while ${n.mode==='always'?'True':n.expr}:`);kids(n,J,m,rel);L.push(`${ind}end`)}break;
+  case'sub':break;case'call':L.push(`${ind}${n.sub}()`);break;case'assign':L.push(`${ind}${n.var} = ${n.expr}`);break;
+  case'if':L.push(`${ind}if ${n.expr}:`);kids(n,J,m,rel);L.push(`${ind}end`);break;case'elif':L.push(`${ind}elif ${n.expr}:`);kids(n,J,m,rel);L.push(`${ind}end`);break;case'else':L.push(`${ind}else:`);kids(n,J,m,rel);L.push(`${ind}end`);break;
+  case'script':String(n.code).split('\n').forEach(x=>L.push(ind+x));break;case'event':case'thread':break;
+  case'switch':L.push(`${ind}sw_${n.id} = ${n.expr}`);n.kids.forEach((c,i)=>{if(c.t==='case'){L.push(`${ind}${i?'elif':'if'} sw_${n.id} == ${c.val}:`);kids(c,J,m,rel)}else{L.push(`${ind}else:`);kids(c,J,m,rel)}});L.push(`${ind}end`);break;
+  case'timer':L.push(`${ind}# Temporizador ${n.var}: ${n.act}`);break;case'home':L.push(`${ind}movej([0, -1.5708, 0, -1.5708, 0, 0], a=1.396, v=1.047)  # Inicio`);break;
+  case'seek':L.push(`${ind}# Buscar ${dirTxt(n)} hasta contacto (máx. ${n.max} mm)`);kids(n,ind,m,rel);break;case'force':L.push(`${ind}force_mode(tool_pose(), [0, 0, 1, 0, 0, 0], [0, 0, ${n.fz}, 0, 0, 0], 2, [0.1, 0.1, 0.15, 0.35, 0.35, 0.35])`);kids(n,ind,m,rel);L.push(`${ind}end_force_mode()`);break;
+  case'conveyor':L.push(`${ind}# Seguimiento de cinta`);kids(n,ind,m,rel);break;case'screw':L.push(`${ind}# Atornillado ${n.torque} N·m`);break;
+  case'pallet':L.push(`${ind}# Paletizado ${n.cols} x ${n.rows}`,`${ind}pos = 0`,`${ind}while pos < ${n.rows*n.cols}:`,`${J}palet = p[(pos % ${n.cols}) * ${f4(n.dx/1000)}, floor(pos / ${n.cols}) * ${f4(n.dy/1000)}, 0, 0, 0, 0]`);kids(n,J,m,'palet');L.push(`${J}pos = pos + 1`,`${ind}end`);break;
+  case'cam':L.push(`${ind}# Cam Locate (URCap de Robotiq)`,`${ind}movej([${n.snap.map(f4).join(', ')}], a=1.396, v=1.047)  # posición de foto`,`${ind}if objeto_localizado():  # 'objeto' = desvío de la pieza respecto a la referencia`);kids(n,J,m,'objeto');L.push(`${ind}end`);break;
+  case'grip':L.push(`${ind}${n.close?'rq_close_and_wait()':'rq_open_and_wait()'}`);break}};
+ if(root.preOn&&root.pre)w(root.pre,'  ',null,null);
+ const body=[];const start=L.length;root.kids.forEach(n=>w(n,root.loop?'    ':'  ',null,null));if(root.loop){L.splice(start,0,'  while True:');L.push('  end')}
+ const defs=[];root.kids.filter(k=>k.t==='sub'&&!k.off).forEach(s=>{const S0=L.length;L.push(`  def ${s.name}():`);s.kids.forEach(k=>w(k,'    ',null,null));L.push('  end')});
+ root.kids.filter(k=>k.t==='thread'&&!k.off).forEach(t=>{L.push(`  thread ${t.name}():`,'    while True:');t.kids.forEach(k=>w(k,'      ',null,null));L.push('    end','  end',`  run ${t.name}()`)});
+ L.push('end');return L.join('\n')}
+/* ================= ventanas ================= */
+let mRes=null;
+function popup(title,text,kind,info){$('#mT').textContent=title;$('#mB').innerHTML=`<p>${esc(text)}</p>`;$('#mA').innerHTML=info?'<button class="btn pri" data-m="1">Aceptar</button>':(kind==='err'?'':'<button class="btn pri" data-m="1">Continuar</button>')+(info?'':'<button class="btn dan" data-m="0">Detener programa</button>');
+ $('#modal').hidden=false;$('#mA button').focus();return new Promise(r=>{mRes=r})}
+function closePopup(v){if(!$('#modal').hidden){$('#modal').hidden=true;const r=mRes;mRes=null;r&&r(v)}}
+$('#mA').addEventListener('click',e=>{const b=e.target.closest('[data-m]');if(b)closePopup(b.dataset.m==='1')});
+function confirmBox(title,text,yes){$('#mT').textContent=title;$('#mB').innerHTML=`<p>${esc(text)}</p>`;$('#mA').innerHTML=`<button class="btn pri" data-m="1">${yes}</button><button class="btn" data-m="0">Cancelar</button>`;$('#modal').hidden=false;return new Promise(r=>{mRes=r})}
+$('#fNew').onclick=async()=>{if(S.running)return;if(await confirmBox('Nuevo programa','Se vaciará el programa actual. Puedes deshacerlo con la flecha de deshacer.','Crear nuevo'))mutate(()=>{root=fill({id:0,t:'root',name:'sin_nombre'});sel='n0'})};
+$('#fOpen').onclick=async()=>{if(S.running)return;$('#mT').textContent='Abrir programa';let saved=null;try{saved=JSON.parse(localStorage.getItem('ur3sim.saved'))}catch{}
+ $('#mB').innerHTML='<p>Elige qué abrir. El ejemplo también vuelve a colocar las tres piezas.</p>';$('#mA').innerHTML=`<button class="btn pri" data-m="ex">Ejemplo: Cam Locate + paletizado</button>${saved?`<button class="btn" data-m="sv">Guardado: ${esc(saved.root.name)}</button>`:''}<button class="btn" data-m="0">Cancelar</button>`;$('#modal').hidden=false;
+ const v=await new Promise(r=>{mRes=r});};
+$('#mA').addEventListener('click',e=>{const b=e.target.closest('[data-m]');if(!b)return;const m=b.dataset.m;
+ if(m==='ep'&&editing){const v=[0,1,2,3,4,5].map(i=>+$('#ep'+i).value);const T=K.q2m(K.rv2q(v.slice(3)),v.slice(0,3).map(x=>x/1000));const q=ikAny(T,[editing.q,S.q,READY]);$('#modal').hidden=true;mRes=null;const n=editing;editing=null;if(q)mutate(()=>{n.q=q});else popup('Editar pose','Esa pose no es alcanzable o choca con la mesa.','err',true);return}
+ if(m==='0'&&editing){editing=null}
+ if(m==='ex'){$('#modal').hidden=true;mRes=null;undoS.push(snapshot());const u=undoS;demo();undoS=u;setQ(READY,false);save();renderTree();renderInst();log('Abierto el programa de ejemplo')}
+ if(m==='sv'){$('#modal').hidden=true;mRes=null;try{const o=JSON.parse(localStorage.getItem('ur3sim.saved'));undoS.push(snapshot());adopt(o.root);save();renderTree();log('Programa guardado abierto')}catch{}}},true);
+$('#fSave').onclick=()=>{try{localStorage.setItem('ur3sim.saved',JSON.stringify({root}));log(`Programa «${root.name}» guardado en este navegador`,'o');popup('Guardar',`Programa «${root.name}» guardado en este navegador.`,'msg',true)}catch{popup('Guardar','Este navegador no permite guardar.','err',true)}};
+document.addEventListener('keydown',e=>{if(e.key==='Escape'&&!$('#modal').hidden)closePopup(false)});
+
+/* ================= registro y guardado ================= */
+function log(m,c=''){const d=document.createElement('div');if(c)d.className=c;const t=new Date();d.textContent=`${[t.getHours(),t.getMinutes(),t.getSeconds()].map(x=>String(x).padStart(2,'0')).join(':')}  ${m}`;const L=$('#log');L.prepend(d);while(L.children.length>200)L.lastChild.remove()}
+function save(){try{localStorage.setItem('ur3sim.v2',JSON.stringify({root,parts:S.parts,pid:S.pid,tcpZ:S.tcpZ,grip:S.grip,tilt:S.tilt,payload:S.payload}))}catch{}}
+function fixIds(){let mx=0;const w=n=>{mx=Math.max(mx,n.id);(n.kids||[]).forEach(w)};w(root);if(root.pre)w(root.pre);nid=mx+1}
+function migrate(n){if(n.t==='if'&&n.cond){n.expr={held:'pieza_en_pinza',free:'not pieza_en_pinza',don:`get_standard_digital_out(${n.ch})`,doff:`not get_standard_digital_out(${n.ch})`}[n.cond]||'True';delete n.cond}
+ if(n.t==='move'&&n.v!==undefined&&n.vj===undefined)n.vj=n.v;if(n.t==='dir'&&n.dist!==undefined&&!(n.kids&&n.kids.length))n.kids=[{id:nid++,t:'until',ut:'dist',dist:n.dist}];(n.kids||[]).forEach(migrate)}
+function adopt(r){root=r;fixIds();migrate(root);fill(root)}
+function load(){try{const o=JSON.parse(localStorage.getItem('ur3sim.v2'));if(!o||!o.root||o.root.t!=='root')return false;adopt(o.root);S.parts=Array.isArray(o.parts)?o.parts:[];S.pid=o.pid||S.parts.reduce((m,p)=>Math.max(m,p.id),0)+1;S.tcpZ=+o.tcpZ||0.15;S.grip=o.grip!==false;setTilt(+o.tilt||0);S.payload=+o.payload||0.3;return true}catch(e){return false}}
+
+/* ================= páginas ================= */
+const SLOT={run:'#slot-run',move:'#slot-move',install:'#slot-inst'};
+function placeStage(){const pg=$$('.tt button').find(b=>b.getAttribute('aria-selected')==='true').dataset.page;let s=SLOT[pg];if(pg==='program')s=$('#slot-prog').hidden?null:'#slot-prog';
+ if(s){$(s).appendChild(stage);stage.hidden=false}else{document.body.appendChild(stage);stage.hidden=true}}
+$$('.tt button').forEach(b=>b.onclick=()=>{$$('.tt button').forEach(x=>x.setAttribute('aria-selected',x===b));$$('.page').forEach(p=>p.hidden=p.id!=='pg-'+b.dataset.page);placeStage();if(b.dataset.page==='install')renderInst()});
+function setRT(k){$$('.rt button').forEach(x=>x.setAttribute('aria-selected',x.dataset.rt===k));$('#cmd').hidden=k!=='cmd';$('#slot-prog').hidden=k!=='gfx';$('#varP').hidden=k!=='var';placeStage()}
+$$('.rt button').forEach(b=>b.onclick=()=>setRT(b.dataset.rt));
+/* instalación */
+let im='tcp';
+$('#imenu').addEventListener('click',e=>{const b=e.target.closest('[data-im]');if(!b)return;im=b.dataset.im;$$('#imenu [data-im]').forEach(x=>x.setAttribute('aria-selected',x===b));renderInst()});
+function renderInst(){const C=$('#icont');let h='';
+ if(im==='tcp')h=`<h2>TCP</h2><p>Punto central de la herramienta respecto a la brida. La cámara añade 13,5 mm; con la pinza simplificada el TCP queda entre los dedos.</p>${fld('Z del TCP (mm)','tcpZ',(S.tcpZ*1000).toFixed(1),'number','step="0.5"')}<p class="mut">X, Y y giros del TCP: 0. Los puntos de paso guardan articulaciones; si cambias el TCP cambia la pose cartesiana que muestran.</p>`;
+ if(im==='payload')h=`<h2>Carga útil</h2>${fld('Masa (kg)','payload',S.payload,'number','step="0.05" min="0" max="3"')}<p class="mut">Cámara 160 g + pinza. El simulador no calcula dinámica; el valor es informativo.</p>`;
+ if(im==='mount')h='<h2>Montaje</h2><p>Robot sobre mesa, base horizontal (0°). Sistema Base como en la consola: X e Y girados 180° respecto al modelo DH.</p><table><thead><tr><th>Art.</th><th>d (m)</th><th>a (m)</th><th>α</th></tr></thead><tbody>'+[0,1,2,3,4,5].map(i=>`<tr><td>${i+1}</td><td class="n">${K.D[i]}</td><td class="n">${K.A[i]}</td><td class="n">${['π/2','0','0','π/2','−π/2','0'][i]}</td></tr>`).join('')+'</tbody></table>';
+ if(im==='camera')h=`<h2>Wrist Camera</h2><div class="stats"><div class="st"><small>Distancia a la mesa</small><b id="cDist">—</b></div><div class="st"><small>Campo sobre la mesa</small><b id="cFov">—</b></div><div class="st"><small>Ángulo con la vertical</small><b id="cAng">—</b></div><div class="st"><small>Cam Locate</small><b id="cOk">—</b></div></div>
+  <div class="row"><button class="btn pri" data-ia="snap">Tomar foto y localizar</button></div><p class="mut" id="snapRes"></p>
+  <h3>Montaje del sensor</h3><label class="f"><span>Inclinación del eje óptico: <output id="tiltO">${Math.round(S.tilt*r2d)}°</output></span><input type="range" id="tilt" min="0" max="30" value="${Math.round(S.tilt*r2d)}"></label>
+  <p class="mut">Sensor a 35,7 mm del centro de la brida. Campo con UR3 según el manual: 100 × 75 mm (a 70 mm) a 360 × 270 mm (a 347 mm), ±2 mm.</p>`;
+ if(im==='gripper')h=`<h2>Pinza</h2><label class="chk"><input type="checkbox" id="gripC"${S.grip?' checked':''}> Pinza de 2 dedos montada (simplificada, apertura 85 mm)</label><div class="row"><button class="btn" data-ia="open">Abrir</button><button class="btn" data-ia="close">Cerrar</button></div><p class="mut">Al cerrar, agarra la pieza si el TCP está centrado en ella (±12 mm), a su altura y con los dedos a lo ancho (30 mm).</p>`;
+ if(im==='parts')h=`<h2>Piezas</h2><p>Piezas de 50 × 30 × 25 mm sobre la mesa. Cam Locate coge la que vea más centrada.</p><div class="row"><button class="btn pri" data-ia="add">Añadir pieza</button><button class="btn" data-ia="shuffle">Repartir al azar</button><button class="btn" data-ia="reset">Restablecer 3 piezas</button></div>
+  <div class="plist"><div class="pi mut"><span>Pieza</span><span>X (mm)</span><span>Y (mm)</span><span>Giro (°)</span><span></span></div>${S.parts.map(p=>`<div class="pi" data-p="${p.id}"><b>${p.id}${S.held&&S.held.id===p.id?' ✋':''}</b><input type="number" data-pk="x" value="${Math.round(p.x*1000)}"><input type="number" data-pk="y" value="${Math.round(p.y*1000)}"><input type="number" data-pk="a" value="${Math.round(p.a*r2d)}"><button data-ia="del" aria-label="Quitar pieza ${p.id}">✕</button></div>`).join('')||'<p class="mut">No hay piezas.</p>'}</div><p class="mut">Máximo 10 piezas. Las nuevas se colocan dentro del campo de la cámara en la posición de foto, sin solaparse.</p>`;
+ C.innerHTML=h;const t=$('#tilt');if(t)t.oninput=()=>{setTilt(t.value*d2r);$('#tiltO').textContent=t.value+'°';save()};const gc=$('#gripC');if(gc)gc.onchange=()=>{if(S.held){gc.checked=true;return}S.grip=gc.checked;S.tcpZ=S.grip?0.15:CAM_Z;setQ(S.q,false);save();renderTree()}}
+$('#icont').addEventListener('change',e=>{const k=e.target.dataset.k,pk=e.target.dataset.pk;
+ if(k==='tcpZ'){S.tcpZ=Math.max(0,Math.min(400,+e.target.value||0))/1000;setQ(S.q,false);save();renderTree()}
+ if(k==='payload'){S.payload=Math.max(0,+e.target.value||0);save()}
+ if(pk){if(S.running)return;const p=S.parts.find(x=>x.id===+e.target.closest('[data-p]').dataset.p);if(!p||(S.held&&S.held.id===p.id))return;p[pk]=pk==='a'?(+e.target.value||0)*d2r:(+e.target.value||0)/1000;S.det=null;featAx.visible=false;save()}});
+function freeSpot(){const c=[SNAP_C[0],SNAP_C[1]];for(let t=0;t<400;t++){const x=c[0]+(Math.random()*2-1)*0.095,y=c[1]+(Math.random()*2-1)*0.065;if(S.parts.every(p=>Math.hypot(p.x-x,p.y-y)>0.066))return{x,y,a:(Math.random()*2-1)*70*d2r}}return null}
+$('#icont').addEventListener('click',e=>{const b=e.target.closest('[data-ia]');if(!b)return;const a=b.dataset.ia;
+ if(a==='snap'){const r=detect();$('#snapRes').textContent=r.ok?`Pieza ${r.id} localizada: X ${mm(r.pose.x)} mm, Y ${mm(r.pose.y)} mm, ${(r.pose.a*r2d).toFixed(1)}° (${r.count} a la vista, error simulado ±2 mm).`:'No se localiza ninguna pieza: '+r.msg+'.';return}
+ if(a==='open')manual(()=>gripper(false));if(a==='close')manual(()=>gripper(true));
+ if(S.running)return;
+ if(a==='add'){if(S.parts.length>=10){log('Máximo 10 piezas','e');return}const s=freeSpot();if(!s){popup('Piezas','No cabe otra pieza en el campo de la cámara. Muévelas o quita alguna.','msg',true);return}S.parts.push({id:S.pid++,...s});log('Pieza añadida')}
+ if(a==='shuffle'){const keep=S.parts.filter(p=>S.held&&S.held.id===p.id),list=S.parts.filter(p=>!(S.held&&S.held.id===p.id));S.parts=keep;for(const p of list){const s=freeSpot();if(s)S.parts.push({...p,...s})}log('Piezas repartidas al azar')}
+ if(a==='reset'){if(S.held)return;S.parts=DEF_PARTS.map((p,i)=>({id:i+1,...p}));S.pid=4;log('Tres piezas en su posición inicial')}
+ if(a==='del'){const id=+b.closest('[data-p]').dataset.p;if(S.held&&S.held.id===id)return;S.parts=S.parts.filter(p=>p.id!==id)}
+ S.det=null;featAx.visible=false;syncMeshes();save();renderInst()});
+/* mover */
+$('#joints').innerHTML=JN.map((n,i)=>`<div class="jj"><span>${n}</span><button data-j="${i}" data-s="-1" aria-label="${n} menos">−</button><input type="number" step="0.1" id="jn${i}" aria-label="${n} en grados"><button data-j="${i}" data-s="1" aria-label="${n} más">+</button></div>`).join('');
+JN.forEach((_,i)=>{$('#jn'+i).onchange=e=>{if(S.running||mo||!S.power)return;const q=S.q.slice();q[i]=Math.max(-360,Math.min(360,+e.target.value||0))*d2r;S.err='';setQ(q,false)}});
+function holdBtns(sel,on){$$(sel).forEach(b=>{const st=e=>{e.preventDefault();if(S.running||mo)return;if(!S.power){popup('Robot apagado','Enciende el robot para moverlo.','msg',true);return}S.err='';on(b);b.classList.add('on')},off=()=>{S.jog=null;S.jj=null;b.classList.remove('on')};
+ b.addEventListener('pointerdown',st);['pointerup','pointerleave','pointercancel','blur'].forEach(t=>b.addEventListener(t,off));b.addEventListener('keydown',e=>{if(e.key===' '||e.key==='Enter')st(e)});b.addEventListener('keyup',off)})}
+holdBtns('#jog button',b=>S.jog={a:+b.dataset.a,s:+b.dataset.s});holdBtns('.jj button',b=>S.jj={i:+b.dataset.j,s:+b.dataset.s});
+$('#home').onclick=()=>manual(()=>moveJ(HOME,60,80));$('#ready').onclick=()=>manual(()=>moveJ(READY,60,80));
+$('#toSnap').onclick=()=>{const c=(function f(n){if(n.t==='cam')return n;for(const k of n.kids||[]){const r=f(k);if(r)return r}})(root);const q=c?c.snap:ikAny(down(SNAP_C[0],SNAP_C[1]+SENS[1],SNAP_C[2]-(S.tcpZ-CAM_Z),0),[S.q,READY]);if(q)manual(()=>moveJ(q,60))};
+const poseIn=()=>{const v=[0,1,2,3,4,5].map(i=>+$('#p'+i).value);if(v.some(isNaN))return null;return K.q2m(K.rv2q(v.slice(3)),v.slice(0,3).map(x=>x/1000))};
+$('#goJ').onclick=()=>{const T=poseIn();const q=T&&ikAny(T,[S.q,READY,HOME]);if(!q){log('Pose no alcanzable o en colisión con la mesa','e');return}manual(()=>moveJ(q,60))};
+$('#goL').onclick=()=>{const T=poseIn();if(T)manual(()=>moveL(T,0.25))};
+$('#gOpen').onclick=()=>manual(()=>gripper(false));$('#gClose').onclick=()=>manual(()=>gripper(true));
+$('#frame').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;S.frame=b.dataset.f;$$('#frame button').forEach(x=>x.setAttribute('aria-pressed',x===b))});
+const jv=$('#jogV');jv.oninput=()=>{S.jogV=+jv.value;$('#jogVo').textContent=jv.value+' mm/s'};
+function jogStep(dt){const{a,s}=S.jog,T=FK.tool,p=K.pos(T),k=a%3,dir=S.frame==='base'?[0,1,2].map(i=>i===k?1:0):K.col(T,k);let Tn;
+ if(a<3){const st=S.jogV/1000*dt*s;Tn=T.slice();Tn[3]+=dir[0]*st;Tn[7]+=dir[1]*st;Tn[11]+=dir[2]*st}
+ else{const g=S.jogV*0.6*d2r*dt*s,h=Math.sin(g/2);Tn=K.q2m(K.qmul([Math.cos(g/2),dir[0]*h,dir[1]*h,dir[2]*h],K.m2q(T)),p)}
+ const r=K.ik(Tn,S.q,tcpM(),30);if(!r.ok||Math.max(...r.q.map((v,i)=>Math.abs(v-S.q[i])))>0.15){S.warn='Límite de alcance o singularidad';return}
+ if(check(r.q).col){S.warn='Movimiento bloqueado: colisión con la mesa';return}S.warn='';setQ(r.q,false)}
+function jointStep(dt){const{i,s}=S.jj,q=S.q.slice();q[i]=Math.max(-2*PI,Math.min(2*PI,q[i]+s*S.jogV*0.6*d2r*dt));if(check(q).col){S.warn='Movimiento bloqueado: colisión con la mesa';return}S.warn='';setQ(q,false)}
+/* E/S y barra inferior */
+$('#dout').addEventListener('click',e=>{const b=e.target.closest('[data-do]');if(!b)return;S.DO[+b.dataset.do]=!S.DO[+b.dataset.do]});
+$('#power').onclick=()=>{if(S.power){stopRun();S.jog=S.jj=null}S.power=!S.power;$('#power').classList.toggle('on',S.power);$('#powerL').textContent=S.power?'Normal':'Apagado';log(S.power?'Robot encendido':'Robot apagado')};
+const spd=$('#spd');spd.oninput=()=>{S.speed=spd.value/100;$('#spdo').textContent=`Velocidad ${spd.value} %`};
+/* vista */
+$('#tgCone').onclick=e=>{S.cone=!S.cone;e.target.setAttribute('aria-pressed',S.cone)};$('#tgTrail').onclick=e=>{S.trail=!S.trail;trL.visible=S.trail;e.target.setAttribute('aria-pressed',S.trail);if(!S.trail)clearTrail()};
+const orb={th:0.75,ph:1.1,r:1.55,tg:new THREE.Vector3(0.16,0.12,-0.05)};
+const VIEWS={iso:[0.75,1.1,1.55],top:[0,0.001,1.5],front:[PI/2,1.35,1.4],side:[0,1.35,1.4]};
+function applyCam(){const{th,ph,r,tg}=orb;cam.position.set(tg.x+r*Math.sin(ph)*Math.sin(th),tg.y+r*Math.cos(ph),tg.z+r*Math.sin(ph)*Math.cos(th));cam.lookAt(tg)}
+$$('[data-view]').forEach(b=>b.onclick=()=>{[orb.th,orb.ph,orb.r]=VIEWS[b.dataset.view];orb.tg.set(0.16,0.12,-0.05);applyCam()});
+{const pts=new Map();let pinch=0;view.addEventListener('contextmenu',e=>e.preventDefault());
+ view.addEventListener('pointerdown',e=>{view.setPointerCapture(e.pointerId);pts.set(e.pointerId,{x:e.clientX,y:e.clientY,b:e.button,sh:e.shiftKey})});
+ view.addEventListener('pointermove',e=>{const p=pts.get(e.pointerId);if(!p)return;const dx=e.clientX-p.x,dy=e.clientY-p.y;p.x=e.clientX;p.y=e.clientY;
+  if(pts.size===2){const[a,b]=[...pts.values()],d=Math.hypot(a.x-b.x,a.y-b.y);if(pinch)orb.r=Math.max(0.3,Math.min(5,orb.r*pinch/d));pinch=d}
+  else if(p.b===2||p.sh){const rt=new THREE.Vector3().setFromMatrixColumn(cam.matrix,0),up=new THREE.Vector3().setFromMatrixColumn(cam.matrix,1),k=orb.r*0.0016;orb.tg.addScaledVector(rt,-dx*k).addScaledVector(up,dy*k)}
+  else{orb.th-=dx*0.008;orb.ph=Math.max(0.001,Math.min(PI-0.05,orb.ph-dy*0.008))}applyCam()});
+ const up=e=>{pts.delete(e.pointerId);pinch=0};view.addEventListener('pointerup',up);view.addEventListener('pointercancel',up);
+ view.addEventListener('wheel',e=>{e.preventDefault();orb.r=Math.max(0.3,Math.min(5,orb.r*Math.exp(e.deltaY*0.001)));applyCam()},{passive:false})}
+function bg(){R.setClearColor(new THREE.Color(getComputedStyle(document.body).backgroundColor))}
+const themeObs=new MutationObserver(bg);themeObs.observe(document.documentElement,{attributes:true,attributeFilter:['data-theme']});matchMedia('(prefers-color-scheme: dark)').addEventListener('change',bg);
+const ro=new ResizeObserver(()=>{const w=stage.clientWidth,h=stage.clientHeight;if(!w||!h)return;R.setSize(w,h,false);cam.aspect=w/h;cam.updateProjectionMatrix()});ro.observe(stage);
+
+/* ================= bucle de dibujo ================= */
+const ov=$('#camOver').getContext('2d');
+function drawRobot(){const F=FK.F;LINKS.forEach(o=>{const[a,b]=o.fn(F);placeCyl(o,a,b)});fl.matrix.set(...F[6]);fl.matrixWorldNeedsUpdate=true;tcpAx.position.z=S.tcpZ;gg.visible=S.grip;
+ fing[0].position.x=-S.gw/2;fing[1].position.x=S.gw/2;
+ for(const p of S.parts){const g=partMesh(p);if(S.held&&S.held.id===p.id){g.matrixAutoUpdate=false;g.matrix.set(...K.mul(F[6],S.held.rel))}else{g.matrixAutoUpdate=true;g.position.set(p.x,p.y,0);g.rotation.set(0,0,p.a)}}}
+function poly(c,col,w){if(!c.every(v=>v.z<1))return;ov.strokeStyle=col;ov.lineWidth=w;ov.beginPath();c.forEach((v,i)=>{const x=(v.x+1)*160,y=(1-v.y)*120;i?ov.lineTo(x,y):ov.moveTo(x,y)});ov.closePath();ov.stroke()}
+function drawOverlay(st){ov.clearRect(0,0,320,240);ov.strokeStyle='rgba(255,255,255,.55)';ov.lineWidth=1;ov.beginPath();ov.moveTo(150,120);ov.lineTo(170,120);ov.moveTo(160,110);ov.lineTo(160,130);ov.stroke();
+ if(S.det&&performance.now()-S.det.t<6000){S.det.others.forEach(o=>poly(corners(o).map(v=>v.project(wc)),'rgba(255,255,255,.6)',1));poly(corners(S.det.pose).map(v=>v.project(wc)),'#4cff9a',2);ov.fillStyle='#4cff9a';ov.font='600 13px Archivo,sans-serif';ov.fillText('Pieza localizada',8,18)}
+ else if(!st.ok){ov.fillStyle='rgba(0,0,0,.55)';ov.fillRect(0,0,320,24);ov.fillStyle='#ffd27a';ov.font='600 12px Archivo,sans-serif';ov.fillText(st.msg.length>48?st.msg.slice(0,47)+'…':st.msg,8,16)}}
+function varRows(){const all={...Object.fromEntries(Object.entries(V).map(([k,v])=>[k,fmtV(v)])),pieza_en_pinza:S.held?'True':'False',piezas_en_mesa:S.parts.length-(S.held?1:0),carga_kg:S.payload,...Object.fromEntries(S.DO.map((v,i)=>['DO'+i,v?'On':'Off']))};return Object.entries(all).map(([k,v])=>`<tr><td>${esc(k)}</td><td class="n">${esc(v)}</td></tr>`).join('')}
+let tUI=0,last=performance.now(),lastBadge='',lastDO='',lastTIO='';
+function ui(g,st){const T=FK.tool,r=K.q2rv(K.m2q(T));[T[3]*1000,T[7]*1000,T[11]*1000,...r].forEach((x,i)=>{const el=$('#p'+i);if(document.activeElement!==el)el.value=x.toFixed(i<3?1:3)});
+ S.q.forEach((q,i)=>{const n1=$('#jn'+i);if(document.activeElement!==n1)n1.value=(q*r2d).toFixed(1)});
+ $('#camCap').innerHTML=g.ok?`<b>${Math.round(g.dist*1000)} mm</b> · ${Math.round(g.fw*1000)}×${Math.round(g.fh*1000)} mm`:'sin mesa a la vista';
+ if($('#cDist')){$('#cDist').textContent=g.ok?Math.round(g.dist*1000)+' mm':'—';$('#cFov').textContent=g.ok?`${Math.round(g.fw*1000)} × ${Math.round(g.fh*1000)} mm`:'—';$('#cAng').textContent=(g.ang*r2d).toFixed(1)+'°';$('#cOk').textContent=st.ok?'Lista':'No válida';$('#cOk').style.color=st.ok?'var(--ok)':'var(--bad)'}
+ const sg=sing(S.q);const state=S.running?(S.paused?'En pausa':'Ejecutando'):(S.err?'Parada':'Detenido');$('#runState').textContent=state+(S.col?' · colisión con la mesa':'')+(sg.length?' · cerca de singularidad: '+sg.join(', '):'')+(S.jog||S.jj?(S.warn?' · '+S.warn:''):'');
+ $('#mvSt').textContent=$('#runState').textContent;$('#runState').style.color=S.err||S.col?'var(--bad)':S.running?'var(--blueD)':'';$('#runName').textContent=root.name;if(S.running)S.tRun=(performance.now()-S.t0)/1000;$('#runTime').textContent=f1(S.tRun)+' s';$('#runParts').textContent=S.parts.length-(S.held?1:0);
+ if(!S.running&&!S.err)$('#runLine').textContent='—';if(S.err&&!S.running)$('#runLine').textContent=S.err;
+ const vr=varRows();if(vr!==lastBadge){lastBadge=vr;$('#varsRun').innerHTML=vr;$('#varsProg').innerHTML=vr}
+ const dh=S.DO.map((v,i)=>`<button data-do="${i}" class="${v?'on':''}"><i></i>DO[${i}] ${v?'On':'Off'}</button>`).join('');if(dh!==lastDO){lastDO=dh;$('#dout').innerHTML=dh}
+ const th=`<button class="${S.gw<0.08?'on':''}" disabled><i></i>Pinza ${S.gw<0.08?'cerrada':'abierta'}</button><button class="${S.held?'on':''}" disabled><i></i>Pieza detectada en la pinza</button>`;if(th!==lastTIO){lastTIO=th;$('#tio').innerHTML=th}
+ const pi=$('#playIc');const showPause=S.running&&!S.paused&&!S.step;pi.innerHTML=showPause?'<path d="M6 4h4v16H6zM14 4h4v16h-4z"/>':'<path d="M7 4l13 8-13 8z"/>';$('#stop').disabled=!S.running}
+function frame(now){const dt=Math.min(0.05,(now-last)/1000);last=now;
+ if(!(S.running&&S.paused)){if(waits.length){for(const w of waits)w.left-=dt;const done=waits.filter(w=>w.left<=0);waits=waits.filter(w=>w.left>0);done.forEach(w=>w.res())}
+  if(S.running){for(const k in timers)if(timers[k].run){timers[k].t+=dt;V[k]=+timers[k].t.toFixed(2)}pollEvents()}}
+ if(mo&&!(S.running&&S.paused)){const ns=mo.until?12:1,h=dt*(S.running&&!mo.real?S.speed:1)/ns;try{for(let i=0;i<ns&&mo;i++){mo.t+=h;mo.step(mo.f(mo.t));if(mo.until&&mo.until()){const r=mo.res;mo=null;r('until')}}}catch(e){stopMotion(e.message)}if(mo&&mo.t>=mo.T){const r=mo.res;mo=null;r()}}
+ else if(!S.running&&!mo&&S.power){if(S.jog)jogStep(dt);else if(S.jj)jointStep(dt)}
+ drawRobot();trail(K.pos(FK.tool));const g=camGeom(),st=camState(g);
+ if(!stage.hidden){R.render(scene,cam);R2.render(scene,wc);drawOverlay(st)}
+ if(now-tUI>150){tUI=now;ui(g,st)}requestAnimationFrame(frame)}
+
+/* ================= inicio ================= */
+setTilt(0);
+if(!load())demo();
+if(!S.parts.length&&!localStorage.getItem('ur3sim.v2'))S.parts=DEF_PARTS.map((p,i)=>({id:i+1,...p}));
+setQ(READY,false);renderTree();renderInst();bg();applyCam();setRT('gfx');
+log('Listo. Pulsa ▶ en la barra inferior para ejecutar el ejemplo: Cam Locate coge las tres piezas y las deja en el palé.');
+requestAnimationFrame(frame);
+}
