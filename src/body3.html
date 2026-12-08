@@ -100,13 +100,31 @@
   </div>
  </section>
  <section class="page" id="pg-install" hidden>
-  <div class="nl im" id="imenu">
-   <h3>General</h3><button data-im="tcp" aria-selected="true">TCP</button><button data-im="payload" aria-selected="false">Carga útil</button><button data-im="mount" aria-selected="false">Montaje</button>
-   <h3>URCaps</h3><button data-im="camera" aria-selected="false">Wrist Camera</button><button data-im="gripper" aria-selected="false">Pinza</button>
-   <h3>Escena</h3><button data-im="parts" aria-selected="false">Piezas</button>
+  <div class="nl im acm" id="imenu">
+   <button class="ah" aria-expanded="true" data-g="gen">General</button>
+   <div class="grp" data-gg="gen"><button data-im="tcp" aria-selected="true">TCP</button><button data-im="payload" aria-selected="false">Carga útil</button><button data-im="mount" aria-selected="false">Montaje</button><button data-im="iosetup" aria-selected="false">Configuración de E/S</button><button data-im="toolio" aria-selected="false">E/S de herramienta</button><button data-im="ivars" aria-selected="false">Variables</button><button data-im="startup" aria-selected="false">Inicio</button><button data-im="smooth" aria-selected="false">Transición suave</button><button data-im="home" aria-selected="false">Home</button><button data-im="conveyor" aria-selected="false">Seguimiento de cinta</button><button data-im="screw" aria-selected="false">Atornillado</button></div>
+   <button class="ah" aria-expanded="false" data-g="saf">Seguridad</button>
+   <div class="grp" data-gg="saf" hidden><button data-im="limits" aria-selected="false">Límites del robot</button><button data-im="planes" aria-selected="false">Planos</button></div>
+   <button class="ah" aria-expanded="false" data-g="feat">Características</button>
+   <div class="grp" data-gg="feat" hidden><button data-im="features" aria-selected="false">Características</button></div>
+   <button class="ah" aria-expanded="false" data-g="fb">Bus de campo</button>
+   <div class="grp" data-gg="fb" hidden><button data-im="fieldbus" aria-selected="false">MODBUS / EtherNet/IP / PROFINET</button></div>
+   <button class="ah" aria-expanded="true" data-g="urc">URCaps</button>
+   <div class="grp" data-gg="urc"><button data-im="camera" aria-selected="false">Wrist Camera</button><button data-im="gripper" aria-selected="false">Pinza</button></div>
+   <button class="ah" aria-expanded="true" data-g="esc">Escena</button>
+   <div class="grp" data-gg="esc"><button data-im="parts" aria-selected="false">Piezas</button></div>
   </div>
-  <div class="pane" id="icont"></div>
-  <div class="slot" id="slot-inst"></div>
+  <div class="pane bxp" id="icont"></div>
+  <div class="icol"><div class="bx grow"><h4 id="ivT">Visualización del TCP</h4><div class="slot" id="slot-inst"></div></div>
+   <div class="bx" id="flange"><h4>Brida de la herramienta</h4><div class="bxc fl"><svg viewBox="0 0 420 150" role="img" aria-label="Ejes de la brida de herramienta: X a la derecha, Y hacia arriba y Z saliendo de la brida">
+    <g fill="none" stroke="#9aa0a6" stroke-width="2"><circle cx="110" cy="80" r="62" fill="#e9ebed"/><circle cx="110" cy="80" r="46" fill="#cfd3d7"/><circle cx="110" cy="80" r="26" fill="#dbe9f6"/></g>
+    <g fill="#fff" stroke="#9aa0a6" stroke-width="1.5"><circle cx="110" cy="44" r="4"/><circle cx="141" cy="62" r="4"/><circle cx="141" cy="98" r="4"/><circle cx="110" cy="116" r="4"/><circle cx="79" cy="98" r="4"/><circle cx="79" cy="62" r="4"/></g>
+    <g stroke-width="2.5"><path d="M110 80H190" stroke="#d93a3a"/><path d="M110 80V8" stroke="#2c9c4a"/><path d="M300 80H246" stroke="#2747a8"/><path d="M300 80V8" stroke="#2c9c4a"/></g>
+    <g fill="#d93a3a"><path d="M196 80l-9-5v10z"/></g><g fill="#2c9c4a"><path d="M110 2l-5 9h10zM300 2l-5 9h10z"/></g><g fill="#2747a8"><path d="M240 80l9-5v10z"/></g>
+    <circle cx="110" cy="80" r="4" fill="#2747a8"/><circle cx="300" cy="80" r="4" fill="#d93a3a"/>
+    <rect x="306" y="22" width="16" height="118" fill="#cfd3d7" stroke="#9aa0a6"/><rect x="322" y="30" width="34" height="102" fill="#e9ebed" stroke="#9aa0a6"/>
+    <g font="600 12px Archivo,sans-serif" font-family="Archivo,sans-serif" font-size="12" font-weight="700"><text x="194" y="72" fill="#d93a3a">X</text><text x="118" y="12" fill="#2c9c4a">Y</text><text x="308" y="12" fill="#2c9c4a">Y</text><text x="236" y="72" fill="#2747a8">Z</text></g></svg></div></div>
+  </div>
  </section>
  <section class="page" id="pg-move" hidden>
   <div class="slot" id="slot-move"></div>
@@ -131,13 +149,20 @@
    <div class="tchbar" id="tchBar" hidden><span><b id="tchT"></b><small>Mueve el robot a la posición que quieras y pulsa OK.</small></span><button class="btn" id="tchNo">Cancelar</button><button class="btn pri" id="tchOk">OK</button></div>
   </div>
  </section>
- <section class="page" id="pg-io" hidden><div class="pane">
-  <h2>Entradas y salidas</h2>
-  <h3>Salidas digitales (pulsa para cambiar)</h3><div class="io" id="dout"></div>
-  <h3>Herramienta</h3><div class="io" id="tio"></div>
-  <p class="mut">La pinza se controla con su URCap; las salidas digitales se cambian con el nodo Ajustar.</p>
- </div></section>
- <section class="page" id="pg-log" hidden><div class="pane"><h2>Registro</h2><div class="log" id="log" aria-live="polite"></div></div></section>
+ <section class="page" id="pg-io" hidden>
+  <div class="nl im acm" id="iomenu"><button class="ah" aria-expanded="true" data-g="int">Interno</button><div class="grp" data-gg="int"><button data-iom="robot" aria-selected="true">Robot</button></div><button class="ah" aria-expanded="false" data-g="ext">Externo</button><div class="grp" data-gg="ext" hidden><button data-iom="ext" aria-selected="false">MODBUS</button></div></div>
+  <div class="iog" id="iog"></div>
+ </section>
+ <section class="page" id="pg-log" hidden>
+  <div class="bx"><h4>Lecturas</h4><div class="bxc"><table class="rd" id="rd"></table></div></div>
+  <div class="bx"><h4>Carga de las articulaciones</h4><div class="bxc jlw"><table class="jl" id="jl"></table>
+   <svg class="jdia" viewBox="0 0 120 200" role="img" aria-label="Esquema del brazo con las articulaciones numeradas de 0 a 5"><g fill="#cfd3d7"><rect x="40" y="170" width="40" height="10"/><rect x="44" y="140" width="32" height="30" rx="4"/><rect x="50" y="80" width="20" height="60"/><rect x="40" y="66" width="34" height="26" rx="6"/><rect x="52" y="18" width="14" height="52"/><rect x="40" y="10" width="30" height="14" rx="4"/></g><g fill="#4f9bd9"><rect x="58" y="146" width="4" height="22"/><rect x="62" y="72" width="4" height="16"/><rect x="48" y="12" width="4" height="10"/></g>
+   <g font-family="Archivo,sans-serif" font-size="10" font-weight="700" text-anchor="middle"><g fill="#fff" stroke="#5f666d"><circle cx="102" cy="168" r="8"/><circle cx="18" cy="168" r="8"/><circle cx="18" cy="80" r="8"/><circle cx="102" cy="34" r="8"/><circle cx="18" cy="38" r="8"/><circle cx="88" cy="8" r="7"/></g><g fill="#16191c"><text x="102" y="172">0</text><text x="18" y="172">1</text><text x="18" y="84">2</text><text x="102" y="38">3</text><text x="18" y="42">4</text><text x="88" y="11.5">5</text></g></g></svg></div></div>
+  <div class="bx lgd"><h4>Registro por fecha</h4><div class="bxc lgc">
+   <div class="lgbar"><span id="lgDate">—</span><span class="mut">Ver:</span><button class="lf i" data-lf="i" aria-pressed="true" title="Información" aria-label="Mostrar información">i</button><button class="lf w" data-lf="w" aria-pressed="true" title="Avisos" aria-label="Mostrar avisos">!</button><button class="lf e" data-lf="e" aria-pressed="true" title="Errores" aria-label="Mostrar errores">✕</button><button class="btn" id="lgClr">Borrar</button><span style="flex:1"></span><button class="btn pri" id="lgSup">Archivo de soporte</button></div>
+   <div class="lgw"><div class="log" id="log" aria-live="polite"></div><div class="lgdt" id="lgDet"><p class="mut">Selecciona un evento del registro para ver más información.</p></div></div>
+  </div></div>
+ </section>
 </main>
 <footer class="bb">
  <button class="pw on" id="power"><i></i><span id="powerL">Normal</span></button>
