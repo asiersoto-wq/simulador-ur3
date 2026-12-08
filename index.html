@@ -957,7 +957,9 @@ $('#log').addEventListener('click',e=>{const d=e.target.closest('[data-li]');if(
 $$('.lf').forEach(b=>b.onclick=()=>{const on=b.getAttribute('aria-pressed')!=='true';b.setAttribute('aria-pressed',on);$('#log').classList.toggle('h'+b.dataset.lf,!on)});
 $('#lgClr').onclick=()=>{LOG.length=0;$('#log').innerHTML='';$('#lgDet').innerHTML='<p class="mut">Selecciona un evento del registro para ver más información.</p>'};
 $('#lgSup').onclick=()=>{const txt=['Simulador UR3 + Wrist Camera: archivo de soporte',new Date().toLocaleString('es-ES'),'Programa: '+root.name,'Articulaciones (°): '+S.q.map(q=>(q*r2d).toFixed(2)).join(', '),'',...LOG.map(l=>`${l.t.toLocaleDateString('es-ES')} ${hms(l.t)} [${l.k.toUpperCase()}] ${l.m}`)].join('\n');
- const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([txt],{type:'text/plain'}));a.download='soporte_simulador.txt';a.click();setTimeout(()=>URL.revokeObjectURL(a.href),2000)};
+ const fn='soporte_simulador.txt',plain=()=>{const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([txt],{type:'text/plain'}));a.download=fn;a.click();setTimeout(()=>URL.revokeObjectURL(a.href),2000)};
+ if(DL)DL.save({filename:fn,data:txt}).then(()=>log('Archivo de soporte guardado','o'),()=>log('No se guardó el archivo de soporte','w'));else plain()};
+let DL=null;if(window.claude&&window.claude.use)window.claude.use('downloads').then(d=>{DL=d},()=>{});
 function save(){try{localStorage.setItem('ur3sim.v2',JSON.stringify({root,parts:S.parts,pid:S.pid,tcpZ:S.tcpZ,grip:S.grip,tilt:S.tilt,payload:S.payload,home:S.home,ivars:S.ivars,inst:S.inst}))}catch{}}
 function fixIds(){let mx=0;const w=n=>{mx=Math.max(mx,n.id);(n.kids||[]).forEach(w)};w(root);if(root.pre)w(root.pre);nid=mx+1}
 function migrate(n){if(n.t==='cam'&&!n.fv){n.fv=uniqueFv();setFeat(n,'base',n.fv)}if(n.t==='cam'&&n.thr==null)n.thr=75;if(n.t==='if'&&n.cond){n.expr={held:'pieza_en_pinza',free:'not pieza_en_pinza',don:`get_standard_digital_out(${n.ch})`,doff:`not get_standard_digital_out(${n.ch})`}[n.cond]||'True';delete n.cond}
