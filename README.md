@@ -14,6 +14,12 @@ Simulador 3D en el navegador de un robot colaborativo UR3 con una cámara Roboti
   - **Avanzado:** Bucle, SubProg, Asignación, Si / Sino si / Sino, Script, Evento, Hilo, Switch, Temporizador e Inicio.
   - **Plantillas:** Buscar, Fuerza, Paletizado, Seguimiento de cinta y Atornillado. Fuerza, Seguimiento de cinta y Atornillado no se simulan físicamente.
   - **URCaps:** Cam Locate (localiza piezas con un error de ±2 mm) y Pinza.
+- Configuración de Cam Locate como en el asistente del URCap:
+  - Asistente de enseñanza: posición de foto y selección del objeto con un clic en la imagen.
+  - Pantalla «Probar / Modificar»: probar localización, umbral de detección (−/+), puntuación de detección, «Definir nueva posición» y «Guardar y cerrar».
+  - Cada Cam Locate crea una característica (`snapshot_1`, …). Los Move con esa característica siguen a la pieza; los que usan Base, no.
+  - Puntuación simulada: baja si cambia la distancia respecto a la enseñada, con la cámara inclinada, cerca del borde, si la pinza tapa la pieza o si hay otra pieza pegada.
+  - Instalación → Wrist Camera muestra la imagen en directo con la puntuación de cada pieza.
 - Varias piezas en la mesa (Instalación → Piezas), con un programa de ejemplo que hace Cam Locate y paletizado de 3 × 2.
 - Exportación aproximada a URScript.
 
