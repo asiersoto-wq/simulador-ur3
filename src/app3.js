@@ -649,18 +649,21 @@ function endTeach(ok){const P=PEND;PEND=null;$('#tchBar').hidden=true;if(!P)retu
  else if(!ok)log('Punto de paso sin cambios');sel=P.sel;goPage('program');renderTree()}
 $('#tchOk').onclick=()=>{if(mo)return;endTeach(true)};$('#tchNo').onclick=()=>endTeach(false);
 /* mover */
-$('#joints').innerHTML=JN.map((n,i)=>`<div class="jj"><span>${n}</span><button data-j="${i}" data-s="-1" aria-label="${n} menos">−</button><input type="number" step="0.1" id="jn${i}" aria-label="${n} en grados"><button data-j="${i}" data-s="1" aria-label="${n} más">+</button></div>`).join('');
+$('#joints').innerHTML=JN.map((n,i)=>`<div class="jr"><button class="jb jjb" data-j="${i}" data-s="-1" aria-label="${n} menos"><svg viewBox="0 0 24 24" style="transform:rotate(-90deg)"><use href="#ar"/></svg></button><span>${n}</span><input type="number" step="0.1" id="jn${i}" aria-label="${n} en grados"><span>°</span><button class="jb jjb" data-j="${i}" data-s="1" aria-label="${n} más"><svg viewBox="0 0 24 24" style="transform:rotate(90deg)"><use href="#ar"/></svg></button><span></span><div class="jbar" aria-hidden="true"><i id="jm${i}"></i></div></div>`).join('');
 JN.forEach((_,i)=>{$('#jn'+i).onchange=e=>{if(S.running||mo||!S.power)return;const q=S.q.slice();q[i]=Math.max(-360,Math.min(360,+e.target.value||0))*d2r;S.err='';setQ(q,false)}});
 function holdBtns(sel,on){$$(sel).forEach(b=>{const st=e=>{e.preventDefault();if(S.running||mo)return;if(!S.power){popup('Robot apagado','Enciende el robot para moverlo.','msg',true);return}S.err='';on(b);b.classList.add('on')},off=()=>{S.jog=null;S.jj=null;b.classList.remove('on')};
  b.addEventListener('pointerdown',st);['pointerup','pointerleave','pointercancel','blur'].forEach(t=>b.addEventListener(t,off));b.addEventListener('keydown',e=>{if(e.key===' '||e.key==='Enter')st(e)});b.addEventListener('keyup',off)})}
-holdBtns('#jog button',b=>S.jog={a:+b.dataset.a,s:+b.dataset.s});holdBtns('.jj button',b=>S.jj={i:+b.dataset.j,s:+b.dataset.s});
+holdBtns('.jb[data-a]',b=>S.jog={a:+b.dataset.a,s:+b.dataset.s});holdBtns(".jb.jjb",b=>S.jj={i:+b.dataset.j,s:+b.dataset.s});
 $('#home').onclick=()=>manual(()=>moveJ(S.home||HOME,60,80));$('#ready').onclick=()=>manual(()=>moveJ(READY,60,80));
 $('#toSnap').onclick=()=>{const c=(function f(n){if(n.t==='cam')return n;for(const k of n.kids||[]){const r=f(k);if(r)return r}})(root);const q=c?c.snap:ikAny(down(SNAP_C[0],SNAP_C[1]+SENS[1],SNAP_C[2]-(S.tcpZ-CAM_Z),0),[S.q,READY]);if(q)manual(()=>moveJ(q,60))};
 const poseIn=()=>{const v=[0,1,2,3,4,5].map(i=>+$('#p'+i).value);if(v.some(isNaN))return null;return K.q2m(K.rv2q(v.slice(3)),v.slice(0,3).map(x=>x/1000))};
 $('#goJ').onclick=()=>{const T=poseIn();const q=T&&ikAny(T,[S.q,READY,HOME]);if(!q){log('Pose no alcanzable o en colisión con la mesa','e');return}manual(()=>moveJ(q,60))};
 $('#goL').onclick=()=>{const T=poseIn();if(T)manual(()=>moveL(T,0.25))};
 $('#gOpen').onclick=()=>manual(()=>gripper(false));$('#gClose').onclick=()=>manual(()=>gripper(true));
-$('#frame').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;S.frame=b.dataset.f;$$('#frame button').forEach(x=>x.setAttribute('aria-pressed',x===b))});
+$('#feat').onchange=e=>{S.frame=e.target.value};
+$('#mvMore').onclick=()=>{const x=$('#mvX'),o=x.hidden;x.hidden=!o;$('#mvMore').setAttribute('aria-expanded',o);$('#mvMore').textContent=o?'‹':'›'};
+$('#align').onclick=()=>{const T=FK.tool,p=K.pos(T),yaw=Math.atan2(T[4],T[0]);manual(()=>moveL(down(p[0],p[1],p[2],yaw),0.1))};
+$('#free').onclick=()=>popup('Movimiento libre','En el robot real, mantén pulsado el botón Libre y mueve el brazo con la mano. En el simulador usa las flechas o los valores de las articulaciones.','msg',true);
 const jv=$('#jogV');jv.oninput=()=>{S.jogV=+jv.value;$('#jogVo').textContent=jv.value+' mm/s'};
 function jogStep(dt){const{a,s}=S.jog,T=FK.tool,p=K.pos(T),k=a%3,dir=S.frame==='base'?[0,1,2].map(i=>i===k?1:0):K.col(T,k);let Tn;
  if(a<3){const st=S.jogV/1000*dt*s;Tn=T.slice();Tn[3]+=dir[0]*st;Tn[7]+=dir[1]*st;Tn[11]+=dir[2]*st}
@@ -739,8 +742,8 @@ function liveOverlay(X,g,st,o={}){X.save();X.scale(X.canvas.width/320,X.canvas.h
  banner(X,!c.length?'Ninguna pieza completa en la imagen':o.pick!=null?'Haz clic en la pieza que quieres enseñar':best?`Cam Locate elegiría la pieza ${best.p.id}`:'Ninguna pieza supera el umbral',c.length?'#fff':'#ffd27a');X.restore()}
 function varRows(){const all={...Object.fromEntries(Object.entries(V).map(([k,v])=>[k,fmtV(v)])),pieza_en_pinza:S.held?'True':'False',piezas_en_mesa:S.parts.length-(S.held?1:0),carga_kg:S.payload,...Object.fromEntries(S.DO.map((v,i)=>['DO'+i,v?'On':'Off']))};return Object.entries(all).map(([k,v])=>`<tr><td>${esc(k)}</td><td class="n">${esc(v)}</td></tr>`).join('')}
 let tUI=0,last=performance.now(),lastBadge='',lastDO='',lastTIO='';
-function ui(g,st){const T=FK.tool,r=K.q2rv(K.m2q(T));[T[3]*1000,T[7]*1000,T[11]*1000,...r].forEach((x,i)=>{const el=$('#p'+i);if(document.activeElement!==el)el.value=x.toFixed(i<3?1:3)});
- S.q.forEach((q,i)=>{const n1=$('#jn'+i);if(document.activeElement!==n1)n1.value=(q*r2d).toFixed(1)});
+function ui(g,st){const T=FK.tool,r=K.q2rv(K.m2q(T));[T[3]*1000,T[7]*1000,T[11]*1000,...r].forEach((x,i)=>{const el=$('#p'+i);if(document.activeElement!==el)el.value=(Math.abs(x)<5e-4?0:x).toFixed(i<3?1:3)});
+ S.q.forEach((q,i)=>{const n1=$('#jn'+i);if(document.activeElement!==n1)n1.value=(Math.abs(q*r2d)<0.005?0:q*r2d).toFixed(2);$('#jm'+i).style.left=((q*r2d+360)/7.2).toFixed(1)+'%'});
  if(W&&$('#wzSt'))$('#wzSt').textContent=st.ok?`Cámara lista: ${Math.round(g.dist*1000)} mm de la mesa, ${(g.ang*r2d).toFixed(0)}° con la vertical.`:'No válida: '+st.msg+'.';
  $('#camCap').innerHTML=g.ok?`<b>${Math.round(g.dist*1000)} mm</b> · ${Math.round(g.fw*1000)}×${Math.round(g.fh*1000)} mm`:'sin mesa a la vista';
  if($('#cDist')){$('#cDist').textContent=g.ok?Math.round(g.dist*1000)+' mm':'—';$('#cFov').textContent=g.ok?`${Math.round(g.fw*1000)} × ${Math.round(g.fh*1000)} mm`:'—';$('#cAng').textContent=(g.ang*r2d).toFixed(1)+'°';$('#cOk').textContent=st.ok?'Lista':'No válida';$('#cOk').style.color=st.ok?'var(--ok)':'var(--bad)'}
