@@ -178,6 +178,8 @@ code{font-size:13px;background:var(--soft);padding:1px 4px}
 .warnb{background:light-dark(#fff6dc,#3a3014);border:1px solid #c9a63a;padding:8px 10px;margin:8px 0}.warnb p{margin:0 0 6px}
 .ivc{display:block;width:100%;max-width:480px;aspect-ratio:4/3;background:#0c0f12;border-radius:4px}
 @media (max-width:700px){.wz{grid-template-columns:1fr}}
+.tchbar{position:sticky;bottom:-12px;margin:16px -16px -12px;padding:10px 16px;background:var(--pan);border-top:3px solid var(--blue);display:flex;gap:10px;align-items:center;justify-content:flex-end;box-shadow:0 -4px 12px #0002}
+.tchbar[hidden]{display:none}.tchbar span{flex:1;display:flex;flex-direction:column;font-size:13px}.tchbar small{color:var(--mut)}.tchbar .btn{min-width:96px;min-height:44px;font-size:15px}
 </style></head><body>
 <svg width="0" height="0" style="position:absolute" aria-hidden="true"><defs>
 <symbol id="i-run" viewBox="0 0 24 24"><rect x="3" y="3" width="18" height="18" rx="3"/><path d="M10 8l6 4-6 4z" fill="currentColor"/></symbol>
@@ -309,6 +311,7 @@ code{font-size:13px;background:var(--soft);padding:1px 4px}
    <div id="joints"></div>
    <div class="row"><button class="btn" id="home">Home</button><button class="btn" id="ready">Posición de trabajo</button><button class="btn" id="toSnap">Posición de foto</button></div>
    <div class="row"><button class="btn" id="gOpen">Abrir pinza</button><button class="btn" id="gClose">Cerrar pinza</button></div>
+   <div class="tchbar" id="tchBar" hidden><span><b id="tchT"></b><small>Mueve el robot a la posición que quieras y pulsa OK.</small></span><button class="btn" id="tchNo">Cancelar</button><button class="btn pri" id="tchOk">OK</button></div>
   </div>
  </section>
  <section class="page" id="pg-io" hidden><div class="pane">
@@ -719,8 +722,7 @@ $('#cmd').addEventListener('click',e=>{const ch=e.target.closest('[data-chip]');
  if(a==='vadd'){let i=1;while(root.vars.some(v=>v.name==='var_'+i))i++;mutate(()=>root.vars.push({name:'var_'+i,expr:'0'}));return}
  if(a==='vdel'){mutate(()=>root.vars.splice(+b.dataset.i,1));return}
  const f=selNode();if(!f)return;const n=f.n;
- if(a==='set')mutate(()=>{n.q=S.q.slice()});if(a==='setsnap')mutate(()=>{n.snap=S.q.slice()});if(a==='sup')mutate(()=>{n.off=!n.off});
- if(a==='relFrom')mutate(()=>{n.rel={from:S.q.slice(),to:null}});if(a==='relTo')mutate(()=>{n.rel={from:n.rel&&n.rel.from||S.q.slice(),to:S.q.slice()}});
+ if(a==='set'||a==='relFrom'||a==='relTo'){teach(a,n);return}if(a==='setsnap')mutate(()=>{n.snap=S.q.slice()});if(a==='sup')mutate(()=>{n.off=!n.off});
  if(a==='palOrg')mutate(()=>{n.ox=FK.tool[3];n.oy=FK.tool[7]});
  if(a==='reset')mutate(()=>{Object.assign(n,{vj:60,aj:80,vl:250,al:1200,br:20,feat:'base',tcp:'active',useJ:false})});
  if(a==='addUntil')mutate(()=>{const u=mk('until');n.kids.push(u);sel='n'+u.id});
@@ -908,7 +910,7 @@ function load(){try{const o=JSON.parse(localStorage.getItem('ur3sim.v2'));if(!o|
 const SLOT={run:'#slot-run',move:'#slot-move',install:'#slot-inst'};
 function placeStage(){const pg=$$('.tt button').find(b=>b.getAttribute('aria-selected')==='true').dataset.page;let s=SLOT[pg];if(pg==='program')s=$('#slot-prog').hidden?null:'#slot-prog';
  if(s){$(s).appendChild(stage);stage.hidden=false}else{document.body.appendChild(stage);stage.hidden=true}}
-$$('.tt button').forEach(b=>b.onclick=()=>{$$('.tt button').forEach(x=>x.setAttribute('aria-selected',x===b));$$('.page').forEach(p=>p.hidden=p.id!=='pg-'+b.dataset.page);placeStage();if(b.dataset.page==='install')renderInst()});
+$$('.tt button').forEach(b=>b.onclick=()=>{if(b.dataset.page!=='move'&&PEND)endTeach(false);$$('.tt button').forEach(x=>x.setAttribute('aria-selected',x===b));$$('.page').forEach(p=>p.hidden=p.id!=='pg-'+b.dataset.page);placeStage();if(b.dataset.page==='install')renderInst()});
 function setRT(k){$$('.rt button').forEach(x=>x.setAttribute('aria-selected',x.dataset.rt===k));$('#cmd').hidden=k!=='cmd';$('#slot-prog').hidden=k!=='gfx';$('#varP').hidden=k!=='var';placeStage()}
 $$('.rt button').forEach(b=>b.onclick=()=>setRT(b.dataset.rt));
 /* instalación */
@@ -978,6 +980,15 @@ $('#modal').addEventListener('click',async e=>{if(!W)return;const cv=e.target.cl
  if(a==='wNewOk'){W.ref={...W.res.pose,d:W.res.dist};W.confirm=false;log('Nueva posición del objeto definida: revisa los movimientos relativos','o');drawWizard();return}
  if(a==='wSave'){const f=find(W.id),v={snap:W.snap,ref:W.ref,thr:W.thr};closePopup(false);if(f)mutate(()=>Object.assign(f.n,v));log(`Cam Locate guardado (umbral ${v.thr} %)`,'o')}});
 function popupInline(t){const m=$('#wzMsg')||Object.assign(document.createElement('p'),{id:'wzMsg',className:'noc'});m.textContent=t;$('.wzs').appendChild(m)}
+/* fijar punto de paso: ir a Mover y confirmar con OK / Cancelar */
+let PEND=null;const goPage=pg=>$(`.tt button[data-page="${pg}"]`).click();
+const TEACH_T={set:'Fijar punto de paso',relFrom:'Fijar punto de origen',relTo:'Fijar punto de destino'};
+function teach(a,n){if(S.running){log('Detén el programa antes de fijar puntos','e');return}PEND={a,id:n.id,sel};goPage('move');
+ $('#tchT').textContent=`${TEACH_T[a]}: ${n.name||label(n)}`;$('#tchBar').hidden=false;$('#tchOk').focus()}
+function endTeach(ok){const P=PEND;PEND=null;$('#tchBar').hidden=true;if(!P)return;const f=find(P.id);
+ if(ok&&f){const n=f.n,q=S.q.slice();mutate(()=>{if(P.a==='set')n.q=q;else if(P.a==='relFrom')n.rel={from:q,to:null};else n.rel={from:n.rel&&n.rel.from||q,to:q}});log(`${TEACH_T[P.a]}: ${n.name||label(n)}`,'o')}
+ else if(!ok)log('Punto de paso sin cambios');sel=P.sel;goPage('program');renderTree()}
+$('#tchOk').onclick=()=>{if(mo)return;endTeach(true)};$('#tchNo').onclick=()=>endTeach(false);
 /* mover */
 $('#joints').innerHTML=JN.map((n,i)=>`<div class="jj"><span>${n}</span><button data-j="${i}" data-s="-1" aria-label="${n} menos">−</button><input type="number" step="0.1" id="jn${i}" aria-label="${n} en grados"><button data-j="${i}" data-s="1" aria-label="${n} más">+</button></div>`).join('');
 JN.forEach((_,i)=>{$('#jn'+i).onchange=e=>{if(S.running||mo||!S.power)return;const q=S.q.slice();q[i]=Math.max(-360,Math.min(360,+e.target.value||0))*d2r;S.err='';setQ(q,false)}});

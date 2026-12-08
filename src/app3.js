@@ -345,8 +345,7 @@ $('#cmd').addEventListener('click',e=>{const ch=e.target.closest('[data-chip]');
  if(a==='vadd'){let i=1;while(root.vars.some(v=>v.name==='var_'+i))i++;mutate(()=>root.vars.push({name:'var_'+i,expr:'0'}));return}
  if(a==='vdel'){mutate(()=>root.vars.splice(+b.dataset.i,1));return}
  const f=selNode();if(!f)return;const n=f.n;
- if(a==='set')mutate(()=>{n.q=S.q.slice()});if(a==='setsnap')mutate(()=>{n.snap=S.q.slice()});if(a==='sup')mutate(()=>{n.off=!n.off});
- if(a==='relFrom')mutate(()=>{n.rel={from:S.q.slice(),to:null}});if(a==='relTo')mutate(()=>{n.rel={from:n.rel&&n.rel.from||S.q.slice(),to:S.q.slice()}});
+ if(a==='set'||a==='relFrom'||a==='relTo'){teach(a,n);return}if(a==='setsnap')mutate(()=>{n.snap=S.q.slice()});if(a==='sup')mutate(()=>{n.off=!n.off});
  if(a==='palOrg')mutate(()=>{n.ox=FK.tool[3];n.oy=FK.tool[7]});
  if(a==='reset')mutate(()=>{Object.assign(n,{vj:60,aj:80,vl:250,al:1200,br:20,feat:'base',tcp:'active',useJ:false})});
  if(a==='addUntil')mutate(()=>{const u=mk('until');n.kids.push(u);sel='n'+u.id});
@@ -534,7 +533,7 @@ function load(){try{const o=JSON.parse(localStorage.getItem('ur3sim.v2'));if(!o|
 const SLOT={run:'#slot-run',move:'#slot-move',install:'#slot-inst'};
 function placeStage(){const pg=$$('.tt button').find(b=>b.getAttribute('aria-selected')==='true').dataset.page;let s=SLOT[pg];if(pg==='program')s=$('#slot-prog').hidden?null:'#slot-prog';
  if(s){$(s).appendChild(stage);stage.hidden=false}else{document.body.appendChild(stage);stage.hidden=true}}
-$$('.tt button').forEach(b=>b.onclick=()=>{$$('.tt button').forEach(x=>x.setAttribute('aria-selected',x===b));$$('.page').forEach(p=>p.hidden=p.id!=='pg-'+b.dataset.page);placeStage();if(b.dataset.page==='install')renderInst()});
+$$('.tt button').forEach(b=>b.onclick=()=>{if(b.dataset.page!=='move'&&PEND)endTeach(false);$$('.tt button').forEach(x=>x.setAttribute('aria-selected',x===b));$$('.page').forEach(p=>p.hidden=p.id!=='pg-'+b.dataset.page);placeStage();if(b.dataset.page==='install')renderInst()});
 function setRT(k){$$('.rt button').forEach(x=>x.setAttribute('aria-selected',x.dataset.rt===k));$('#cmd').hidden=k!=='cmd';$('#slot-prog').hidden=k!=='gfx';$('#varP').hidden=k!=='var';placeStage()}
 $$('.rt button').forEach(b=>b.onclick=()=>setRT(b.dataset.rt));
 /* instalación */
@@ -604,6 +603,15 @@ $('#modal').addEventListener('click',async e=>{if(!W)return;const cv=e.target.cl
  if(a==='wNewOk'){W.ref={...W.res.pose,d:W.res.dist};W.confirm=false;log('Nueva posición del objeto definida: revisa los movimientos relativos','o');drawWizard();return}
  if(a==='wSave'){const f=find(W.id),v={snap:W.snap,ref:W.ref,thr:W.thr};closePopup(false);if(f)mutate(()=>Object.assign(f.n,v));log(`Cam Locate guardado (umbral ${v.thr} %)`,'o')}});
 function popupInline(t){const m=$('#wzMsg')||Object.assign(document.createElement('p'),{id:'wzMsg',className:'noc'});m.textContent=t;$('.wzs').appendChild(m)}
+/* fijar punto de paso: ir a Mover y confirmar con OK / Cancelar */
+let PEND=null;const goPage=pg=>$(`.tt button[data-page="${pg}"]`).click();
+const TEACH_T={set:'Fijar punto de paso',relFrom:'Fijar punto de origen',relTo:'Fijar punto de destino'};
+function teach(a,n){if(S.running){log('Detén el programa antes de fijar puntos','e');return}PEND={a,id:n.id,sel};goPage('move');
+ $('#tchT').textContent=`${TEACH_T[a]}: ${n.name||label(n)}`;$('#tchBar').hidden=false;$('#tchOk').focus()}
+function endTeach(ok){const P=PEND;PEND=null;$('#tchBar').hidden=true;if(!P)return;const f=find(P.id);
+ if(ok&&f){const n=f.n,q=S.q.slice();mutate(()=>{if(P.a==='set')n.q=q;else if(P.a==='relFrom')n.rel={from:q,to:null};else n.rel={from:n.rel&&n.rel.from||q,to:q}});log(`${TEACH_T[P.a]}: ${n.name||label(n)}`,'o')}
+ else if(!ok)log('Punto de paso sin cambios');sel=P.sel;goPage('program');renderTree()}
+$('#tchOk').onclick=()=>{if(mo)return;endTeach(true)};$('#tchNo').onclick=()=>endTeach(false);
 /* mover */
 $('#joints').innerHTML=JN.map((n,i)=>`<div class="jj"><span>${n}</span><button data-j="${i}" data-s="-1" aria-label="${n} menos">−</button><input type="number" step="0.1" id="jn${i}" aria-label="${n} en grados"><button data-j="${i}" data-s="1" aria-label="${n} más">+</button></div>`).join('');
 JN.forEach((_,i)=>{$('#jn'+i).onchange=e=>{if(S.running||mo||!S.power)return;const q=S.q.slice();q[i]=Math.max(-360,Math.min(360,+e.target.value||0))*d2r;S.err='';setQ(q,false)}});
