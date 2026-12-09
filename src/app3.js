@@ -9,7 +9,7 @@ const DEF_PARTS=[{x:0.32,y:-0.08,a:15*d2r},{x:0.25,y:-0.03,a:-30*d2r},{x:0.365,y
 const HOME=[0,-90,0,-90,0,0].map(v=>v*d2r),READY=[0,-90,90,-90,-90,0].map(v=>v*d2r);
 const JN=['Base','Hombro','Codo','Muñeca 1','Muñeca 2','Muñeca 3'];
 const SH={parts:[],pid:1,cone:true,trail:true};
-const S0=()=>({q:READY.slice(),tcpZ:0.15,grip:true,gw:0.085,held:null,parts:[],pid:1,tilt:0,payload:0.3,frame:'base',jog:null,jj:null,jogV:50,running:false,paused:false,step:false,speed:0.6,power:true,cone:true,trail:true,det:null,err:'',warn:'',col:false,DO:Array(8).fill(false),DI:Array(8).fill(false),CI:Array(8).fill(false),CO:Array(8).fill(false),TDO:[false,false],AI:[0,0],AIm:['V','V'],AO:[4,4],AOm:['I','I'],TAI:[0,0],home:null,ivars:[],inst:{},t0:0,tRun:0});
+const S0=()=>({q:READY.slice(),tcpZ:0.15,grip:true,gw:0.085,held:null,parts:[],pid:1,tilt:0,payload:0.3,frame:'base',jog:null,jj:null,jogV:50,running:false,paused:false,step:false,speed:0.6,power:false,pw:'off',manual:false,cone:true,trail:true,det:null,err:'',warn:'',col:false,DO:Array(8).fill(false),DI:Array(8).fill(false),CI:Array(8).fill(false),CO:Array(8).fill(false),TDO:[false,false],AI:[0,0],AIm:['V','V'],AO:[4,4],AOm:['I','I'],TAI:[0,0],home:null,ivars:[],inst:{},t0:0,tRun:0});
 let S,CUR=null,UIR=null;const ROBOTS=[];
 /* piezas vistas desde la base de cada robot (el robot 1 está en el origen del mundo) */
 const RAW=Symbol('raw');
@@ -110,8 +110,8 @@ const heldElse=id=>ROBOTS.some(r=>r!==CUR&&r.heldId===id);
 function check(q){const{F,tool}=K.fk(q,tcpM());const f=F[6];const pts=[apply(f,[0,0,CAM_Z])];if(S.grip)pts.push(apply(f,[0.045,0,0.16]),apply(f,[-0.045,0,0.16]),apply(f,[0,0,0.163]));
  let col=pts.some(p=>p[2]<-0.001)||[2,3,4,5,6].some(i=>F[i][11]<0.03);
  if(S.held){const T=K.mul(f,S.held.rel);for(const c of[[1,1],[1,-1],[-1,1],[-1,-1]])if(apply(T,[c[0]*PW/2,c[1]*PD/2,0])[2]<-0.002)col=true}
- return{F,tool,col}}
-function setQ(q,strict){const c=check(q);if(strict&&c.col)throw new Error('Parada de protección: colisión con la mesa');S.q=q;FK=c;S.col=c.col}
+ return{F,tool,col,saf:safV(q,tool)}}
+function setQ(q,strict){const c=check(q);if(strict&&c.col)throw new Error('Parada de protección: colisión con la mesa');if(strict&&c.saf&&safW(S.q,q))throw new Error('Parada de protección: '+c.saf);S.q=q;FK=c;S.col=c.col}
 function sing(q){const w=[];if(Math.abs(Math.sin(q[4]))<0.035)w.push('muñeca');if(Math.abs(Math.sin(q[2]))<0.035)w.push('codo');const p=K.pos(FK.F[5]);if(Math.hypot(p[0],p[1])<0.06)w.push('hombro');return w}
 function ikAny(T,seeds){for(const s of seeds){const r=K.ik(T,s,tcpM(),160);if(r.ok&&!check(r.q).col)return r.q}return null}
 const toolOf=(q,tcp)=>K.fk(q,tcp||tcpM()).tool;
@@ -489,9 +489,10 @@ async function execNode(n,ctx){await gate(ctx);mark(n,ctx);if(ctx.thread&&MOTION
 function validate(){let bad=null;const w=n=>{if(bad||n.off)return;if(n.t==='wp'&&n.wt==='fixed'&&!n.q)bad=n;(n.kids||[]).forEach(w)};w(root);if(root.preOn&&root.pre)w(root.pre);return bad}
 function runThread(th){(async()=>{try{while(S.running){await nextFrame();await execList(th.kids,{thread:true})}}catch(e){if(e.message!==STOP&&S.running){S.err='Hilo '+th.name+': '+e.message;log(S.err,'e');stopRun();popup('Parada',S.err+'.','err',true)}}})()}
 async function run(step){if(S.running){S.step=!!step;S.paused=false;return}
- if(!S.power){popup('Robot apagado','Enciende el robot con el botón de la esquina inferior izquierda.','msg',true);return}
+ if(!S.power){cantProceed();return}
  if(mo)return;if(!root.kids.some(k=>!['sub','thread','event','comment'].includes(k.t))){log('El programa está vacío','e');return}
  const bad=validate();if(bad){sel='n'+bad.id;renderTree();popup('No se puede ejecutar',`El punto de paso «${bad.name}» no está definido.`,'err',true);return}
+ if(!await moveIntoPos())return;if(S.running||mo)return;
  for(const k in V)delete V[k];for(const k in CAMX)delete CAMX[k];timers={};
  try{for(const v of S.ivars)V[v.name]=evalExpr(v.expr)}catch(e){popup('Variables de instalación',`Error en ${e.message}.`,'err',true);return}
  try{for(const v of root.vars)V[v.name]=evalExpr(v.expr)}catch(e){popup('Variables',`Error en el valor inicial: ${e.message}.`,'err',true);return}
@@ -503,7 +504,7 @@ async function run(step){if(S.running){S.step=!!step;S.paused=false;return}
  S.running=false;S.paused=false;S.step=false;cur=null;renderTree()}
 function stopRun(){S.running=false;S.paused=false;S.step=false;stopMotion(STOP);waits.forEach(w=>w.rej(new Error(STOP)));waits=[];closePopup(false)}
 $('#play').onclick=()=>{if(S.running&&!S.paused&&!S.step){S.paused=true;return}run(false)};$('#stepB').onclick=()=>run(true);$('#stop').onclick=stopRun;
-async function manual(fn){if(S.running||mo)return;if(!S.power){popup('Robot apagado','Enciende el robot para moverlo.','msg',true);return}S.err='';try{await fn()}catch(e){if(e.message!==STOP){S.err=e.message;log(e.message,'e')}}}
+async function manual(fn){if(S.running||mo)return;if(!S.power){cantProceed();return}S.err='';try{await fn()}catch(e){if(e.message!==STOP){S.err=e.message;log(e.message,'e')}}}
 function urscript(){const f4=v=>v.toFixed(4),L=['def '+root.name.replace(/\W/g,'_')+'():',`  set_tcp(p[0, 0, ${f4(S.tcpZ)}, 0, 0, 0])`,...root.vars.map(v=>`  ${v.name} = ${v.expr}`)];
  const ps=q=>{const T=toolOf(q);return`p[${[T[3],T[7],T[11],...K.q2rv(K.m2q(T))].map(f4).join(', ')}]`};
  const kids=(n,ind,m,rel)=>(n.kids||[]).forEach(k=>w(k,ind,m,rel));
@@ -606,8 +607,7 @@ function renderInst(){if(CUR!==UIR)return withRobot(UIR,renderInst);const C=$('#
  if(im==='home'){const q=S.home||HOME;h=H('Home')+`<p>Posición Home del robot. La usan el nodo Home y el botón Home de la pestaña Mover.</p><table><tbody>${JN.map((n,i)=>`<tr><td>${n}</td><td class="n">${(q[i]*r2d).toFixed(1)}°</td></tr>`).join('')}</tbody></table><div class="row"><button class="btn pri" data-ia="homeSet">Fijar posición</button><button class="btn" data-ia="homeGo">Mover el robot a Home</button><button class="btn" data-ia="homeRst">Restablecer (brazo vertical)</button></div>`}
  if(im==='conveyor')h=H('Seguimiento de cinta')+`${sl('Cinta','in_cv',S.inst.cv||'0',[['0','Sin configurar'],['1','Cinta 1 (encoder)']])}<p class="mut">No hay cinta en la célula simulada: el nodo Seguimiento de cinta ejecuta su contenido sin seguir nada.</p>`;
  if(im==='screw')h=H('Atornillado')+`${sl('Atornillador','in_sw',S.inst.sw||'0',[['0','Sin configurar'],['1','Atornillador genérico']])}<p class="mut">No hay atornillador simulado: el nodo Atornillado solo espera el tiempo indicado.</p>`;
- if(im==='limits')h=H('Límites del robot')+`<label class="f"><span>Ajuste</span><input type="range" min="0" max="3" value="${S.inst.lim??1}" data-k="in_lim" aria-label="Ajuste de límites"></label><p>${['Muy restrictivo','Por defecto','Poco restrictivo','Menos restrictivo'][S.inst.lim??1]}</p><p class="mut">En el robot real la seguridad se protege con contraseña y limita fuerza, potencia, velocidad y momento. El simulador no aplica estos límites.</p>`;
- if(im==='planes')h=H('Planos de seguridad')+'<p class="mut">No hay planos de seguridad configurados. El simulador solo detecta el choque con la mesa.</p>';
+ if(SAF_IM.includes(im))h=safPanel(im);
  if(im==='features')h=H('Características')+`<table><thead><tr><th>Nombre</th><th>Tipo</th><th>Pose</th></tr></thead><tbody><tr><td>Base</td><td>Fija</td><td class="mut">origen del robot</td></tr><tr><td>Herramienta</td><td>Variable</td><td class="mut">TCP actual</td></tr>${(()=>{const a=[];const w=n=>{if(n.t==='cam')a.push(n);(n.kids||[]).forEach(w)};w(root);return a.map(c=>`<tr><td>${esc(c.fv)}</td><td>Cam Locate</td><td class="mut">${CAMX[c.fv]?'actualizada en la última ejecución':c.ref?`referencia X ${mm(c.ref.x)}, Y ${mm(c.ref.y)} mm`:'sin enseñar'}</td></tr>`).join('')})()}</tbody></table><p class="mut">Cada Cam Locate del programa crea una característica. Úsala en «Característica» de un Move para que sus puntos sigan a la pieza.</p>`;
  if(im==='fieldbus')h=H('PROFINET con PLCSIM Advanced')+pnPanel();
  if(im==='camera')h=`<h2>Wrist Camera</h2><div class="stats"><div class="st"><small>Distancia a la mesa</small><b id="cDist">—</b></div><div class="st"><small>Campo sobre la mesa</small><b id="cFov">—</b></div><div class="st"><small>Ángulo con la vertical</small><b id="cAng">—</b></div><div class="st"><small>Cam Locate</small><b id="cOk">—</b></div></div>
@@ -690,7 +690,7 @@ $('#tchOk').onclick=()=>{if(mo)return;endTeach(true)};$('#tchNo').onclick=()=>en
 /* mover */
 $('#joints').innerHTML=JN.map((n,i)=>`<div class="jr"><button class="jb jjb" data-j="${i}" data-s="-1" aria-label="${n} menos"><svg viewBox="0 0 24 24" style="transform:rotate(-90deg)"><use href="#ar"/></svg></button><span>${n}</span><input type="number" step="0.1" id="jn${i}" aria-label="${n} en grados"><span>°</span><button class="jb jjb" data-j="${i}" data-s="1" aria-label="${n} más"><svg viewBox="0 0 24 24" style="transform:rotate(90deg)"><use href="#ar"/></svg></button><span></span><div class="jbar" aria-hidden="true"><i id="jm${i}"></i></div></div>`).join('');
 JN.forEach((_,i)=>{$('#jn'+i).onchange=e=>{if(S.running||mo||!S.power)return;const q=S.q.slice();q[i]=Math.max(-360,Math.min(360,+e.target.value||0))*d2r;S.err='';setQ(q,false)}});
-function holdBtns(sel,on){$$(sel).forEach(b=>{const st=e=>{e.preventDefault();if(S.running||mo)return;if(!S.power){popup('Robot apagado','Enciende el robot para moverlo.','msg',true);return}S.err='';on(b);b.classList.add('on')},off=()=>{S.jog=null;S.jj=null;b.classList.remove('on')};
+function holdBtns(sel,on){$$(sel).forEach(b=>{const st=e=>{e.preventDefault();if(S.running||mo)return;if(!S.power){cantProceed();return}S.err='';on(b);b.classList.add('on')},off=()=>{S.jog=null;S.jj=null;b.classList.remove('on')};
  b.addEventListener('pointerdown',st);['pointerup','pointerleave','pointercancel','blur'].forEach(t=>b.addEventListener(t,off));b.addEventListener('keydown',e=>{if(e.key===' '||e.key==='Enter')st(e)});b.addEventListener('keyup',off)})}
 holdBtns('.jb[data-a]',b=>S.jog={a:+b.dataset.a,s:+b.dataset.s});holdBtns(".jb.jjb",b=>S.jj={i:+b.dataset.j,s:+b.dataset.s});
 $('#home').onclick=()=>manual(()=>moveJ(S.home||HOME,60,80));$('#ready').onclick=()=>manual(()=>moveJ(READY,60,80));
@@ -702,14 +702,14 @@ $('#gOpen').onclick=()=>manual(()=>gripper(false));$('#gClose').onclick=()=>manu
 $('#feat').onchange=e=>{S.frame=e.target.value};
 $('#mvMore').onclick=()=>{const x=$('#mvX'),o=x.hidden;x.hidden=!o;$('#mvMore').setAttribute('aria-expanded',o);$('#mvMore').textContent=o?'‹':'›'};
 $('#align').onclick=()=>{const T=FK.tool,p=K.pos(T),yaw=Math.atan2(T[4],T[0]);manual(()=>moveL(down(p[0],p[1],p[2],yaw),0.1))};
-$('#free').onclick=()=>popup('Movimiento libre','En el robot real, mantén pulsado el botón Libre y mueve el brazo con la mano. En el simulador usa las flechas o los valores de las articulaciones.','msg',true);
+$('#free').onclick=()=>{const p=$('#fdP');p.hidden=!p.hidden;$('#free').classList.toggle('on',!p.hidden);if(!p.hidden)fdMode(FD.mode)};
 const jv=$('#jogV');jv.oninput=()=>{S.jogV=+jv.value;$('#jogVo').textContent=jv.value+' mm/s'};
 function jogStep(dt){const{a,s}=S.jog,T=FK.tool,p=K.pos(T),k=a%3,dir=S.frame==='base'?[0,1,2].map(i=>i===k?1:0):K.col(T,k);let Tn;
  if(a<3){const st=S.jogV/1000*dt*s;Tn=T.slice();Tn[3]+=dir[0]*st;Tn[7]+=dir[1]*st;Tn[11]+=dir[2]*st}
  else{const g=S.jogV*0.6*d2r*dt*s,h=Math.sin(g/2);Tn=K.q2m(K.qmul([Math.cos(g/2),dir[0]*h,dir[1]*h,dir[2]*h],K.m2q(T)),p)}
  const r=K.ik(Tn,S.q,tcpM(),30);if(!r.ok||Math.max(...r.q.map((v,i)=>Math.abs(v-S.q[i])))>0.15){S.warn='Límite de alcance o singularidad';return}
- if(check(r.q).col){S.warn='Movimiento bloqueado: colisión con la mesa';return}S.warn='';setQ(r.q,false)}
-function jointStep(dt){const{i,s}=S.jj,q=S.q.slice();q[i]=Math.max(-2*PI,Math.min(2*PI,q[i]+s*S.jogV*0.6*d2r*dt));if(check(q).col){S.warn='Movimiento bloqueado: colisión con la mesa';return}S.warn='';setQ(q,false)}
+ const cc=check(r.q);if(cc.col){S.warn='Movimiento bloqueado: colisión con la mesa';return}if(cc.saf&&safW(S.q,r.q)){S.warn='Límite de seguridad: '+cc.saf;return}S.warn='';setQ(r.q,false)}
+function jointStep(dt){const{i,s}=S.jj,q=S.q.slice();q[i]=Math.max(-2*PI,Math.min(2*PI,q[i]+s*S.jogV*0.6*d2r*dt));const cc=check(q);if(cc.col){S.warn='Movimiento bloqueado: colisión con la mesa';return}if(cc.saf&&safW(S.q,q)){S.warn='Límite de seguridad: '+cc.saf;return}S.warn='';setQ(q,false)}
 /* E/S y barra inferior */
 /* E/S */
 let lastIO='';const sigN=k=>(S.inst.ioN||{})[k]||'';
@@ -779,8 +779,126 @@ function readings(now){const dt=tPrev?(now-tPrev)/1000:0;tPrev=now;const F=FK.F,
  $('#rd').innerHTML=[['Temp. del controlador',ctlT.toFixed(1)+' °C'],['Tensión principal',(S.power?48:0).toFixed(1)+' V'],['Potencia media del robot',Math.round(S.power?tot*48*0.6:0)+' W'],['Corriente',tot.toFixed(1)+' A'],['Corriente de E/S',io.toFixed(1)+' A'],['Corriente de herramienta',tool+' mA']].map(([a,b])=>`<tr><td>${a}</td><td class="n">${b}</td></tr>`).join('');
  $('#jl').innerHTML=JN.map((n,i)=>`<tr><td class="nm"><b>${i}</b>${n}</td><td>${S.col?'<span style="color:var(--bad)">Colisión</span>':'OK'}</td><td class="bars">${bar(JI[i]/3,JI[i].toFixed(1)+' A')}${bar((JA[i]-15)/40,JA[i].toFixed(1)+' °C')}</td><td class="n">${(S.power?48:0).toFixed(1)} V</td></tr>`).join('');
  const t=new Date();$('#lgDate').textContent=`${t.getFullYear()}-${String(t.getMonth()+1).padStart(2,'0')}-${String(t.getDate()).padStart(2,'0')} ${hms(t)}`}
-$('#power').onclick=()=>{if(S.power){stopRun();S.jog=S.jj=null}S.power=!S.power;$('#power').classList.toggle('on',S.power);$('#powerL').textContent=S.power?'Normal':'Apagado';log(S.power?'Robot encendido':'Robot apagado')};
-const spd=$('#spd');spd.oninput=()=>{S.speed=spd.value/100;$('#spdo').textContent=`Velocidad ${spd.value} %`};
+$('#power').onclick=()=>openInit();
+const spd=$('#spd');spd.oninput=()=>{S.speed=spd.value/100;spdLbl()};
+/* ===== Manual UR3e: inicialización, modo, seguridad, menú, Ejecutar, Freedrive ===== */
+const PWL={off:'Apagado',boot:'Arrancando',idle:'Inactivo',rel:'Liberando frenos',on:'Normal'};
+function updPw(){const p=$('#power');p.classList.toggle('on',S.pw==='on');p.classList.toggle('idle',S.pw==='idle'||S.pw==='rel');p.classList.toggle('boot',S.pw==='boot');$('#powerL').textContent=PWL[S.pw]||'Apagado'}
+function setPw(v){S.pw=v;S.power=v==='on';if(v!=='on'){if(S.running)stopRun();S.jog=S.jj=null}if(CUR===UIR){updPw();if($('#initP'))initRender()}}
+function initRender(){const st=S.pw,busy=st==='boot'||st==='rel';
+ $('#mB').innerHTML=`<div class="initp" id="initP"><h3>Robot</h3><div class="inrow"><span class="led ${st}"></span><span class="bigst">${PWL[st]}</span></div>
+ <div class="row"><button class="btn pri huge" data-pwa="main"${busy?' disabled':''}>${st==='off'||st==='boot'?'ENCENDER':st==='idle'||st==='rel'?'INICIAR':'APAGAR'}</button>${st==='idle'?'<button class="btn huge" data-pwa="off">APAGAR</button>':''}</div>
+ <p class="mut">${st==='off'?'El brazo está sin tensión. Pulsa ENCENDER: el controlador arranca y el robot pasa a Inactivo.':st==='idle'?'Brazo con tensión y frenos puestos. Comprueba la carga útil y pulsa INICIAR para liberar los frenos.':st==='on'?'Frenos liberados: el robot está listo para moverse y ejecutar programas.':'Espera…'}</p>
+ <h3>Carga útil</h3><label class="f" style="max-width:320px"><span>Carga útil activa (kg)</span><input type="number" id="initPl" step="0.05" min="0" max="3" value="${S.payload}"></label>
+ <p class="mut">El robot usa esta masa al liberar los frenos. Si no coincide con la herramienta montada, puede moverse de forma brusca.</p>
+ <h3>Instalación</h3><p>${instName()} <span class="mut">· suma de control de seguridad ${sumOf(safCur())}</span></p></div>`;
+ $('#initPl').onchange=e=>{S.payload=Math.max(0,Math.min(3,+e.target.value||0));save()}}
+function openInit(){const me=UIR;$('#mT').textContent=ROBOTS.length>1?me.name+' · Inicializar':'Inicializar';$('#modal').classList.add('wide');initRender();$('#mA').innerHTML='<button class="btn" data-m="0">Salir</button>';$('#modal').hidden=false;mOwn=me;new Promise(r=>{mRes=r})}
+$('#mB').addEventListener('click',e=>{const b=e.target.closest('[data-pwa]');if(!b)return;const me=mOwn||UIR;activate(me);const st=S.pw;
+ if(b.dataset.pwa==='off'||st==='on'){setPw('off');log('Robot apagado');return}
+ if(st==='off'){setPw('boot');log('Encendiendo el robot');setTimeout(()=>withRobot(me,()=>{if(S.pw==='boot'){setPw('idle');log('Robot encendido: Inactivo')}}),1300);return}
+ if(st==='idle'){setPw('rel');setTimeout(()=>withRobot(me,()=>{if(S.pw==='rel'){setPw('on');log('Frenos liberados: Normal','o')}}),1000)}});
+async function cantProceed(){$('#mT').textContent='No se puede continuar';$('#mB').innerHTML=`<p>El robot está en estado «${PWL[S.pw]}». Para moverlo hay que encenderlo y liberar los frenos en la pantalla de inicialización.</p>`;
+ $('#mA').innerHTML='<button class="btn pri" data-m="1">Ir a la pantalla de inicialización</button><button class="btn" data-m="0">Cancelar</button>';$('#modal').hidden=false;mOwn=CUR;const ok=await new Promise(r=>{mRes=r});if(ok)openInit()}
+const instName=()=>CUR&&CUR.i?'default_robot'+(CUR.i+1):'default';
+const spdF=()=>S.manual?Math.min(S.speed,0.25):S.speed;
+function spdLbl(){const v=Math.round(S.speed*100);$('#spdo').textContent=`Velocidad ${v} %`+(S.manual?' · Manual (máx. 250 mm/s)':'')}
+/* modo de funcionamiento */
+let PWD={};try{PWD=JSON.parse(localStorage.getItem('ur3sim.pwd'))||{}}catch{}
+function promptPw(title,text){$('#mT').textContent=title;$('#mB').innerHTML=`<p>${esc(text)}</p><label class="f"><span>Contraseña</span><input type="password" id="pwIn" autocomplete="off"></label>`;$('#mA').innerHTML='<button class="btn pri" data-m="1">Aceptar</button><button class="btn" data-m="0">Cancelar</button>';$('#modal').hidden=false;mOwn=CUR;setTimeout(()=>$('#pwIn')&&$('#pwIn').focus(),30);
+ return new Promise(r=>{mRes=v=>r(v?($('#pwIn')||{}).value||'':null)})}
+$('#opMode').onclick=async()=>{const me=UIR;if(S.running){popup('Modo de funcionamiento','Detén el programa antes de cambiar de modo.','msg',true);return}
+ if(S.manual&&PWD.mode){const p=await promptPw('Modo automático','Introduce la contraseña de modo para pasar a Automático.');activate(me);if(p===null)return;if(p!==PWD.mode){popup('Contraseña','Contraseña incorrecta.','err',true);return}}
+ S.manual=!S.manual;spdLbl();log(S.manual?'Modo manual: velocidad del TCP limitada a 250 mm/s':'Modo automático')};
+/* seguridad */
+const SAF_IM=['limits','jlim','planes','tpos','tdir','sio','shw','shome'];
+const SAFD=()=>({lim:1,jmin:[-363,-363,-363,-363,-363,-363],jmax:[363,363,363,363,363,363],jv:[180,180,180,360,360,360],plOn:false,plZ:0,tpOn:false,tpR:500,tdOn:false,tdA:45,home:null,tp:'std',sio:{ci0:'none',ci1:'none',co0:'none',co1:'none'}});
+let SAFU=null;const safCur=()=>Object.assign(SAFD(),S.inst.saf||{});
+function sumOf(c){const t=JSON.stringify(c);let h=2166136261;for(let i=0;i<t.length;i++){h^=t.charCodeAt(i);h=Math.imul(h,16777619)}return(h>>>0).toString(16).toUpperCase().padStart(8,'0').slice(0,4)}
+function safM(q){const c=S.inst&&S.inst.saf;if(!c)return 0;const C=Object.assign(SAFD(),c),tool=K.fk(q,tcpM()).tool;let m=0;for(let i=0;i<6;i++){const d=q[i]*r2d;m+=Math.max(0,C.jmin[i]-d,d-C.jmax[i])}if(C.plOn)m+=Math.max(0,C.plZ-tool[11]*1000);if(C.tpOn)m+=Math.max(0,Math.hypot(tool[3],tool[7])*1000-C.tpR);if(C.tdOn)m+=Math.max(0,Math.acos(Math.max(-1,Math.min(1,-tool[10])))*r2d-C.tdA);return m}
+const safW=(qo,qn)=>safM(qn)>safM(qo)+1e-6;
+function safV(q,tool){const c=S.inst&&S.inst.saf;if(!c)return'';const C=Object.assign(SAFD(),c);
+ for(let i=0;i<6;i++){const d=q[i]*r2d;if(d<C.jmin[i]-1e-6||d>C.jmax[i]+1e-6)return'límite articular de '+JN[i]}
+ if(C.plOn&&tool[11]*1000<C.plZ)return'plano de seguridad (Z < '+C.plZ+' mm)';
+ if(C.tpOn&&Math.hypot(tool[3],tool[7])*1000>C.tpR)return'posición de la herramienta (más de '+C.tpR+' mm de la base)';
+ if(C.tdOn&&Math.acos(Math.max(-1,Math.min(1,-tool[10])))*r2d>C.tdA)return'dirección de la herramienta (más de '+C.tdA+'° de la vertical)';return''}
+const SIOF={none:'Sin asignar',estop:'Parada de emergencia',pstop:'Parada de protección',red:'Entrada de reducción',fd:'Habilitar Freedrive',hm:'Restablecer protección'},SOOF={none:'Sin asignar',run:'Sistema en marcha',mov:'Robot en movimiento',nst:'Robot no detenido',red:'Reducido',home:'Inicio seguro'};
+function safPanel(im){const u=SAFU&&SAFU.r===UIR,c=u?SAFU.c:safCur(),dis=u?'':' disabled';
+ const T={limits:'Límites del robot',jlim:'Límites articulares',planes:'Planos',tpos:'Posición de la herramienta',tdir:'Dirección de la herramienta',sio:'E/S de seguridad',shw:'Hardware',shome:'Posición de inicio segura'}[im];
+ const lock=`<div class="slock">${u?`<span class="lk"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M8 10V7a4 4 0 0 1 8 0"/><rect x="5" y="10" width="14" height="11"/></svg>Desbloqueado</span><button class="btn pri" data-sa="apply">Aplicar</button><button class="btn" data-sa="lock">Cancelar y bloquear</button>`:`<span class="lk"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M8 10V7a4 4 0 0 1 8 0v3"/><rect x="5" y="10" width="14" height="11"/></svg>Bloqueado</span><button class="btn" data-sa="unlock">Desbloquear</button>`}<span class="mut">Suma de control: <b>${sumOf(safCur())}</b>${u&&sumOf(c)!==sumOf(safCur())?' · cambios sin aplicar':''}</span></div>`;
+ const num=(k,v,a='')=>`<input type="number" data-sf="${k}" value="${v}"${a}>`;let b='';
+ if(im==='limits')b=`<label class="f"><span>Ajuste</span><input type="range" min="0" max="3" value="${c.lim}" data-sf="lim" aria-label="Ajuste de límites"></label><p>${['Muy restrictivo','Por defecto','Poco restrictivo','Menos restrictivo'][c.lim]}</p><table><tbody>${[['Fuerza','N',[100,150,200,250]],['Potencia','W',[80,300,500,1000]],['Velocidad','mm/s',[750,1500,2500,5000]],['Momento','kg·m/s',[10,25,50,100]]].map(([n,uu,v])=>`<tr><td>${n}</td><td class="n">${v[c.lim]} ${uu}</td></tr>`).join('')}</tbody></table><p class="mut">Valores orientativos de cada ajuste predefinido. El simulador no calcula fuerzas.</p>`;
+ if(im==='jlim')b=`<table class="jlt"><thead><tr><th>Articulación</th><th>Mínimo (°)</th><th>Máximo (°)</th><th>Velocidad máx. (°/s)</th></tr></thead><tbody>${JN.map((n,i)=>`<tr><td>${n}</td><td>${num('jmin.'+i,c.jmin[i],' step="1" min="-363" max="363"')}</td><td>${num('jmax.'+i,c.jmax[i],' step="1" min="-363" max="363"')}</td><td>${num('jv.'+i,c.jv[i],' step="1" min="0" max="360"')}</td></tr>`).join('')}</tbody></table><p class="mut">Si un movimiento se sale del rango de posición, el robot hace una parada de protección. La velocidad máxima solo se guarda.</p>`;
+ if(im==='planes')b=`<label class="chk"><input type="checkbox" data-sf="plOn"${c.plOn?' checked':''}> Plano horizontal: el TCP no puede bajar de</label><div class="tg"><span>Z (Base)</span>${num('plZ',c.plZ,' step="5"')}<span>mm</span></div><p class="mut">Plano normal a Z del sistema Base, en modo Normal y Reducido. Si el TCP lo cruza, el robot se para.</p>`;
+ if(im==='tpos')b=`<label class="chk"><input type="checkbox" data-sf="tpOn"${c.tpOn?' checked':''}> Restringir la posición de la herramienta</label><div class="tg"><span>Distancia máx. a la base</span>${num('tpR',c.tpR,' step="10" min="100" max="600"')}<span>mm</span></div><p class="mut">Distancia horizontal del TCP al eje de la base.</p>`;
+ if(im==='tdir')b=`<label class="chk"><input type="checkbox" data-sf="tdOn"${c.tdOn?' checked':''}> Restringir la dirección de la herramienta</label><div class="tg"><span>Desviación máx. respecto a −Z</span>${num('tdA',c.tdA,' step="1" min="0" max="180"')}<span>°</span></div><p class="mut">Ángulo entre el eje Z de la herramienta y la vertical hacia abajo.</p>`;
+ if(im==='sio')b=`<h3>Entradas</h3><table><tbody>${['ci0','ci1'].map((k,i)=>`<tr><td>config_in[${2*i}], config_in[${2*i+1}]</td><td><select data-sf="sio.${k}">${Object.entries(SIOF).map(([a,l])=>`<option value="${a}"${c.sio[k]===a?' selected':''}>${l}</option>`).join('')}</select></td></tr>`).join('')}</tbody></table><h3>Salidas</h3><table><tbody>${['co0','co1'].map((k,i)=>`<tr><td>config_out[${2*i}], config_out[${2*i+1}]</td><td><select data-sf="sio.${k}">${Object.entries(SOOF).map(([a,l])=>`<option value="${a}"${c.sio[k]===a?' selected':''}>${l}</option>`).join('')}</select></td></tr>`).join('')}</tbody></table><p class="mut">Las entradas de seguridad son dobles (dos canales). El simulador guarda la asignación, pero no simula las señales de seguridad.</p>`;
+ if(im==='shw')b=`<label class="f"><span>Consola</span><select data-sf="tp"><option value="std"${c.tp==='std'?' selected':''}>Estándar</option><option value="3pe"${c.tp==='3pe'?' selected':''}>Con dispositivo de habilitación de 3 posiciones (3PE)</option></select></label><p class="mut">Con 3PE, en modo Manual hay que mantener el pulsador a media presión para mover el robot.</p>`;
+ if(im==='shome')b=`<p>${c.home?'Posición definida: '+c.home.map(v=>v.toFixed(1)+'°').join(', '):'Sin definir.'}</p><div class="row"><button class="btn" data-sa="homeSet"${dis}>Copiar la posición actual</button><button class="btn" data-sa="homeGo"${c.home?'':' disabled'}>Mover aquí</button></div><p class="mut">Cuando el robot está en esta posición se puede activar la salida «Inicio seguro».</p>`;
+ return`<h2>${T}</h2>`+lock+`<fieldset class="sfs"${dis}>${b}</fieldset>`}
+$('#icont').addEventListener('change',e=>{const k=e.target.dataset.sf;if(!k||!SAFU||SAFU.r!==UIR)return;const t=e.target,p=k.split('.');let o=SAFU.c;for(let i=0;i<p.length-1;i++)o=o[p[i]];
+ o[p.at(-1)]=t.type==='checkbox'?t.checked:t.type==='number'||t.type==='range'?+t.value:t.value;renderInst()});
+$('#icont').addEventListener('click',async e=>{const b=e.target.closest('[data-sa]');if(!b)return;const a=b.dataset.sa,me=UIR;
+ if(a==='unlock'){if(PWD.saf){const p=await promptPw('Seguridad','Introduce la contraseña de seguridad.');activate(me);if(p===null)return;if(p!==PWD.saf){popup('Contraseña','Contraseña incorrecta.','err',true);return}}else log('No hay contraseña de seguridad. Puedes ponerla en Ajustes > Contraseña.','w');SAFU={r:me,c:JSON.parse(JSON.stringify(safCur()))};renderInst();return}
+ if(a==='lock'){SAFU=null;renderInst();return}
+ if(a==='homeSet'&&SAFU){SAFU.c.home=S.q.map(v=>+(v*r2d).toFixed(2));renderInst();return}
+ if(a==='homeGo'){const h=safCur().home;if(h)manual(()=>moveJ(h.map(v=>v*d2r),60,80));return}
+ if(a==='apply'&&SAFU){const c=SAFU.c;for(let i=0;i<6;i++)if(c.jmin[i]>=c.jmax[i]){popup('Seguridad',`Límites de ${JN[i]}: el mínimo debe ser menor que el máximo.`,'err',true);return}
+  if(!await confirmBox('Confirmar configuración de seguridad',`Nueva suma de control: ${sumOf(c)}. El robot se para y se aplica la configuración.`,'Confirmar'))return;activate(me);stopRun();S.inst.saf=c;SAFU=null;save();log('Configuración de seguridad aplicada. Suma de control '+sumOf(c),'o');renderInst()}});
+/* menú */
+const bm=$('#bmenu');$('#burger').onclick=e=>{e.stopPropagation();bm.hidden=!bm.hidden;$('#burger').setAttribute('aria-expanded',!bm.hidden)};document.addEventListener('click',e=>{if(!bm.hidden&&!e.target.closest('#bmenu'))bm.hidden=true});
+bm.addEventListener('click',async e=>{const b=e.target.closest('[data-bm]');if(!b)return;bm.hidden=true;const a=b.dataset.bm;
+ if(a==='help'){$('#modal').classList.add('wide');popup('Ayuda',`Primeros pasos: 1) Pulsa el botón redondo de abajo a la izquierda, ENCENDER e INICIAR para pasar a Normal. 2) En Programa añade nodos y fija los puntos de paso desde Mover. 3) Pulsa Ejecutar: si el robot no está en la posición inicial, mantén pulsado «Mover robot a». En Instalación > Seguridad se desbloquean y aplican los límites; la suma de control de arriba cambia con cada configuración aplicada.`,'msg',true)}
+ if(a==='about')popup('Acerca de','Simulador de consola de robot colaborativo de 6 ejes (brazo de 500 mm de alcance) con Wrist Camera, basado en el manual de usuario del software 5.21. Uso didáctico: no sustituye la formación de seguridad ni la consola real.','msg',true);
+ if(a==='settings')openSettings('pref');
+ if(a==='shutdown'){if(!await confirmBox('Apagar robot','Se paran los programas y se apagan todos los brazos.','Apagar'))return;for(const r of ROBOTS)withRobot(r,()=>setPw('off'));activate(UIR);log('Robot apagado desde el menú')}});
+function openSettings(tab){const T={pref:'Preferencias',pw:'Contraseña',sys:'Sistema'};let c='';
+ if(tab==='pref')c=`<label class="f"><span>Idioma</span><select disabled><option>Español</option></select></label><label class="f"><span>Unidades</span><select disabled><option>Métricas (mm, kg, °)</option></select></label><p class="mut">El simulador solo está en español y en unidades métricas.</p>`;
+ if(tab==='pw')c=`<h3>Contraseña de modo</h3><p class="mut">Se pide para pasar de Manual a Automático. ${PWD.mode?'Definida.':'Sin definir.'}</p><div class="row"><input type="password" id="pwM" placeholder="Nueva contraseña" autocomplete="off"><button class="btn" data-pws="mode">Aplicar</button></div>
+  <h3>Contraseña de seguridad</h3><p class="mut">Se pide para desbloquear la configuración de seguridad. ${PWD.saf?'Definida.':'Sin definir.'}</p><div class="row"><input type="password" id="pwS" placeholder="Nueva contraseña" autocomplete="off"><button class="btn" data-pws="saf">Aplicar</button></div><p class="mut">Se guardan solo en este navegador y sin cifrar: no uses contraseñas reales. Deja el campo vacío y pulsa Aplicar para quitarla.</p>`;
+ if(tab==='sys')c=`<table><tbody><tr><td>Versión del software</td><td>5.21 (simulada)</td></tr><tr><td>Brazos</td><td>${ROBOTS.length}</td></tr><tr><td>Control remoto</td><td>Desactivado</td></tr><tr><td>Puertos del puente PROFINET</td><td>${ROBOTS.map(r=>8765+r.i).join(', ')}</td></tr></tbody></table>`;
+ $('#mT').textContent='Ajustes';$('#modal').classList.add('wide');$('#mB').innerHTML=`<div class="setw"><nav>${Object.entries(T).map(([k,l])=>`<button data-st="${k}" aria-selected="${k===tab}">${l}</button>`).join('')}</nav><div>${c}</div></div>`;$('#mA').innerHTML='<button class="btn pri" data-m="0">Salir</button>';$('#modal').hidden=false;mOwn=CUR;if(!mRes)new Promise(r=>{mRes=r})}
+$('#mB').addEventListener('click',e=>{const t=e.target.closest('[data-st]');if(t){openSettings(t.dataset.st);return}const p=e.target.closest('[data-pws]');if(p){const k=p.dataset.pws,v=$(k==='mode'?'#pwM':'#pwS').value;if(v)PWD[k]=v;else delete PWD[k];try{localStorage.setItem('ur3sim.pwd',JSON.stringify(PWD))}catch{}log(v?'Contraseña cambiada':'Contraseña quitada');openSettings('pw')}});
+/* cabecera y Ejecutar */
+function uiX(){$('#iname').textContent=instName();const om=$('#opMode');om.classList.toggle('man',!!S.manual);$('#opModeL').textContent=S.manual?'Manual':'Automático';const sm=sumOf(safCur()),sb=$('#safSumT');if(sb.textContent!==sm){sb.textContent=sm;sb.style.background=`hsl(${parseInt(sm,16)%360},70%,72%)`}
+ const rp=$('#rPause');rp.disabled=!S.running;$('#rPauseL').textContent=S.paused?'Reanudar':'Pausa';$('#rStop').disabled=!S.running;updPw();spdLbl()}
+function varRowsRun(){const fav=new Set(S.inst.fav||[]),only=$('#favOnly').checked,pv=new Set(root.vars.map(v=>v.name)),iv=new Set(S.ivars.map(v=>v.name));
+ const rows=[...Object.entries(V).map(([k,v])=>[k,fmtV(v),pv.has(k)?'Variable de programa':iv.has(k)?'Variable de instalación':k.startsWith('snapshot')||k.startsWith('cam_')?'Cam Locate':'Variable de programa']),['pieza_en_pinza',S.held?'True':'False','Simulador: pieza agarrada'],['piezas_en_mesa',S.parts.length-(S.held?1:0),'Simulador: piezas libres'],['carga_kg',S.payload,'Carga útil activa'],...S.DO.map((v,i)=>['DO'+i,v?'On':'Off','Salida digital '+i])];
+ return rows.filter(r=>!only||fav.has(r[0])).map(([k,v,d])=>`<tr><td><button class="fav" data-fav="${esc(k)}" aria-pressed="${fav.has(k)}" aria-label="Favorita ${esc(k)}">★</button></td><td>${esc(k)}</td><td class="n">${esc(v)}</td><td class="d">${esc(d)}</td></tr>`).join('')||'<tr><td></td><td colspan="3" class="mut">No hay variables'+(only?' favoritas':'')+'.</td></tr>'}
+$('#varsRun').addEventListener('click',e=>{const b=e.target.closest('[data-fav]');if(!b)return;const f=new Set(S.inst.fav||[]),k=b.dataset.fav;f.has(k)?f.delete(k):f.add(k);S.inst.fav=[...f];save();lastBadge=''});
+$('#favOnly').onchange=()=>{lastBadge=''};$('#runLoad').onclick=()=>$('#fOpen').click();$('#rPlay').onclick=()=>{if(S.paused)run(false);else if(!S.running)run(false)};
+$('#rPause').onclick=()=>{if(!S.running)return;if(S.paused)run(false);else S.paused=true};$('#rStop').onclick=stopRun;
+/* mover el robot a la posición inicial */
+function firstQ(){let q=null;const w=n=>{if(q||n.off)return;if(n.t==='wp'){if(n.wt==='fixed'&&n.q)q=n.q;return}if(['sub','thread','event','cam','pallet','comment'].includes(n.t))return;(n.kids||[]).forEach(w)};if(root.preOn&&root.pre)w(root.pre);root.kids.forEach(w);return q}
+function moveIntoPos(){const qt=firstQ();if(!qt)return Promise.resolve(true);const q0=S.q.slice(),D0=Math.max(...qt.map((x,i)=>Math.abs(x-q0[i])));if(D0<0.002)return Promise.resolve(true);const me=CUR;
+ $('#mT').textContent=(ROBOTS.length>1?me.name+' · ':'')+'Mover robot a posición';$('#modal').classList.add('wide');
+ $('#mB').innerHTML=`<p>El robot no está en la posición inicial del programa. Mantén pulsado <b>Mover robot a</b> para llevarlo hasta allí; si lo sueltas, se para. Fíjate en la trayectoria en la vista 3D por si choca con algo.</p><div class="mrp"><button class="btn pri" id="autoMv">Mover robot a</button><div class="mrb"><i id="mrBar"></i></div><span class="mut" id="mrSt">0 %</span></div>`;
+ $('#mA').innerHTML='<button class="btn" id="mrMan">Manual</button><button class="btn" data-m="0">Cancelar</button>';$('#modal').hidden=false;mOwn=me;
+ const pr=new Promise(r=>{mRes=r});let hold=false,tl=performance.now();const b=$('#autoMv');
+ const on=e=>{e.preventDefault();hold=true;b.classList.add('on');try{b.setPointerCapture(e.pointerId)}catch{}},off=()=>{hold=false;b.classList.remove('on')};
+ b.addEventListener('pointerdown',on);['pointerup','pointercancel','lostpointercapture'].forEach(t=>b.addEventListener(t,off));
+ $('#mrMan').onclick=()=>{closePopup(false);goPage('move');log('Mueve el robot a la posición inicial desde la pestaña Mover')};
+ const tick=now=>{if($('#modal').hidden||!$('#autoMv'))return;const dt=Math.min(0.05,(now-tl)/1000);tl=now;
+  if(hold){activate(me);if(!S.power){off();$('#mrSt').textContent='Robot no está en Normal';}else{const rem=Math.max(...qt.map((x,i)=>Math.abs(x-S.q[i])));const st=40*d2r*Math.max(0.1,spdF())*dt;
+   if(rem<=st){setQ(qt.slice(),false);$('#mrBar').style.width='100%';closePopup(true);log('Robot en la posición inicial');return}
+   const k=st/rem,q=S.q.map((x,i)=>x+(qt[i]-x)*k),c=check(q);if(c.col||(c.saf&&safW(S.q,q))){off();$('#mrSt').textContent='Bloqueado: '+(c.col?'colisión con la mesa':c.saf)+'. Usa Manual.'}else{setQ(q,false);const pc=Math.round((1-rem/D0)*100);$('#mrBar').style.width=pc+'%';$('#mrSt').textContent=pc+' %'}}}
+  requestAnimationFrame(tick)};requestAnimationFrame(tick);
+ return pr.then(v=>{activate(me);return!!v})}
+/* Freedrive */
+const FD={mode:'all',drag:null};
+function fdMode(m){FD.mode=m;$$('[data-fd]').forEach(b=>b.setAttribute('aria-pressed',b.dataset.fd===m));$('#fdZ').hidden=m==='plane';
+ $('#fdPadL').innerHTML='Mantén pulsado y arrastra<br><small>'+(m==='rot'?'↔ giro RY · ↕ giro RX':'→ X · ↑ Y')+'</small>';$('#fdZL').textContent=m==='rot'?'RZ':'Z'}
+$$('[data-fd]').forEach(b=>b.onclick=()=>fdMode(b.dataset.fd));
+function cartMove(d,rot){const T=FK.tool,p=K.pos(T);const ax=S.frame==='base'?[[1,0,0],[0,1,0],[0,0,1]]:[0,1,2].map(k=>K.col(T,k));const v=[0,1,2].map(j=>d[0]*ax[0][j]+d[1]*ax[1][j]+d[2]*ax[2][j]);let Tn;
+ if(!rot){Tn=T.slice();Tn[3]+=v[0];Tn[7]+=v[1];Tn[11]+=v[2]}else{const g=Math.hypot(...v);if(g<1e-9)return true;const h=Math.sin(g/2);Tn=K.q2m(K.qmul([Math.cos(g/2),v[0]/g*h,v[1]/g*h,v[2]/g*h],K.m2q(T)),p)}
+ const r=K.ik(Tn,S.q,tcpM(),30);if(!r.ok||Math.max(...r.q.map((x,i)=>Math.abs(x-S.q[i])))>0.15){S.warn='Cerca de un límite de alcance o singularidad';return false}
+ const c=check(r.q);if(c.col){S.warn='Bloqueado: colisión con la mesa';return false}if(c.saf&&safW(S.q,r.q)){S.warn='Límite de seguridad: '+c.saf;return false}S.warn='';setQ(r.q,false);return true}
+function fdBind(el,z){el.addEventListener('pointerdown',e=>{e.preventDefault();if(S.running||mo)return;if(!S.power){cantProceed();return}FD.drag={x:e.clientX,y:e.clientY,z};el.classList.add('on');try{el.setPointerCapture(e.pointerId)}catch{}});
+ el.addEventListener('pointermove',e=>{if(!FD.drag||FD.drag.z!==z)return;const dx=e.clientX-FD.drag.x,dy=e.clientY-FD.drag.y;FD.drag.x=e.clientX;FD.drag.y=e.clientY;if(!dx&&!dy)return;const m=FD.mode;let ok;
+  if(m==='rot')ok=z?cartMove([0,0,-dy*0.006],true):cartMove([dy*0.006,dx*0.006,0],true);else ok=z?cartMove([0,0,-dy*0.0007],false):cartMove([dx*0.0007,-dy*0.0007,0],false);
+  $('#fdLed').classList.toggle('w',!ok);$('#fdSt').textContent=ok?'Moviendo':S.warn});
+ const end=()=>{if(FD.drag&&FD.drag.z===z){FD.drag=null;el.classList.remove('on');$('#fdSt').textContent=S.warn||'Listo';$('#fdLed').classList.toggle('w',!!S.warn)}};['pointerup','pointercancel','lostpointercapture'].forEach(t=>el.addEventListener(t,end))}
+fdBind($('#fdPad'),false);fdBind($('#fdZ'),true);
 /* vista */
 $('#tgCone').onclick=e=>{S.cone=!S.cone;e.target.setAttribute('aria-pressed',S.cone)};$('#tgTrail').onclick=e=>{S.trail=!S.trail;trL.visible=S.trail;e.target.setAttribute('aria-pressed',S.trail);if(!S.trail)clearTrail()};
 const orb={th:0.75,ph:1.1,r:1.55,tg:new THREE.Vector3(0.16,0.12,-0.05)};
@@ -829,13 +947,13 @@ function ui(g,st){const T=FK.tool,r=K.q2rv(K.m2q(T));[T[3]*1000,T[7]*1000,T[11]*
  const sg=sing(S.q);const state=S.running?(S.paused?'En pausa':'Ejecutando'):(S.err?'Parada':'Detenido');$('#runState').textContent=state+(S.col?' · colisión con la mesa':'')+(sg.length?' · cerca de singularidad: '+sg.join(', '):'')+(S.jog||S.jj?(S.warn?' · '+S.warn:''):'');
  $('#mvSt').textContent=$('#runState').textContent;$('#runState').style.color=S.err||S.col?'var(--bad)':S.running?'var(--blueD)':'';$('#runName').textContent=root.name;if(S.running)S.tRun=(performance.now()-S.t0)/1000;$('#runTime').textContent=f1(S.tRun)+' s';$('#runParts').textContent=S.parts.length-(S.held?1:0);
  if(!S.running&&!S.err)$('#runLine').textContent='—';if(S.err&&!S.running)$('#runLine').textContent=S.err;
- const vr=varRows();if(vr!==lastBadge){lastBadge=vr;$('#varsRun').innerHTML=vr;$('#varsProg').innerHTML=vr}
+ const vr=varRows(),vrr=varRowsRun();if(vr+vrr!==lastBadge){lastBadge=vr+vrr;$('#varsRun').innerHTML=vrr;$('#varsProg').innerHTML=vr}uiX();
  renderIO();readings(performance.now());pnLive();panelLive();
  const pi=$('#playIc');const showPause=S.running&&!S.paused&&!S.step;pi.innerHTML=showPause?'<path d="M6 4h4v16H6zM14 4h4v16h-4z"/>':'<path d="M7 4l13 8-13 8z"/>';$('#stop').disabled=!S.running}
 function stepRobot(r,now){activate(r);const dt=Math.min(0.05,(now-r.last)/1000);r.last=now;
  if(!(S.running&&S.paused)){if(waits.length){for(const w of waits)w.left-=dt;const done=waits.filter(w=>w.left<=0);waits=waits.filter(w=>w.left>0);done.forEach(w=>w.res())}
   if(S.running){for(const k in timers)if(timers[k].run){timers[k].t+=dt;V[k]=+timers[k].t.toFixed(2)}pollEvents()}}
- if(mo&&!(S.running&&S.paused)){const ns=mo.until?12:1,h=dt*(S.running&&!mo.real?S.speed:1)/ns;try{for(let i=0;i<ns&&mo;i++){mo.t+=h;mo.step(mo.f(mo.t));if(mo.until&&mo.until()){const rs=mo.res;mo=null;rs('until')}}}catch(e){stopMotion(e.message)}if(mo&&mo.t>=mo.T){const rs=mo.res;mo=null;rs()}}
+ if(mo&&!(S.running&&S.paused)){const ns=mo.until?12:1,h=dt*(S.running&&!mo.real?spdF():1)/ns;try{for(let i=0;i<ns&&mo;i++){mo.t+=h;mo.step(mo.f(mo.t));if(mo.until&&mo.until()){const rs=mo.res;mo=null;rs('until')}}}catch(e){stopMotion(e.message)}if(mo&&mo.t>=mo.T){const rs=mo.res;mo=null;rs()}}
  else if(!S.running&&!mo&&S.power&&r===UIR){if(S.jog)jogStep(dt);else if(S.jj)jointStep(dt)}
  drawRobot();trail(K.pos(FK.tool));r.g=camGeom();r.st=camState(r.g)}
 function frame(now){activate(UIR);wiring();drawParts();const g=UIR.g||camGeom(),st=UIR.st||camState(g);
@@ -852,7 +970,7 @@ for(const ev of['pointerdown','pointerup','click','change','input','keydown','ke
 function renderRSel(){$('#rsel').innerHTML=ROBOTS.map(r=>`<button data-rs="${r.i}" aria-pressed="${r===UIR}">${r.name}</button>`).join('')+(ROBOTS.length<2?'<button data-rs="add" title="Añadir otro brazo">+ Robot</button>':'')}
 $('#rsel').addEventListener('click',e=>{const b=e.target.closest('[data-rs]');if(!b)return;if(b.dataset.rs==='add')addRobot2();else selectRobot(ROBOTS[+b.dataset.rs])});
 function selectRobot(r){if(!r||r===UIR)return;if(PEND)endTeach(false);if(W)closePopup(false);UIR=r;activate(r);lastIO=lastIO==='ext'||lastIO==='panel'?lastIO:'';lastBadge='';
- renderTree();renderInst();renderRSel();const sp=$('#spd');sp.value=Math.round(S.speed*100);$('#spdo').textContent=`Velocidad ${sp.value} %`;$('#power').classList.toggle('on',S.power);$('#powerL').textContent=S.power?'Normal':'Apagado';
+ renderTree();renderInst();renderRSel();const sp=$('#spd');sp.value=Math.round(S.speed*100);spdLbl();updPw();
  if(lastIO==='ext')$('#iomenu [data-iom="ext"]').click()}
 function addRobot2(){if(ROBOTS.length>=2)return;const r=createRobot(R2BASE);withRobot(r,()=>setQ(READY,false));orb.r=Math.max(orb.r,2.1);orb.tg.set(0.33,0.05,-0.05);save();selectRobot(r);log('Segundo brazo añadido. Haz clic en un brazo o en su nombre arriba para configurarlo.')}
 async function removeRobot2(){const r=ROBOTS[1];if(!r)return;if(!await confirmBox('Quitar robot 2','Se borran el programa y la configuración del robot 2.','Quitar'))return;

@@ -61,18 +61,23 @@
   <button role="tab" data-page="io" aria-selected="false"><svg class="i"><use href="#i-io"/></svg>E/S</button>
   <button role="tab" data-page="log" aria-selected="false"><svg class="i"><use href="#i-log"/></svg>Registro</button>
  </nav>
- <div class="pinfo"><span>PROGRAMA</span><b id="pname">—</b><span>ROBOT</span><div class="rsel" id="rsel" role="group" aria-label="Robot que se configura"></div></div>
+ <div class="pinfo"><span>PROGRAMA</span><b id="pname">—</b><span>INSTALACIÓN</span><b id="iname">default</b><span>ROBOT</span><div class="rsel" id="rsel" role="group" aria-label="Robot que se configura"></div></div>
  <div class="fb"><button id="fNew"><svg class="i"><use href="#i-new"/></svg>Nuevo</button><button id="fOpen"><svg class="i"><use href="#i-open"/></svg>Abrir</button><button id="fSave"><svg class="i"><use href="#i-save"/></svg>Guardar</button></div>
+ <div class="hx"><button id="opMode" class="opm" title="Modo de funcionamiento: toca para cambiar"><svg class="i" viewBox="0 0 24 24"><path d="M12 3a4 4 0 0 1 4 4v3H8V7a4 4 0 0 1 4-4zM5 10h14v11H5z"/></svg><span id="opModeL">Automático</span></button>
+ <button id="safSum" class="ssum" title="Suma de control de seguridad"><b id="safSumT">----</b></button>
+ <button id="burger" class="burg" aria-label="Menú" aria-haspopup="true" aria-expanded="false"><svg class="i" viewBox="0 0 24 24"><path d="M4 6h16M4 12h16M4 18h16"/></svg></button></div>
+ <div class="bmenu" id="bmenu" hidden role="menu"><button data-bm="help" role="menuitem">Ayuda</button><button data-bm="about" role="menuitem">Acerca de</button><button data-bm="settings" role="menuitem">Ajustes</button><button data-bm="shutdown" role="menuitem">Apagar robot</button></div>
 </header>
 <main class="pages">
  <section class="page" id="pg-run" hidden>
   <div class="slot" id="slot-run"></div>
-  <div class="pane">
-   <h2 id="runName">Programa</h2>
-   <div class="status" id="runState">Detenido</div>
-   <p class="mut" id="runLine">—</p>
-   <div class="stats"><div class="st"><small>Tiempo de ciclo</small><b id="runTime">0,0 s</b></div><div class="st"><small>Piezas en la mesa</small><b id="runParts">—</b></div></div>
-   <h3>Variables</h3><table class="vars"><tbody id="varsRun"></tbody></table>
+  <div class="runc">
+   <div class="bx"><h4>Programa</h4><div class="bxc"><div class="rpn"><div><small class="mut">Programa cargado</small><h2 id="runName">Programa</h2></div><button class="btn" id="runLoad"><svg viewBox="0 0 24 24"><path d="M3 6h7l2 2h9v12H3z"/></svg>Cargar programa</button></div>
+    <div class="status" id="runState">Detenido</div><p class="mut" id="runLine">—</p>
+    <div class="stats"><div class="st"><small>Tiempo de ciclo</small><b id="runTime">0,0 s</b></div><div class="st"><small>Piezas en la mesa</small><b id="runParts">—</b></div></div></div></div>
+   <div class="bx grow"><h4>Variables</h4><div class="bxc"><table class="vars vr3"><thead><tr><th aria-label="Favorita"></th><th>Nombre</th><th>Valor</th><th>Descripción</th></tr></thead><tbody id="varsRun"></tbody></table>
+    <label class="chk"><input type="checkbox" id="favOnly"> Mostrar solo variables favoritas</label></div></div>
+   <div class="bx"><h4>Control</h4><div class="bxc rctl"><button class="btn" id="rPlay"><svg viewBox="0 0 24 24"><path d="M7 4l13 8-13 8z"/></svg>Ejecutar</button><button class="btn" id="rPause"><svg viewBox="0 0 24 24"><path d="M6 4h4v16H6zM14 4h4v16h-4z"/></svg><span id="rPauseL">Pausa</span></button><button class="btn" id="rStop"><svg viewBox="0 0 24 24"><rect x="5" y="5" width="14" height="14"/></svg>Detener</button></div></div>
   </div>
  </section>
  <section class="page" id="pg-program">
@@ -104,7 +109,7 @@
    <button class="ah" aria-expanded="true" data-g="gen">General</button>
    <div class="grp" data-gg="gen"><button data-im="tcp" aria-selected="true">TCP</button><button data-im="payload" aria-selected="false">Carga útil</button><button data-im="mount" aria-selected="false">Montaje</button><button data-im="iosetup" aria-selected="false">Configuración de E/S</button><button data-im="toolio" aria-selected="false">E/S de herramienta</button><button data-im="ivars" aria-selected="false">Variables</button><button data-im="startup" aria-selected="false">Inicio</button><button data-im="smooth" aria-selected="false">Transición suave</button><button data-im="home" aria-selected="false">Home</button><button data-im="conveyor" aria-selected="false">Seguimiento de cinta</button><button data-im="screw" aria-selected="false">Atornillado</button></div>
    <button class="ah" aria-expanded="false" data-g="saf">Seguridad</button>
-   <div class="grp" data-gg="saf" hidden><button data-im="limits" aria-selected="false">Límites del robot</button><button data-im="planes" aria-selected="false">Planos</button></div>
+   <div class="grp" data-gg="saf" hidden><button data-im="limits" aria-selected="false">Límites del robot</button><button data-im="jlim" aria-selected="false">Límites articulares</button><button data-im="planes" aria-selected="false">Planos</button><button data-im="tpos" aria-selected="false">Posición de la herramienta</button><button data-im="tdir" aria-selected="false">Dirección de la herramienta</button><button data-im="sio" aria-selected="false">E/S</button><button data-im="shw" aria-selected="false">Hardware</button><button data-im="shome" aria-selected="false">Posición de inicio segura</button></div>
    <button class="ah" aria-expanded="false" data-g="feat">Características</button>
    <div class="grp" data-gg="feat" hidden><button data-im="features" aria-selected="false">Características</button></div>
    <button class="ah" aria-expanded="false" data-g="fb">Bus de campo</button>
@@ -138,6 +143,9 @@
    <div class="slot" id="slot-move"></div>
    <p class="mut mvs" id="mvSt" aria-live="polite"></p>
    <div class="mvb"><button class="btn" id="home"><svg viewBox="0 0 24 24"><path d="M3 11l9-7 9 7M6 9v11h12V9"/></svg>Home</button><button class="btn" id="align"><svg viewBox="0 0 24 24"><path d="M12 13V3M12 13l-8 6M12 13l8 6M9 6l3-3 3 3"/></svg>Alinear</button><button class="btn" id="free"><svg viewBox="0 0 24 24"><path d="M8 13V5a1.5 1.5 0 013 0v6M11 11V4a1.5 1.5 0 013 0v7M14 11V5a1.5 1.5 0 013 0v8c0 4-2 7-6 7s-5-2-7-6l-1-3a1.5 1.5 0 012.6-1.4L8 13"/></svg>Libre</button><button class="btn more" id="mvMore" aria-expanded="false" aria-label="Más acciones">›</button></div>
+   <div class="fdp" id="fdP" hidden><div class="fdm" role="group" aria-label="Modo de movimiento libre"><button data-fd="all" aria-pressed="true">Todos los ejes libres</button><button data-fd="plane" aria-pressed="false">Plano</button><button data-fd="tr" aria-pressed="false">Traslación</button><button data-fd="rot" aria-pressed="false">Rotación</button></div>
+    <div class="fdw"><div class="fdpad" id="fdPad" tabindex="0" aria-label="Mantén pulsado y arrastra para mover el brazo"><span id="fdPadL">Mantén pulsado y arrastra<br><small>→ X · ↑ Y</small></span></div><div class="fdz" id="fdZ" aria-label="Mantén pulsado y arrastra en vertical"><span id="fdZL">Z</span></div></div>
+    <p class="fdst"><i class="led" id="fdLed"></i><span id="fdSt">Listo</span></p></div>
    <div class="mvx" id="mvX" hidden><button class="btn" id="ready">Posición de trabajo</button><button class="btn" id="toSnap">Posición de foto</button><button class="btn" id="gOpen">Abrir pinza</button><button class="btn" id="gClose">Cerrar pinza</button></div>
   </div>
   <div class="mvr">
