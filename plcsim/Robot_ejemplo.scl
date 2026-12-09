@@ -1,0 +1,59 @@
+// Ejemplo para TIA Portal (S7-1500) con el puente PLCSIM del simulador UR3.
+// Importar: Fuentes externas > Agregar nueva fuente externa > este archivo >
+// clic derecho > Generar bloques a partir de la fuente. Llamar a la FB desde el OB1
+// con un DB de instancia (p. ej. "Robot_ejemplo_DB").
+//
+// Mapa (modo api del puente, por defecto %IB100 y %QB100):
+//   Robot -> PLC: %IB100 DO0-7, %IB101 CO0-7, %IB102 estado, %IB103 vida,
+//                 %IW104..%IW110 registros de salida 0-3, %IW112..%IW116 TCP X/Y/Z (0,1 mm),
+//                 %IB118 velocidad, %IB119 Cam Locate, %IB120 piezas en mesa, %IB121 puntuación
+//   PLC -> Robot: %QB100 DI0-7, %QB101 CI0-7, %QB102 órdenes, %QB103 velocidad,
+//                 %QW104..%QW110 registros de entrada 0-3
+FUNCTION_BLOCK "Robot_ejemplo"
+{ S7_Optimized_Access := 'TRUE' }
+VERSION : 0.1
+   VAR_INPUT
+      Marcha : Bool;      // pulso: arranca el programa del robot
+      Pausa : Bool;       // pulso: pausa
+      Paro : Bool;        // pulso: para el programa
+      Permiso : Bool;     // llega al robot como DI0
+      Velocidad : Int := 60;   // 5..100 %
+   END_VAR
+   VAR_OUTPUT
+      EnMarcha : Bool;
+      PiezaEnPinza : Bool;
+      Fallo : Bool;
+      PiezasCogidas : Int;     // flancos de "pieza en la pinza"
+      TCP_Z_mm : Real;
+      VidaOK : Bool;           // el contador de vida del robot cambia
+   END_VAR
+   VAR
+      flancoPieza : Bool;
+      vidaAnt : Byte;
+      tVida : TON_TIME;
+   END_VAR
+
+BEGIN
+   // ---- PLC -> robot
+   %Q100.0 := #Permiso;                 // DI0 del robot
+   %Q102.0 := #Marcha;                  // órdenes por flanco
+   %Q102.1 := #Pausa;
+   %Q102.2 := #Paro;
+   %QB103 := INT_TO_BYTE(LIMIT(MN := 5, IN := #Velocidad, MX := 100));
+   %QW104 := INT_TO_WORD(#PiezasCogidas);  // registro de entrada 0 del robot
+
+   // ---- robot -> PLC
+   #EnMarcha := %I102.2;
+   #PiezaEnPinza := %I102.4;
+   #Fallo := %I102.7;
+   IF #PiezaEnPinza AND NOT #flancoPieza THEN
+      #PiezasCogidas := #PiezasCogidas + 1;
+   END_IF;
+   #flancoPieza := #PiezaEnPinza;
+   #TCP_Z_mm := INT_TO_REAL(WORD_TO_INT(%IW116)) / 10.0;
+
+   // vigilancia del contador de vida: si no cambia en 1 s, no hay comunicación
+   #tVida(IN := %IB103 = #vidaAnt, PT := T#1S);
+   #VidaOK := NOT #tVida.Q;
+   #vidaAnt := %IB103;
+END_FUNCTION_BLOCK

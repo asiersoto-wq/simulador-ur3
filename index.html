@@ -222,6 +222,8 @@ table.rd td{padding:6px 8px;font-size:15px}table.rd td.n{text-align:right;font-v
 .jbar{grid-column:2/5;height:12px;border:1px solid var(--line);background:linear-gradient(90deg,transparent 24.8%,var(--line) 25%,transparent 25.2%,transparent 49.8%,var(--line) 50%,transparent 50.2%,transparent 74.8%,var(--line) 75%,transparent 75.2%),var(--soft);position:relative;margin-bottom:4px}.jbar i{position:absolute;top:2px;width:0;height:0;border:5px solid transparent;border-bottom:7px solid var(--ink);transform:translateX(-5px);top:-1px}
 .mvr .tchbar{position:static;margin:0}
 @media(max-width:1100px){#pg-move{grid-template-columns:1fr}.mvl{flex-direction:row}.mvl .bx{flex:1}}
+table.pnt{width:100%;font-size:13px}table.pnt td,table.pnt th{padding:4px 6px;text-align:left;vertical-align:top}table.pnt td.n{font-family:ui-monospace,Consolas,monospace;text-align:right;white-space:nowrap}
+.pns{padding-left:20px;margin:6px 0}.pns li{margin:4px 0}
 </style></head><body>
 <svg width="0" height="0" style="position:absolute" aria-hidden="true"><defs><symbol id="ar" viewBox="0 0 24 24"><path d="M12 1L23 12H16.5V23H7.5V12H1Z"/></symbol><symbol id="arc" viewBox="0 0 48 24"><path d="M2 22C6 10 16 4 28 4V0l8 7-8 7V10C19 10 12 14 9 22Z"/></symbol>
 <symbol id="i-run" viewBox="0 0 24 24"><rect x="3" y="3" width="18" height="18" rx="3"/><path d="M10 8l6 4-6 4z" fill="currentColor"/></symbol>
@@ -333,7 +335,7 @@ table.rd td{padding:6px 8px;font-size:15px}table.rd td.n{text-align:right;font-v
    <button class="ah" aria-expanded="false" data-g="feat">Características</button>
    <div class="grp" data-gg="feat" hidden><button data-im="features" aria-selected="false">Características</button></div>
    <button class="ah" aria-expanded="false" data-g="fb">Bus de campo</button>
-   <div class="grp" data-gg="fb" hidden><button data-im="fieldbus" aria-selected="false">MODBUS / EtherNet/IP / PROFINET</button></div>
+   <div class="grp" data-gg="fb" hidden><button data-im="fieldbus" aria-selected="false">PROFINET (PLCSIM)</button></div>
    <button class="ah" aria-expanded="true" data-g="urc">URCaps</button>
    <div class="grp" data-gg="urc"><button data-im="camera" aria-selected="false">Wrist Camera</button><button data-im="gripper" aria-selected="false">Pinza</button></div>
    <button class="ah" aria-expanded="true" data-g="esc">Escena</button>
@@ -374,7 +376,7 @@ table.rd td{padding:6px 8px;font-size:15px}table.rd td.n{text-align:right;font-v
   </div>
  </section>
  <section class="page" id="pg-io" hidden>
-  <div class="nl im acm" id="iomenu"><button class="ah" aria-expanded="true" data-g="int">Interno</button><div class="grp" data-gg="int"><button data-iom="robot" aria-selected="true">Robot</button></div><button class="ah" aria-expanded="false" data-g="ext">Externo</button><div class="grp" data-gg="ext" hidden><button data-iom="ext" aria-selected="false">MODBUS</button></div></div>
+  <div class="nl im acm" id="iomenu"><button class="ah" aria-expanded="true" data-g="int">Interno</button><div class="grp" data-gg="int"><button data-iom="robot" aria-selected="true">Robot</button></div><button class="ah" aria-expanded="false" data-g="ext">Externo</button><div class="grp" data-gg="ext" hidden><button data-iom="ext" aria-selected="false">PROFINET (PLCSIM)</button></div></div>
   <div class="iog" id="iog"></div>
  </section>
  <section class="page" id="pg-log" hidden>
@@ -598,7 +600,7 @@ function lex(s){const T=[];let i=0;while(i<s.length){const c=s[i];if(/\s/.test(c
  if('+-*/%<>()[],'.includes(c)){T.push({t:'op',v:c});i++;continue}throw new Error('Carácter no válido en la expresión: '+c)}return T}
 function getVar(n){if(n==='pieza_en_pinza')return!!S.held;if(n==='piezas_en_mesa')return S.parts.length-(S.held?1:0);if(n in V)return V[n];throw new Error(`Variable «${n}» no definida`)}
 function callFn(f,a){const M1={floor:Math.floor,ceil:Math.ceil,round:Math.round,sqrt:Math.sqrt,abs:Math.abs,sin:Math.sin,cos:Math.cos,tan:Math.tan,d2r:x=>x*d2r,r2d:x=>x*r2d};
- if(M1[f])return M1[f](num(a[0]));if(f==='str'||f==='to_str')return fmtV(a[0]);if(f==='get_standard_digital_out')return S.DO[num(a[0])]||false;if(f==='get_standard_digital_in')return S.DI[num(a[0])]||false;if(f==='get_configurable_digital_in')return S.CI[num(a[0])]||false;if(f==='get_configurable_digital_out')return S.CO[num(a[0])]||false;if(f==='get_tool_digital_out')return S.TDO[num(a[0])]||false;if(f==='get_tool_digital_in')return num(a[0])===0?S.gw<0.08:!!S.held;if(f==='get_standard_analog_in')return S.AI[num(a[0])]||0;
+ if(M1[f])return M1[f](num(a[0]));if(f==='str'||f==='to_str')return fmtV(a[0]);if(f==='get_standard_digital_out')return S.DO[num(a[0])]||false;if(f==='get_standard_digital_in')return S.DI[num(a[0])]||false;if(f==='get_configurable_digital_in')return S.CI[num(a[0])]||false;if(f==='get_configurable_digital_out')return S.CO[num(a[0])]||false;if(f==='get_tool_digital_out')return S.TDO[num(a[0])]||false;if(f==='get_tool_digital_in')return num(a[0])===0?S.gw<0.08:!!S.held;if(f==='get_standard_analog_in')return S.AI[num(a[0])]||0;if(f==='read_input_integer_register')return PN.IR[num(a[0])]||0;if(f==='read_output_integer_register')return PN.OR[num(a[0])]||0;if(f==='read_input_boolean_register')return!!((PN.inB[2]>>(4+num(a[0])))&1);
  if(f==='get_actual_tcp_pose'){const T=FK.tool;return[T[3],T[7],T[11],...K.q2rv(K.m2q(T))]}if(f==='get_actual_joint_positions')return S.q.slice();
  if(f==='pose_add'){const[p,q]=a;return[p[0]+q[0],p[1]+q[1],p[2]+q[2],...K.q2rv(K.qmul(K.rv2q(q.slice(3)),K.rv2q(p.slice(3))))]}
  if(f==='norm')return Array.isArray(a[0])?Math.hypot(...a[0].slice(0,3)):Math.abs(num(a[0]));
@@ -861,7 +863,7 @@ async function execDir(n,ctx){const m=ctx.move||fill({t:'move',mt:'L'}),until=un
 async function runScript(code,ctx){for(let line of String(code).split('\n')){line=line.trim();if(!line||line[0]==='#')continue;await gate(ctx);let mt;
  if((mt=line.match(/^([A-Za-z_]\w*)\s*=(?!=)\s*(.+)$/))){if(!okName(mt[1]))throw new Error('Script: nombre no válido '+mt[1]);V[mt[1]]=evalExpr(mt[2]);continue}
  if((mt=line.match(/^sleep\((.*)\)$/))){await waitSec(num(evalExpr(mt[1])));continue}
- if((mt=line.match(/^set_standard_digital_out\((.*),(.*)\)$/))){S.DO[num(evalExpr(mt[1]))]=truthy(evalExpr(mt[2]));continue}if((mt=line.match(/^set_configurable_digital_out\((.*),(.*)\)$/))){S.CO[num(evalExpr(mt[1]))]=truthy(evalExpr(mt[2]));continue}if((mt=line.match(/^set_tool_digital_out\((.*),(.*)\)$/))){S.TDO[num(evalExpr(mt[1]))]=truthy(evalExpr(mt[2]));continue}if((mt=line.match(/^set_standard_analog_out\((.*),(.*)\)$/))){const k=num(evalExpr(mt[1])),f=num(evalExpr(mt[2]));S.AO[k]=S.AOm[k]==='I'?4+16*f:10*f;continue}
+ if((mt=line.match(/^set_standard_digital_out\((.*),(.*)\)$/))){S.DO[num(evalExpr(mt[1]))]=truthy(evalExpr(mt[2]));continue}if((mt=line.match(/^write_output_integer_register\((.*),(.*)\)$/))){const k=num(evalExpr(mt[1]));if(k<0||k>3)throw new Error('Registro de salida 0 a 3');PN.OR[k]=Math.max(-32768,Math.min(32767,Math.round(num(evalExpr(mt[2])))));continue}if((mt=line.match(/^set_configurable_digital_out\((.*),(.*)\)$/))){S.CO[num(evalExpr(mt[1]))]=truthy(evalExpr(mt[2]));continue}if((mt=line.match(/^set_tool_digital_out\((.*),(.*)\)$/))){S.TDO[num(evalExpr(mt[1]))]=truthy(evalExpr(mt[2]));continue}if((mt=line.match(/^set_standard_analog_out\((.*),(.*)\)$/))){const k=num(evalExpr(mt[1])),f=num(evalExpr(mt[2]));S.AO[k]=S.AOm[k]==='I'?4+16*f:10*f;continue}
  if((mt=line.match(/^textmsg\((.*)\)$/))){log('Script: '+fmtV(evalExpr(mt[1])));continue}
  if((mt=line.match(/^popup\((.*?)(,.*)?\)$/))){const ok=await popup('Mensaje',fmtV(evalExpr(mt[1])),'msg');if(!ok)throw new Error(STOP);continue}
  log('Script: «'+line+'» = '+fmtV(evalExpr(line)))}}
@@ -1014,7 +1016,7 @@ function renderInst(){const C=$('#icont');let h='';
  if(im==='limits')h=H('Límites del robot')+`<label class="f"><span>Ajuste</span><input type="range" min="0" max="3" value="${S.inst.lim??1}" data-k="in_lim" aria-label="Ajuste de límites"></label><p>${['Muy restrictivo','Por defecto','Poco restrictivo','Menos restrictivo'][S.inst.lim??1]}</p><p class="mut">En el robot real la seguridad se protege con contraseña y limita fuerza, potencia, velocidad y momento. El simulador no aplica estos límites.</p>`;
  if(im==='planes')h=H('Planos de seguridad')+'<p class="mut">No hay planos de seguridad configurados. El simulador solo detecta el choque con la mesa.</p>';
  if(im==='features')h=H('Características')+`<table><thead><tr><th>Nombre</th><th>Tipo</th><th>Pose</th></tr></thead><tbody><tr><td>Base</td><td>Fija</td><td class="mut">origen del robot</td></tr><tr><td>Herramienta</td><td>Variable</td><td class="mut">TCP actual</td></tr>${(()=>{const a=[];const w=n=>{if(n.t==='cam')a.push(n);(n.kids||[]).forEach(w)};w(root);return a.map(c=>`<tr><td>${esc(c.fv)}</td><td>Cam Locate</td><td class="mut">${CAMX[c.fv]?'actualizada en la última ejecución':c.ref?`referencia X ${mm(c.ref.x)}, Y ${mm(c.ref.y)} mm`:'sin enseñar'}</td></tr>`).join('')})()}</tbody></table><p class="mut">Cada Cam Locate del programa crea una característica. Úsala en «Característica» de un Move para que sus puntos sigan a la pieza.</p>`;
- if(im==='fieldbus')h=H('Bus de campo')+'<label class="chk"><input type="checkbox" disabled> Cliente MODBUS</label><label class="chk"><input type="checkbox" disabled> EtherNet/IP</label><label class="chk"><input type="checkbox" disabled> PROFINET</label><p class="mut">No simulado.</p>';
+ if(im==='fieldbus')h=H('PROFINET con PLCSIM Advanced')+pnPanel();
  if(im==='camera')h=`<h2>Wrist Camera</h2><div class="stats"><div class="st"><small>Distancia a la mesa</small><b id="cDist">—</b></div><div class="st"><small>Campo sobre la mesa</small><b id="cFov">—</b></div><div class="st"><small>Ángulo con la vertical</small><b id="cAng">—</b></div><div class="st"><small>Cam Locate</small><b id="cOk">—</b></div></div>
   <h3>Vista de la cámara</h3><canvas id="ivC" class="ivc" width="480" height="360" aria-label="Vista en directo de la Wrist Camera con la puntuación de cada pieza"></canvas><p class="mut">Verde: la pieza que elegiría Cam Locate con umbral 75 %. Blanco: supera el umbral. Rojo discontinuo: no llega. La puntuación baja cerca del borde, con la cámara inclinada, si la pinza tapa parte de la pieza o si hay otra pieza pegada.</p><div class="row"><button class="btn pri" data-ia="snap">Tomar foto y localizar</button></div><p class="mut" id="snapRes"></p>
   <h3>Montaje del sensor</h3><label class="f"><span>Inclinación del eje óptico: <output id="tiltO">${Math.round(S.tilt*r2d)}°</output></span><input type="range" id="tilt" min="0" max="30" value="${Math.round(S.tilt*r2d)}"></label>
@@ -1122,8 +1124,8 @@ function dgrid(arr,pre,lbl,dis){const c=i=>`<button class="cb" data-sig="${pre}:
 const BX=(t,b,c='')=>`<div class="bx ${c}"><h4>${t}</h4><div class="bxc">${b}</div></div>`;
 const bar=(f,t)=>`<div class="bar"><i style="width:${Math.max(0,Math.min(100,f*100)).toFixed(1)}%"></i><span>${t}</span></div>`;
 function anIn(i,arr,m,key){const I=m==='I',v=arr[i];return`<div class="an"><span>analog_in[${key}]</span><input type="range" min="${I?4:0}" max="${I?20:10}" step="0.01" value="${v}" data-an="${key}" aria-label="Entrada analógica ${key}"><select data-anm="${key}" aria-label="Modo de analog_in ${key}"><option value="V"${I?'':' selected'}>Tensión</option><option value="I"${I?' selected':''}>Corriente</option></select><small><span>${I?'4 mA':'0 V'}</span><b>${v.toFixed(2)} ${I?'mA':'V'}</b><span>${I?'20 mA':'10 V'}</span></small></div>`}
-function renderIO(){if($('#pg-io').hidden)return;const tdi=[S.gw<0.08,!!S.held],cur=S.grip?(mo&&mo.grip?600:40):0;
- const h=BX('Entrada configurable',dgrid(S.CI,'CI',['Reinicio prot.','Reinicio prot.'],false),'yl')+BX('Salida configurable',dgrid(S.CO,'CO'),'yl')+BX('Entrada digital',dgrid(S.DI,'DI'))+BX('Salida digital',dgrid(S.DO,'DO'))
+function renderIO(){if($('#pg-io').hidden||lastIO==='ext')return;const tdi=[S.gw<0.08,!!S.held],cur=S.grip?(mo&&mo.grip?600:40):0;
+ const h=BX('Entrada configurable'+(PN.st==='on'?' (PLC)':''),dgrid(S.CI,'CI',['Reinicio prot.','Reinicio prot.'],PN.st==='on'),'yl')+BX('Salida configurable',dgrid(S.CO,'CO'),'yl')+BX('Entrada digital'+(PN.st==='on'?' (PLC)':''),dgrid(S.DI,'DI',null,PN.st==='on'))+BX('Salida digital',dgrid(S.DO,'DO'))
   +BX('Entrada analógica',anIn(0,S.AI,S.AIm[0],0)+anIn(1,S.AI,S.AIm[1],1),'s2 gr')+BX('Entrada digital de herramienta',`<div class="dg"><span class="lb">0</span><button class="cb" aria-pressed="${tdi[0]}" disabled aria-label="Entrada de herramienta 0: pinza cerrada"></button><button class="cb" aria-pressed="${tdi[1]}" disabled aria-label="Entrada de herramienta 1: pieza en la pinza"></button><span>1</span></div><p class="mut">0: pinza cerrada · 1: pieza en la pinza</p>`)
   +BX('Salida digital de herramienta',`<div class="dg"><span class="lb">0</span><button class="cb" data-sig="TDO:0" aria-pressed="${S.TDO[0]}" aria-label="Salida de herramienta 0"></button><button class="cb" data-sig="TDO:1" aria-pressed="${S.TDO[1]}" aria-label="Salida de herramienta 1"></button><span>1</span></div><p>Corriente</p>${bar(cur/600,cur+' mA')}`)
   +BX('Salida analógica',[0,1].map(i=>{const I=S.AOm[i]==='I';return`<div class="an"><span>analog_out[${i}]</span><input type="range" min="${I?4:0}" max="${I?20:10}" step="0.01" value="${S.AO[i]}" data-ao="${i}" aria-label="Salida analógica ${i}"><select data-aom="${i}" aria-label="Modo de analog_out ${i}"><option value="I"${I?' selected':''}>Corriente</option><option value="V"${I?'':' selected'}>Tensión</option></select><small><span></span><b>${S.AO[i].toFixed(2)} ${I?'mA':'V'}</b><span></span></small></div>`}).join(''),'s2 gr')
@@ -1132,7 +1134,45 @@ function renderIO(){if($('#pg-io').hidden)return;const tdi=[S.gw<0.08,!!S.held],
 $('#iog').addEventListener('click',e=>{const b=e.target.closest('[data-sig]');if(!b||b.disabled)return;const[k,i]=b.dataset.sig.split(':');S[k][+i]=!S[k][+i];renderIO()});
 $('#iog').addEventListener('input',e=>{const t=e.target;if(t.dataset.an!=null)S.AI[+t.dataset.an]=+t.value;if(t.dataset.ao!=null)S.AO[+t.dataset.ao]=+t.value;const b=t.parentNode.querySelector('small b');if(b)b.textContent=(+t.value).toFixed(2)+' '+((t.dataset.an!=null?S.AIm[+t.dataset.an]:S.AOm[+t.dataset.ao])==='I'?'mA':'V')});
 $('#iog').addEventListener('change',e=>{const t=e.target;if(t.dataset.anm!=null){const i=+t.dataset.anm;S.AIm[i]=t.value;S.AI[i]=t.value==='I'?4:0}if(t.dataset.aom!=null){const i=+t.dataset.aom;S.AOm[i]=t.value;S.AO[i]=t.value==='I'?4:0}lastIO='';t.blur();renderIO()});
-$('#iomenu').addEventListener('click',e=>{const b=e.target.closest('[data-iom]');if(!b)return;$$('#iomenu [data-iom]').forEach(x=>x.setAttribute('aria-selected',x===b));if(b.dataset.iom==='ext'){$('#iog').innerHTML=BX('MODBUS','<p class="mut">No hay dispositivos externos configurados.</p>','s2');lastIO='ext'}else{lastIO='';renderIO()}});
+$('#iomenu').addEventListener('click',e=>{const b=e.target.closest('[data-iom]');if(!b)return;$$('#iomenu [data-iom]').forEach(x=>x.setAttribute('aria-selected',x===b));if(b.dataset.iom==='ext'){$('#iog').innerHTML=BX('PROFINET (PLCSIM Advanced)',pnPanel(),'s2')+BX('Mapa de datos',pnTables(),'s2');lastIO='ext'}else{lastIO='';renderIO()}});
+/* ================= PROFINET con PLCSIM Advanced (a través del puente local) ================= */
+const PNL=24,PN={url:localStorage.getItem('ur3sim.pn')||'ws://127.0.0.1:8765',ws:null,st:'off',msg:'Desconectado',info:'',inB:new Uint8Array(PNL),outB:new Uint8Array(PNL),IR:[0,0,0,0],OR:[0,0,0,0],hb:0,prevCmd:0,tx:0,lastTx:0,rx:0};
+const i16=(b,o)=>{const v=(b[o]<<8)|b[o+1];return v>32767?v-65536:v},w16=(b,o,v)=>{v=Math.max(-32768,Math.min(32767,Math.round(v)))&0xffff;b[o]=v>>8;b[o+1]=v&255};
+const bits=a=>a.reduce((s,v,i)=>s|(v?1<<i:0),0);
+function pnOut(){const b=new Uint8Array(PNL),p=K.pos(FK.tool);b[0]=bits(S.DO);b[1]=bits(S.CO);
+ b[2]=bits([S.TDO[0],S.TDO[1],S.running,S.running&&S.paused,!!S.held,S.gw<0.08,S.power,!!(S.err||S.col)]);b[3]=PN.hb=(PN.hb+1)&255;
+ for(let i=0;i<4;i++)w16(b,4+2*i,PN.OR[i]);for(let i=0;i<3;i++)w16(b,12+2*i,p[i]*10000);b[18]=Math.round(S.speed*100);b[19]=bits([V.cam_encontrada===true,!!(S.det&&S.det.pose)]);b[20]=Math.min(255,S.parts.length-(S.held?1:0));b[21]=Math.min(255,+V.cam_puntuacion||0);return b}
+function pnIn(b){PN.inB=b;PN.rx=performance.now();for(let i=0;i<8;i++){S.DI[i]=!!(b[0]>>i&1);S.CI[i]=!!(b[1]>>i&1)}for(let i=0;i<4;i++)PN.IR[i]=i16(b,4+2*i);
+ const c=b[2],up=c&~PN.prevCmd;PN.prevCmd=c;
+ if(up&1){if(!S.running||S.paused){log('PLC: arrancar programa','o');run(false)}}
+ if(up&2&&S.running&&!S.paused){S.paused=true;log('PLC: pausa','w')}
+ if(up&4&&S.running){stopRun();log('PLC: parar programa','w')}
+ if(up&8){S.err='';log('PLC: rearme de fallo')}
+ if(b[3]>=5&&b[3]<=100&&Math.round(S.speed*100)!==b[3]){const sp=$('#spd');sp.value=b[3];sp.oninput()}}
+function pnSet(st,msg){PN.st=st;PN.msg=msg;lastIO='';const e=$('#pnSt');if(e){e.textContent=msg;e.className=st==='on'?'okc':st==='err'?'noc':''}const bt=$('#pnBtn');if(bt)bt.textContent=st==='on'||st==='wait'?'Desconectar':'Conectar'}
+function pnConnect(){if(PN.ws){PN.ws.onclose=null;PN.ws.close();PN.ws=null;pnSet('off','Desconectado');log('PROFINET: desconectado');return}
+ const url=($('#pnUrl')&&$('#pnUrl').value.trim())||PN.url;if(!/^wss?:\/\//.test(url)){pnSet('err','La dirección tiene que empezar por ws://');return}PN.url=url;try{localStorage.setItem('ur3sim.pn',url)}catch{}
+ let ws;try{ws=new WebSocket(url)}catch(e){pnSet('err','No se puede abrir la conexión: '+e.message);return}PN.ws=ws;pnSet('wait','Conectando con el puente…');
+ ws.onopen=()=>{pnSet('wait','Puente conectado. Esperando al PLC…');ws.send(JSON.stringify({t:'hola',app:'simulador-ur3',len:PNL}))};
+ ws.onmessage=e=>{let m;try{m=JSON.parse(e.data)}catch{return}
+  if(m.t==='info'){PN.info=String(m.txt||'');if(m.ok){pnSet('on','Conectado: '+PN.info);log('PROFINET: '+PN.info,'o')}else pnSet('wait',PN.info)}
+  if(m.t==='in'&&Array.isArray(m.b))pnIn(Uint8Array.from(m.b.slice(0,PNL)));
+  if(m.t==='err'){pnSet('err',String(m.txt||'Error en el puente'));log('PROFINET: '+m.txt,'e')}};
+ ws.onerror=()=>{};ws.onclose=()=>{const was=PN.st;PN.ws=null;pnSet('err',was==='on'?'Conexión perdida con el puente':'No se pudo conectar con el puente en '+url+'. ¿Está en marcha puente_plcsim.py?');if(was==='on')log('PROFINET: conexión perdida','e')}}
+setInterval(()=>{if(!PN.ws||PN.ws.readyState!==1)return;const b=pnOut(),now=performance.now();let ch=false;for(let i=0;i<PNL;i++)if(i!==3&&b[i]!==PN.outB[i]){ch=true;break}
+ if(ch||now-PN.lastTx>250){PN.outB=b;PN.lastTx=now;PN.tx++;PN.ws.send(JSON.stringify({t:'out',b:Array.from(b)}))}},40);
+const PNMAP={out:[[0,'Salidas digitales DO0–DO7','byte'],[1,'Salidas configurables CO0–CO7','byte'],[2,'Bits: TDO0, TDO1, programa en marcha, en pausa, pieza en la pinza, pinza cerrada, robot encendido, fallo','bits'],[3,'Contador de vida (cambia cada envío)','byte'],[4,'Registro de salida 0 (INT)','int'],[6,'Registro de salida 1 (INT)','int'],[8,'Registro de salida 2 (INT)','int'],[10,'Registro de salida 3 (INT)','int'],[12,'TCP X (0,1 mm, INT)','int'],[14,'TCP Y (0,1 mm, INT)','int'],[16,'TCP Z (0,1 mm, INT)','int'],[18,'Velocidad (%)','byte'],[19,'Bits: Cam Locate encontró pieza, pieza localizada en imagen','bits'],[20,'Piezas en la mesa','byte'],[21,'Puntuación de Cam Locate (%)','byte']],
+ inp:[[0,'Entradas digitales DI0–DI7','byte'],[1,'Entradas configurables CI0–CI7','byte'],[2,'Órdenes (flanco): bit0 arrancar, bit1 pausa, bit2 parar, bit3 rearmar; bits 4–7: registros booleanos 0–3','bits'],[3,'Velocidad (5–100 %, 0 = no cambiar)','byte'],[4,'Registro de entrada 0 (INT)','int'],[6,'Registro de entrada 1 (INT)','int'],[8,'Registro de entrada 2 (INT)','int'],[10,'Registro de entrada 3 (INT)','int']]};
+const hx=v=>v.toString(16).toUpperCase().padStart(2,'0'),bn=v=>v.toString(2).padStart(8,'0');
+function pnVal(b,o,k){return k==='int'?String(i16(b,o)):k==='bits'?bn(b[o]):String(b[o])}
+function pnTables(){const tb=(rows,b,pre)=>`<table class="pnt"><thead><tr><th>Byte PLC</th><th>Dato</th><th>Valor</th></tr></thead><tbody>${rows.map(([o,t,k])=>`<tr><td>${pre}${(+($('#pnOff')?.value||100))+o}</td><td>${t}</td><td class="n" id="pv${pre[1]}${o}">${pnVal(b,o,k)}</td></tr>`).join('')}</tbody></table>`;
+ return`<h3>Robot → PLC (entradas del PLC)</h3>${tb(PNMAP.out,PN.outB,'%IB')}<h3>PLC → robot (salidas del PLC)</h3>${tb(PNMAP.inp,PN.inB,'%QB')}<p class="mut">En el modo «db» del puente, los mismos 24 + 24 bytes están en un bloque de datos (bytes 0–23 robot → PLC, 24–47 PLC → robot).</p>`}
+function pnPanel(){return`<p>El navegador no puede hablar PROFINET. Un pequeño programa en tu PC, <b>puente_plcsim.py</b>, hace de dispositivo PROFINET: escribe los datos del robot en las entradas del PLC simulado y lee sus salidas, y se los pasa a esta página.</p>
+ <label class="f"><span>Dirección del puente</span><input type="text" id="pnUrl" value="${esc(PN.url)}"></label><div class="row"><button class="btn pri" id="pnBtn" data-pn="c">${PN.st==='on'||PN.st==='wait'?'Desconectar':'Conectar'}</button></div><p id="pnSt" class="${PN.st==='on'?'okc':PN.st==='err'?'noc':''}">${esc(PN.msg)}</p>
+ <h3>Cómo se usa</h3><ol class="pns"><li>En PLCSIM Advanced V6 crea una instancia (p. ej. <code>PLC_robot</code>) y carga en ella el proyecto de TIA Portal.</li><li>En el PC, con Python 3: <code>pip install websockets pythonnet</code></li><li>Arranca el puente: <code>python puente_plcsim.py --instancia PLC_robot</code></li><li>Pulsa «Conectar». Las entradas DI y CI pasan a mandarlas el PLC.</li></ol>
+ <p class="mut">Usa la página de GitHub Pages o el index.html descargado: la versión dentro de Claude no puede abrir conexiones con tu PC. El navegador puede pedir permiso para acceder a la red local. El puente y la guía están en la carpeta <code>plcsim/</code> del repositorio.</p>${$('#pg-io').hidden?pnTables():''}`}
+document.addEventListener('click',e=>{if(e.target.closest('[data-pn="c"]'))pnConnect()});
+function pnLive(){if(!$('#pvI0')&&!$('#pvQ0'))return;for(const[o,,k]of PNMAP.out){const e=$('#pvI'+o);if(e)e.textContent=pnVal(PN.outB,o,k)}for(const[o,,k]of PNMAP.inp){const e=$('#pvQ'+o);if(e)e.textContent=pnVal(PN.inB,o,k)}}
 /* Registro: lecturas y carga de articulaciones (valores simulados) */
 const JT=[25.5,25,24.5,24,23.5,23],JA=JT.slice(),JI=[0,0,0,0,0,0];let qPrev=null,tPrev=0,ctlT=24;
 function readings(now){const dt=tPrev?(now-tPrev)/1000:0;tPrev=now;const F=FK.F,tp=K.pos(FK.tool),hz=(a,b)=>Math.hypot(a[0]-b[0],a[1]-b[1]),pl=S.payload+0.2;
@@ -1194,7 +1234,7 @@ function ui(g,st){const T=FK.tool,r=K.q2rv(K.m2q(T));[T[3]*1000,T[7]*1000,T[11]*
  $('#mvSt').textContent=$('#runState').textContent;$('#runState').style.color=S.err||S.col?'var(--bad)':S.running?'var(--blueD)':'';$('#runName').textContent=root.name;if(S.running)S.tRun=(performance.now()-S.t0)/1000;$('#runTime').textContent=f1(S.tRun)+' s';$('#runParts').textContent=S.parts.length-(S.held?1:0);
  if(!S.running&&!S.err)$('#runLine').textContent='—';if(S.err&&!S.running)$('#runLine').textContent=S.err;
  const vr=varRows();if(vr!==lastBadge){lastBadge=vr;$('#varsRun').innerHTML=vr;$('#varsProg').innerHTML=vr}
- renderIO();readings(performance.now());
+ renderIO();readings(performance.now());pnLive();
  const pi=$('#playIc');const showPause=S.running&&!S.paused&&!S.step;pi.innerHTML=showPause?'<path d="M6 4h4v16H6zM14 4h4v16h-4z"/>':'<path d="M7 4l13 8-13 8z"/>';$('#stop').disabled=!S.running}
 function frame(now){const dt=Math.min(0.05,(now-last)/1000);last=now;
  if(!(S.running&&S.paused)){if(waits.length){for(const w of waits)w.left-=dt;const done=waits.filter(w=>w.left<=0);waits=waits.filter(w=>w.left>0);done.forEach(w=>w.res())}

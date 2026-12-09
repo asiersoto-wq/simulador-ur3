@@ -24,6 +24,7 @@ Simulador 3D en el navegador de un robot colaborativo UR3 con una cámara Roboti
   - E/S: entradas y salidas configurables, digitales, analógicas y de herramienta.
   - Registro: lecturas, carga de las articulaciones (valores simulados), registro por fecha con filtros y archivo de soporte.
   - Instalación: menú General, Seguridad, Características, Bus de campo, URCaps y Escena. Panel TCP con brida de herramienta, Home configurable y variables de instalación.
+- Comunicación con un PLC en S7-PLCSIM Advanced V6 a través de un puente local en Python: 24 bytes de E/S en cada sentido, órdenes de marcha y paro, y registros. Ver [plcsim/README.md](plcsim/README.md).
 - Varias piezas en la mesa (Instalación → Piezas), con un programa de ejemplo que hace Cam Locate y paletizado de 3 × 2.
 - Exportación aproximada a URScript.
 
