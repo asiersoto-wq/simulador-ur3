@@ -61,7 +61,7 @@
   <button role="tab" data-page="io" aria-selected="false"><svg class="i"><use href="#i-io"/></svg>E/S</button>
   <button role="tab" data-page="log" aria-selected="false"><svg class="i"><use href="#i-log"/></svg>Registro</button>
  </nav>
- <div class="pinfo"><span>PROGRAMA</span><b id="pname">—</b><span>INSTALACIÓN</span><b>ur3_wrist_camera</b></div>
+ <div class="pinfo"><span>PROGRAMA</span><b id="pname">—</b><span>ROBOT</span><div class="rsel" id="rsel" role="group" aria-label="Robot que se configura"></div></div>
  <div class="fb"><button id="fNew"><svg class="i"><use href="#i-new"/></svg>Nuevo</button><button id="fOpen"><svg class="i"><use href="#i-open"/></svg>Abrir</button><button id="fSave"><svg class="i"><use href="#i-save"/></svg>Guardar</button></div>
 </header>
 <main class="pages">
@@ -112,7 +112,7 @@
    <button class="ah" aria-expanded="true" data-g="urc">URCaps</button>
    <div class="grp" data-gg="urc"><button data-im="camera" aria-selected="false">Wrist Camera</button><button data-im="gripper" aria-selected="false">Pinza</button></div>
    <button class="ah" aria-expanded="true" data-g="esc">Escena</button>
-   <div class="grp" data-gg="esc"><button data-im="parts" aria-selected="false">Piezas</button></div>
+   <div class="grp" data-gg="esc"><button data-im="robots" aria-selected="false">Robots</button><button data-im="wires" aria-selected="false">Cableado de E/S</button><button data-im="parts" aria-selected="false">Piezas</button></div>
   </div>
   <div class="pane bxp" id="icont"></div>
   <div class="icol"><div class="bx grow"><h4 id="ivT">Visualización del TCP</h4><div class="slot" id="slot-inst"></div></div>
@@ -149,7 +149,7 @@
   </div>
  </section>
  <section class="page" id="pg-io" hidden>
-  <div class="nl im acm" id="iomenu"><button class="ah" aria-expanded="true" data-g="int">Interno</button><div class="grp" data-gg="int"><button data-iom="robot" aria-selected="true">Robot</button></div><button class="ah" aria-expanded="false" data-g="ext">Externo</button><div class="grp" data-gg="ext" hidden><button data-iom="ext" aria-selected="false">PROFINET (PLCSIM)</button></div></div>
+  <div class="nl im acm" id="iomenu"><button class="ah" aria-expanded="true" data-g="int">Interno</button><div class="grp" data-gg="int"><button data-iom="robot" aria-selected="true">Robot</button></div><button class="ah" aria-expanded="true" data-g="pan">Panel</button><div class="grp" data-gg="pan"><button data-iom="panel" aria-selected="false">Pulsadores y luces</button></div><button class="ah" aria-expanded="false" data-g="ext">Externo</button><div class="grp" data-gg="ext" hidden><button data-iom="ext" aria-selected="false">PROFINET (PLCSIM)</button></div></div>
   <div class="iog" id="iog"></div>
  </section>
  <section class="page" id="pg-log" hidden>

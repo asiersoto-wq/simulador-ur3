@@ -89,3 +89,14 @@ Las direcciones de inicio se cambian con `--ib` y `--qb`.
 ## Seguridad
 
 El puente solo escucha en `127.0.0.1` y solo acepta la página de GitHub Pages y archivos locales. Para otra web, usa `--origen https://...`.
+
+## Dos robots
+
+Si añades el robot 2 (Instalación > Escena > Robots), cada brazo usa su propio puerto. Arranca un puente por robot, cada uno con su instancia de PLCSIM:
+
+```
+python puente_plcsim.py --instancia PLC_robot                    # robot 1, ws://127.0.0.1:8765
+python puente_plcsim.py --instancia PLC_robot2 --puerto 8766     # robot 2, ws://127.0.0.1:8766
+```
+
+Así, más adelante, los dos PLC pueden intercambiar datos entre ellos (por ejemplo con PUT/GET o I-Device) y coordinar los dos brazos.
