@@ -62,7 +62,7 @@
   <button role="tab" data-page="log" aria-selected="false"><svg class="i"><use href="#i-log"/></svg>Registro</button>
  </nav>
  <div class="pinfo"><span>PROGRAMA</span><b id="pname">—</b><span>INSTALACIÓN</span><b id="iname">default</b><span>ROBOT</span><div class="rsel" id="rsel" role="group" aria-label="Robot que se configura"></div></div>
- <div class="fb"><button id="fNew"><svg class="i"><use href="#i-new"/></svg>Nuevo</button><button id="fOpen"><svg class="i"><use href="#i-open"/></svg>Abrir</button><button id="fSave"><svg class="i"><use href="#i-save"/></svg>Guardar</button></div>
+ <div class="fb"><button id="fNew"><svg class="i"><use href="#i-new"/></svg>Nuevo…</button><button id="fOpen"><svg class="i"><use href="#i-open"/></svg>Abrir…</button><button id="fSave"><svg class="i"><use href="#i-save"/></svg>Guardar…</button></div>
  <div class="hx"><button id="opMode" class="opm" title="Modo de funcionamiento: toca para cambiar"><svg class="i" viewBox="0 0 24 24"><path d="M12 3a4 4 0 0 1 4 4v3H8V7a4 4 0 0 1 4-4zM5 10h14v11H5z"/></svg><span id="opModeL">Automático</span></button>
  <button id="safSum" class="ssum" title="Suma de control de seguridad"><b id="safSumT">----</b></button>
  <button id="burger" class="burg" aria-label="Menú" aria-haspopup="true" aria-expanded="false"><svg class="i" viewBox="0 0 24 24"><path d="M4 6h16M4 12h16M4 18h16"/></svg></button></div>
@@ -77,7 +77,7 @@
     <div class="stats"><div class="st"><small>Tiempo de ciclo</small><b id="runTime">0,0 s</b></div><div class="st"><small>Piezas en la mesa</small><b id="runParts">—</b></div></div></div></div>
    <div class="bx grow"><h4>Variables</h4><div class="bxc"><table class="vars vr3"><thead><tr><th>Nombre</th><th>Valor</th><th>Descripción <button class="btn ib dt" id="descT" aria-label="Contraer descripción">«</button></th></tr></thead><tbody id="varsRun"></tbody></table>
     <label class="chk"><input type="checkbox" id="favOnly"> Mostrar solo variables favoritas</label></div></div>
-   <div class="bx"><h4>Control</h4><div class="bxc rctl"><button class="btn" id="rPlay"><svg viewBox="0 0 24 24" id="rPlayI"><path d="M7 4l13 8-13 8z"/></svg><span id="rPlayL">Ejecutar</span></button><button class="btn" id="rStop"><svg viewBox="0 0 24 24"><rect x="5" y="5" width="14" height="14"/></svg>Detener</button></div></div>
+   <div class="bx"><h4>Control</h4><div class="bxc rctl"><button class="rbig" id="rPlay" aria-label="Ejecutar"><svg viewBox="0 0 24 24" id="rPlayI"><path d="M7 4l13 8-13 8z"/></svg></button><span class="rlab" id="rPlayL">Ejecutar</span><button class="rbig st" id="rStop" aria-label="Detener"><svg viewBox="0 0 24 24"><rect x="5" y="5" width="14" height="14"/></svg></button></div></div>
   </div>
  </section>
  <section class="page" id="pg-program">
@@ -107,17 +107,19 @@
  <section class="page" id="pg-install" hidden>
   <div class="nl im acm" id="imenu">
    <button class="ah" aria-expanded="true" data-g="gen">General</button>
-   <div class="grp" data-gg="gen"><button data-im="tcp" aria-selected="true">TCP</button><button data-im="payload" aria-selected="false">Carga útil</button><button data-im="mount" aria-selected="false">Montaje</button><button data-im="iosetup" aria-selected="false">Configuración de E/S</button><button data-im="toolio" aria-selected="false">E/S de herramienta</button><button data-im="ivars" aria-selected="false">Variables</button><button data-im="startup" aria-selected="false">Inicio</button><button data-im="smooth" aria-selected="false">Transición suave</button><button data-im="home" aria-selected="false">Home</button><button data-im="conveyor" aria-selected="false">Seguimiento de cinta</button><button data-im="screw" aria-selected="false">Atornillado</button></div>
+   <div class="grp" data-gg="gen"><button data-im="tcp" aria-selected="true">TCP</button><button data-im="payload" aria-selected="false">Carga útil</button><button data-im="mount" aria-selected="false">Montaje</button><button data-im="iosetup" aria-selected="false">Configuración de E/S</button><button data-im="toolio" aria-selected="false">E/S de herramienta</button><button data-im="ivars" aria-selected="false">Variables</button><button data-im="startup" aria-selected="false">Inicio</button><button data-im="home" aria-selected="false">Home</button><button data-im="conveyor" aria-selected="false">Seguimiento de cinta</button><button data-im="screw" aria-selected="false">Atornillado</button></div>
+   <button class="ah" aria-expanded="false" data-g="mot">Movimiento</button>
+   <div class="grp" data-gg="mot" hidden><button data-im="smooth" aria-selected="false">Transición suave</button><button data-im="mver" aria-selected="false">Versión de movimiento</button><button data-im="mlim" aria-selected="false">Límites de movimiento</button></div>
    <button class="ah" aria-expanded="false" data-g="saf">Seguridad</button>
-   <div class="grp" data-gg="saf" hidden><button data-im="limits" aria-selected="false">Límites del robot</button><button data-im="jlim" aria-selected="false">Límites articulares</button><button data-im="planes" aria-selected="false">Planos</button><button data-im="tpos" aria-selected="false">Posición de la herramienta</button><button data-im="tdir" aria-selected="false">Dirección de la herramienta</button><button data-im="sio" aria-selected="false">E/S</button><button data-im="shw" aria-selected="false">Hardware</button><button data-im="shome" aria-selected="false">Posición de inicio segura</button></div>
+   <div class="grp" data-gg="saf" hidden><button data-im="limits" aria-selected="false">Límites del robot</button><button data-im="jlim" aria-selected="false">Límites articulares</button><button data-im="planes" aria-selected="false">Planos</button><button data-im="tpos" aria-selected="false">Posición de la herramienta</button><button data-im="tdir" aria-selected="false">Dirección de la herramienta</button><button data-im="sio" aria-selected="false">E/S</button><button data-im="shw" aria-selected="false">Hardware</button><button data-im="psafe" aria-selected="false">PROFIsafe</button><button data-im="shome" aria-selected="false">Inicio seguro</button><button data-im="s3p" aria-selected="false">Tres posiciones</button></div>
    <button class="ah" aria-expanded="false" data-g="feat">Características</button>
    <div class="grp" data-gg="feat" hidden><button data-im="features" aria-selected="false">Características</button></div>
    <button class="ah" aria-expanded="false" data-g="fb">Bus de campo</button>
    <div class="grp" data-gg="fb" hidden><button data-im="fieldbus" aria-selected="false">PROFINET (PLCSIM)</button></div>
-   <button class="ah" aria-expanded="true" data-g="urc">URCaps</button>
-   <div class="grp" data-gg="urc"><button data-im="camera" aria-selected="false">Wrist Camera</button><button data-im="gripper" aria-selected="false">Pinza</button></div>
-   <button class="ah" aria-expanded="true" data-g="esc">Escena</button>
-   <div class="grp" data-gg="esc"><button data-im="robots" aria-selected="false">Robots</button><button data-im="wires" aria-selected="false">Cableado de E/S</button><button data-im="parts" aria-selected="false">Piezas</button></div>
+   <button class="ah" aria-expanded="false" data-g="urc">URCaps</button>
+   <div class="grp" data-gg="urc" hidden><button data-im="camera" aria-selected="false">Wrist Camera</button><button data-im="gripper" aria-selected="false">Pinza</button></div>
+   <button class="ah" aria-expanded="false" data-g="esc">Escena</button>
+   <div class="grp" data-gg="esc" hidden><button data-im="robots" aria-selected="false">Robots</button><button data-im="wires" aria-selected="false">Cableado de E/S</button><button data-im="parts" aria-selected="false">Piezas</button></div>
   </div>
   <div class="pane bxp" id="icont"></div>
   <div class="icol"><div class="bx grow"><h4 id="ivT">Visualización del TCP</h4><div class="slot" id="slot-inst"></div></div>
