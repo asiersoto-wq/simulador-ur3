@@ -3,48 +3,87 @@
 """
 Puente entre S7-PLCSIM Advanced V6 y el simulador web del UR3.
 
-El navegador no puede hablar PROFINET, así que este programa hace de
-"dispositivo" del robot: cada 20 ms escribe los datos del robot en las
-entradas del PLC simulado y lee sus salidas, y se los pasa a la página del
-simulador por WebSocket (ws://127.0.0.1:8765).
+El navegador no puede hablar PROFINET, así que este programa hace de dispositivo
+PROFINET del robot con el mismo formato de datos que el robot real (módulos del
+GSDML de Universal Robots):
+
+  Robot -> PLC (T2O, 480 bytes, entradas %I del PLC)
+    slot 1 T2O State 32 · 2 T2O IO 68 · 3 T2O Joints 104 · 4 T2O TCP 76
+    slot 5 T2O Bit Registers 8 · 6 T2O Int Registers 96 · 7 T2O Float Registers 96
+  PLC -> Robot (O2T, 224 bytes, salidas %Q del PLC)
+    slot 8 O2T IO 24 · 9 O2T Reg 1 100 · 10 O2T Reg 2 100
+
+Cada 20 ms escribe los datos del robot en las entradas del PLC simulado y lee sus
+salidas, y se los pasa a la página del simulador por WebSocket (ws://127.0.0.1:8765).
 
 Modos:
-  api   (por defecto) API de PLCSIM Advanced: escribe %IB y lee %QB de la
-        instancia, como haría un dispositivo PROFINET. Necesita pythonnet.
-  db    Comunicación S7 (PUT/GET) con python-snap7 sobre un DB no optimizado.
-        Necesita la instancia en modo TCP/IP y PUT/GET permitido.
+  api   (por defecto) API de PLCSIM Advanced: escribe %I y lee %Q de la instancia,
+        como haría el dispositivo PROFINET. Necesita pythonnet.
+  db    Comunicación S7 (PUT/GET) con python-snap7 sobre un DB no optimizado
+        (UR_T2O en los bytes 0-479 y UR_O2T en 480-703).
   demo  Sin PLC: un PLC de prueba dentro del puente, para comprobar la conexión.
 
 Ejemplos:
-  python puente_plcsim.py --instancia PLC_robot
+  python puente_plcsim.py --instancia PLC_robot --ib 100 --qb 100
+  python puente_plcsim.py --instancia PLC_robot --modulos-e 100,132,200,304,380,388,484 --modulos-s 100,124,224
   python puente_plcsim.py --modo db --ip 192.168.0.1 --db 100
   python puente_plcsim.py --modo demo
 """
-import argparse, asyncio, glob, json, os, sys, time
+import argparse, asyncio, glob, json, math, os, struct, sys, time
 
-LEN = 24  # bytes en cada sentido (ver la tabla en README.md)
+T2O = [('T2O State', 32), ('T2O IO', 68), ('T2O Joints', 104), ('T2O TCP', 76),
+       ('T2O Bit Registers', 8), ('T2O Int Registers', 96), ('T2O Float Registers', 96)]
+O2T = [('O2T IO', 24), ('O2T Reg 1', 100), ('O2T Reg 2', 100)]
+LEN_T2O = sum(n for _, n in T2O)   # 480
+LEN_O2T = sum(n for _, n in O2T)   # 224
 
-# ---------------------------------------------------------------- PLC backends
+
+def direcciones(lista, inicio, mods):
+    """Dirección de cada módulo: la lista dada o seguidas desde 'inicio'."""
+    if lista:
+        d = [int(x) for x in lista.split(',')]
+        if len(d) != len(mods):
+            raise SystemExit('Hacen falta %d direcciones, una por módulo: %s'
+                             % (len(mods), ', '.join(m for m, _ in mods)))
+        return d
+    d, a = [], inicio
+    for _, n in mods:
+        d.append(a); a += n
+    return d
+
+
+def trozos(buf, mods):
+    o = 0
+    for _, n in mods:
+        yield buf[o:o + n]; o += n
+
+# ---------------------------------------------------------------- PLC de prueba
 class DemoPLC:
-    """PLC de prueba: DI0 parpadea cada segundo, el registro de entrada 0 cuenta
-    los flancos de DO0 del robot y el registro 1 devuelve el registro de salida 0 + 1."""
+    """PLC de prueba:
+       - GP_bool_in[1] parpadea cada segundo;
+       - GP_int_in[0] cuenta los flancos de subida de GP_bool_out[0];
+       - GP_int_in[1] = GP_int_out[0] + 1;
+       - GP_float_in[0] = Z del TCP en mm (lo que llega del robot)."""
     def __init__(self, a):
-        self.q = bytearray(LEN); self.i = bytearray(LEN); self.cnt = 0; self.prev = 0
+        self.t = bytearray(LEN_T2O); self.q = bytearray(LEN_O2T); self.cnt = 0; self.prev = 0
     def open(self):
         return 'PLC de prueba (modo demo)'
     def state(self):
         return 'RUN'
     def write(self, b):
-        self.i[:] = b
-        do0 = b[0] & 1
-        if do0 and not self.prev: self.cnt = (self.cnt + 1) & 0x7FFF
-        self.prev = do0
+        self.t[:] = b
+        bo0 = b[280] & 1
+        if bo0 and not self.prev:
+            self.cnt += 1
+        self.prev = bo0
     def read(self):
         q = self.q
-        q[0] = (q[0] & 0xFE) | (int(time.time()) & 1)
-        q[4:6] = self.cnt.to_bytes(2, 'big', signed=True)
-        r0 = int.from_bytes(self.i[4:6], 'big', signed=True)
-        q[6:8] = max(-32768, min(32767, r0 + 1)).to_bytes(2, 'big', signed=True)
+        q[24] = (q[24] & 0xFD) | ((int(time.time()) & 1) << 1)
+        struct.pack_into('>i', q, 28, self.cnt)
+        io0 = struct.unpack_from('>i', self.t, 288)[0]
+        struct.pack_into('>i', q, 32, io0 + 1)
+        z = struct.unpack_from('>f', self.t, 212)[0]
+        struct.pack_into('>f', q, 76, 0.0 if math.isnan(z) else z * 1000)
         return bytes(q)
     def close(self): pass
 
@@ -53,6 +92,8 @@ class ApiPLC:
     """API .NET de S7-PLCSIM Advanced (Siemens.Simatic.Simulation.Runtime.Api.x64.dll)."""
     def __init__(self, a):
         self.a = a; self.inst = None
+        self.de = direcciones(a.modulos_e, a.ib, T2O)
+        self.ds = direcciones(a.modulos_s, a.qb, O2T)
     def _dll(self):
         if self.a.dll: return self.a.dll
         base = r'C:\Program Files (x86)\Common Files\Siemens\PLCSIMADV\API'
@@ -76,20 +117,20 @@ class ApiPLC:
             raise RuntimeError('No hay ninguna instancia «%s» en marcha en PLCSIM Advanced. Instancias: %s'
                                % (self.a.instancia, ', '.join(names) or 'ninguna'))
         self.inst = SimulationRuntimeManager.CreateInterface(self.a.instancia)
-        return 'PLCSIM Advanced, instancia %s (%s), %%IB%d y %%QB%d' % (
-            self.a.instancia, os.path.basename(os.path.dirname(dll)), self.a.ib, self.a.qb)
+        return 'PLCSIM Advanced, instancia %s, %%IB%d… y %%QB%d…' % (self.a.instancia, self.de[0], self.ds[0])
     def state(self):
         return str(self.inst.OperatingState)
     def write(self, b):
-        self.inst.InputArea.WriteBytes(self.a.ib, self.Array[self.Byte](list(b)))
+        for addr, t in zip(self.de, trozos(b, T2O)):
+            self.inst.InputArea.WriteBytes(addr, self.Array[self.Byte](list(t)))
     def read(self):
-        return bytes(self.inst.OutputArea.ReadBytes(self.a.qb, LEN))
+        return b''.join(bytes(self.inst.OutputArea.ReadBytes(addr, n)) for addr, (_, n) in zip(self.ds, O2T))
     def close(self):
         self.inst = None
 
 
 class Snap7PLC:
-    """Comunicación S7 (PUT/GET) con un DB no optimizado: bytes 0-23 robot -> PLC, 24-47 PLC -> robot."""
+    """Comunicación S7 (PUT/GET) con un DB no optimizado: UR_T2O en 0-479, UR_O2T en 480-703."""
     def __init__(self, a):
         self.a = a; self.c = None
     def open(self):
@@ -111,7 +152,7 @@ class Snap7PLC:
     def write(self, b):
         self.c.db_write(self.a.db, 0, bytearray(b))
     def read(self):
-        return bytes(self.c.db_read(self.a.db, LEN, LEN))
+        return bytes(self.c.db_read(self.a.db, LEN_T2O, LEN_O2T))
     def close(self):
         try: self.c.disconnect()
         except Exception: pass
@@ -122,7 +163,7 @@ class Bridge:
         self.a = a
         self.plc = {'demo': DemoPLC, 'api': ApiPLC, 'db': Snap7PLC}[a.modo](a)
         self.ok = False; self.info = 'Conectando con el PLC…'; self.clients = set()
-        self.last_in = None; self.last_tx = 0; self.pending = None
+        self.last_in = None; self.last_tx = 0; self.pending = None; self.dev = ''
 
     async def send_all(self, msg):
         data = json.dumps(msg)
@@ -131,7 +172,9 @@ class Bridge:
             except Exception: self.clients.discard(ws)
 
     async def status(self):
-        await self.send_all({'t': 'info', 'ok': self.ok, 'txt': self.info})
+        await self.send_all({'t': 'info', 'ok': self.ok and self.run, 'txt': self.info, 'dev': self.dev})
+
+    run = False
 
     async def plc_loop(self):
         while True:
@@ -140,39 +183,44 @@ class Bridge:
                     txt = self.plc.open()
                     self.ok = True; self.info = txt; print('PLC:', txt)
                 except Exception as e:
-                    msg = 'Sin PLC: %s' % e
+                    msg = 'sin PLC: %s' % e
                     if msg != self.info: print(msg)
-                    self.info = msg
+                    self.info = msg; self.run = False
                     await self.status(); await asyncio.sleep(2); continue
-                await self.status()
             try:
                 if self.pending is not None:
                     self.plc.write(self.pending); self.pending = None
                 b = self.plc.read()
                 st = self.plc.state()
-                info = self.info.split(' · ')[0] + ('' if 'Run' in st or st == 'RUN' else ' · CPU en %s' % st)
-                if info != self.info:
-                    self.info = info; await self.status()
+                run = 'Run' in st or st == 'RUN'
+                info = self.info.split(' · ')[0] + ('' if run else ' · CPU en %s' % st)
+                if info != self.info or run != self.run:
+                    self.info = info; self.run = run; await self.status()
                 now = time.monotonic()
                 if b != self.last_in or now - self.last_tx > 0.2:
                     self.last_in = b; self.last_tx = now
                     await self.send_all({'t': 'in', 'b': list(b)})
             except Exception as e:
                 print('Error con el PLC:', e)
-                self.ok = False; self.info = 'Se perdió el PLC: %s' % e
+                self.ok = False; self.run = False; self.info = 'se perdió el PLC: %s' % e
                 self.plc.close(); await self.status(); await asyncio.sleep(2)
             await asyncio.sleep(0.02)
 
     async def handler(self, ws, path=None):
         self.clients.add(ws); print('Simulador conectado')
-        await ws.send(json.dumps({'t': 'info', 'ok': self.ok, 'txt': self.info}))
+        await ws.send(json.dumps({'t': 'info', 'ok': self.ok and self.run, 'txt': self.info, 'dev': self.dev}))
         try:
             async for raw in ws:
                 try: m = json.loads(raw)
                 except ValueError: continue
+                if m.get('t') == 'hola':
+                    if m.get('ver', 1) < 2:
+                        await ws.send(json.dumps({'t': 'err', 'txt': 'Este puente es para el simulador nuevo (mapa de UR de 480/224 bytes). Recarga la página.'}))
+                    self.dev = str(m.get('dev', ''))[:40]
+                    print('Dispositivo PROFINET:', self.dev)
+                    await self.status()
                 if m.get('t') == 'out' and isinstance(m.get('b'), list):
-                    b = bytes(int(x) & 255 for x in m['b'][:LEN]).ljust(LEN, b'\0')
-                    self.pending = b
+                    self.pending = bytes(int(x) & 255 for x in m['b'][:LEN_T2O]).ljust(LEN_T2O, b'\0')
         except Exception:
             pass  # el navegador cerró la página
         finally:
@@ -189,16 +237,21 @@ async def main(a):
                                                'http://localhost', 'http://127.0.0.1'] + a.origen
     async with websockets.serve(br.handler, '127.0.0.1', a.puerto, origins=origins):
         print('Puente escuchando en ws://127.0.0.1:%d  (Ctrl+C para salir)' % a.puerto)
+        if a.modo == 'api':
+            print('Entradas (T2O):', ', '.join('%s %%IB%d' % (n, d) for (n, _), d in zip(T2O, br.plc.de)))
+            print('Salidas  (O2T):', ', '.join('%s %%QB%d' % (n, d) for (n, _), d in zip(O2T, br.plc.ds)))
         await br.plc_loop()
 
 
 if __name__ == '__main__':
-    p = argparse.ArgumentParser(description='Puente PLCSIM Advanced <-> simulador UR3')
+    p = argparse.ArgumentParser(description='Puente PLCSIM Advanced <-> simulador UR3 (mapa PROFINET de UR)')
     p.add_argument('--modo', choices=['api', 'db', 'demo'], default='api')
     p.add_argument('--instancia', default='PLC_robot', help='nombre de la instancia de PLCSIM Advanced (modo api)')
     p.add_argument('--dll', help='ruta de Siemens.Simatic.Simulation.Runtime.Api.x64.dll si no se encuentra sola')
-    p.add_argument('--ib', type=int, default=100, help='primer byte de entradas del PLC (%%IB) para el robot')
-    p.add_argument('--qb', type=int, default=100, help='primer byte de salidas del PLC (%%QB) para el robot')
+    p.add_argument('--ib', type=int, default=100, help='primer byte de entradas (%%IB): los 7 módulos T2O seguidos')
+    p.add_argument('--qb', type=int, default=100, help='primer byte de salidas (%%QB): los 3 módulos O2T seguidos')
+    p.add_argument('--modulos-e', help='direcciones %%IB de los 7 módulos T2O separadas por comas (si no van seguidas)')
+    p.add_argument('--modulos-s', help='direcciones %%QB de los 3 módulos O2T separadas por comas (si no van seguidas)')
     p.add_argument('--ip', default='192.168.0.1', help='IP de la instancia (modo db)')
     p.add_argument('--rack', type=int, default=0); p.add_argument('--slot', type=int, default=1)
     p.add_argument('--db', type=int, default=100, help='número del DB (modo db)')
