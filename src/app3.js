@@ -222,9 +222,9 @@ const DEF={root:{name:'sin_nombre',loop:false,preOn:false,pre:null,vars:[],kids:
  if:{expr:'pieza_en_pinza',kids:[]},elif:{expr:'False',kids:[]},else:{kids:[]},script:{code:'textmsg("Hola")'},
  event:{expr:'get_standard_digital_out(0)',kids:[]},thread:{name:'Hilo',kids:[]},switch:{expr:'var_1',kids:[]},case:{val:'1',kids:[]},default:{kids:[]},
  timer:{act:'start',var:'temporizador_1'},home:{},seek:{fr:'base',ax:2,sg:-1,max:200,v:50,kids:[]},force:{fz:10,kids:[]},conveyor:{vel:50,kids:[]},screw:{torque:1.0,sec:1.5},
- pallet:{rows:2,cols:3,dx:70,dy:50,ox:PAL0.x,oy:PAL0.y,kids:[]},cam:{snap:null,ref:null,thr:75,kids:[]},grip:{close:true},pre:{kids:[]}};
+ pallet:{rows:2,cols:3,dx:70,dy:50,ox:PAL0.x,oy:PAL0.y,kids:[]},pal:{name:'Pallet_1',depal:false,h:0,cnt:'Pallet_1_cnt',rem:false,bef:false,aft:false,uid:'',kids:[]},palbef:{kids:[]},palaft:{kids:[]},palpats:{sep:false,sepH:1,kids:[]},palpat:{pt:'grid',name:'',rows:4,cols:3,n:3,uid:'',kids:[]},palitem:{name:'',q:null,role:'item'},pallay:{layers:[]},paleach:{wz:null,done:false,ref:null,kids:[]},palgen:{kids:[]},palsep:{wz:null,done:false,ref:null,kids:[]},cam:{snap:null,ref:null,thr:75,kids:[]},grip:{close:true},pre:{kids:[]}};
 function fill(n){const d=DEF[n.t]||{};for(const k in d)if(!(k in n))n[k]=Array.isArray(d[k])?[]:d[k];(n.kids||[]).forEach(fill);if(n.pre)fill(n.pre);return n}
-function mk(t,o={}){const n=fill({id:nid++,t,...o});if(t==='wp'&&!n.name)n.name='Punto_'+n.id;if(t==='cam'){if(!n.snap)n.snap=S.q.slice();if(!n.fv)n.fv=uniqueFv()}if((t==='sub'||t==='thread')&&!o.name)n.name+='_'+n.id;return n}
+function mk(t,o={}){const n=fill({id:nid++,t,...o});if(t==='wp'&&!n.name)n.name='Punto_'+n.id;if(t==='cam'){if(!n.snap)n.snap=S.q.slice();if(!n.fv)n.fv=uniqueFv()}if((t==='sub'||t==='thread')&&!o.name)n.name+='_'+n.id;if(t==='pal'&&!o.kids)Object.assign(n,newPal());return n}
 const camFvs=()=>{const a=[];const w=n=>{if(n.t==='cam'&&n.fv)a.push(n.fv);(n.kids||[]).forEach(w)};if(root){w(root);if(root.pre)w(root.pre)}return a};
 function uniqueFv(){const h=camFvs();let i=1;while(h.includes('snapshot_'+i))i++;return'snapshot_'+i}
 function setFeat(n,o,v){(n.kids||[]).forEach(k=>{if(k.t==='move'&&k.feat===o)k.feat=v;if(k.t!=='cam')setFeat(k,o,v)})}
@@ -234,22 +234,23 @@ function find(id,n=root,par=null,i=-1){if(n.id===id)return{n,par,i};const L=n.ki
 const selNode=()=>sel&&sel[0]==='n'?find(+sel.slice(1)):null;
 const snapshot=()=>JSON.stringify(root);
 function mutate(fn){if(S.running){log('Detén el programa antes de editarlo','e');return false}undoS.push(snapshot());if(undoS.length>60)undoS.shift();redoS=[];fn();save();renderTree();return true}
-function reid(n){n.id=nid++;if(n.t==='cam'){const o=n.fv;n.fv=uniqueFv();setFeat(n,o,n.fv)}if(n.t==='wp'&&/^Punto_\d+$/.test(n.name))n.name='Punto_'+n.id;(n.kids||[]).forEach(reid);return n}
+function reid(n){n.id=nid++;if(n.t==='cam'){const o=n.fv;n.fv=uniqueFv();setFeat(n,o,n.fv)}if(n.t==='wp'&&/^Punto_\d+$/.test(n.name))n.name='Punto_'+n.id;(n.kids||[]).forEach(reid);if(n.t==='pal'){n.uid=uid();const pats=kidOf(n,'palpats'),lay=kidOf(n,'pallay'),mp={};if(pats)pats.kids.forEach(x=>{if(x.t==='palpat'){const o=x.uid;x.uid=uid();mp[o]=x.uid}});if(lay)lay.layers.forEach(L=>{if(mp[L.pat])L.pat=mp[L.pat]});if(root&&palNames().includes(n.name)){const o=n.name,v='Pallet_'+freeNo('Pallet','pal');setFeat(n,o,v);if(n.cnt===o+'_cnt')n.cnt=v+'_cnt';n.name=v}}return n}
 function demo(){nid=1;S.tcpZ=0.15;S.grip=true;S.parts=DEF_PARTS.map((p,i)=>({id:i+1,...p}));S.pid=4;S.held=null;S.gw=0.085;syncMeshes();
  let s=READY;const go=T=>{const q=ikAny(T,[s,READY,HOME]);if(!q)throw new Error('IK demo');s=q;return q};
  const P0=DEF_PARTS[0],ya=P0.a+PI/2;
  const qSnap=go(down(SNAP_C[0],SNAP_C[1]+SENS[1],SNAP_C[2]-(S.tcpZ-CAM_Z),0));
  const qA=go(down(P0.x,P0.y,0.09,ya)),qG=go(down(P0.x,P0.y,0.02,ya));s=qA;const qU=go(down(P0.x,P0.y,0.12,ya));
- s=READY;const qPA=go(down(PAL0.x,PAL0.y,0.12,PI/2)),qPD=go(down(PAL0.x,PAL0.y,0.0205,PI/2)),qPU=go(down(PAL0.x,PAL0.y,0.06,PI/2));
- root=fill({id:0,t:'root',name:'cam_locate_paletizado',vars:[{name:'piezas_cogidas',expr:'0'}],kids:[]});
- root.kids=[mk('comment',{text:'Coge las piezas que ve la cámara y las deja en un palé de 3 × 2'}),mv('J',[wp('Inicio',READY)]),
-  mk('pallet',{rows:2,cols:3,kids:[
-   mk('cam',{fv:'snapshot_1',snap:qSnap,ref:{...P0},thr:75,kids:[mv('J',[wp('Aproximación',qA)],{feat:'snapshot_1'}),mv('L',[wp('Agarre',qG)],{vl:100,feat:'snapshot_1'}),mk('grip',{close:true}),mk('assign',{var:'piezas_cogidas',expr:'piezas_cogidas + 1'}),mv('L',[wp('Subida',qU)],{feat:'snapshot_1'})]}),
-   mv('J',[wp('Sobre_palé',qPA)]),mv('L',[wp('Cerca_palé',qPU,{stop:false,r:20}),wp('Dejar',qPD)],{vl:100}),mk('grip',{close:false}),mv('L',[wp('Retirada',qPA)])]}),
-  mv('J',[wp('Fin',READY)])];
+ s=READY;const qPA=go(down(PAL0.x,PAL0.y,0.12,PI/2)),C=[[0,0],[0,0.05],[0.14,0.05],[0.14,0]].map(([dx,dy])=>{s=qPA;return go(down(PAL0.x+dx,PAL0.y+dy,0.0205,PI/2))});
+ root=fill({id:0,t:'root',name:'cam_locate_paletizado',loop:true,vars:[{name:'piezas_cogidas',expr:'0'}],kids:[]});
+ const pal=mk('pal'),pats=kidOf(pal,'palpats'),pt=newPattern('grid');pt.rows=2;pt.cols=3;pt.kids.forEach((k,i)=>{k.q=C[i]});pats.kids.push(pt);kidOf(pal,'pallay').layers=[{pat:pt.uid,sep:false}];pal.h=20;
+ const each=kidOf(pal,'paleach');each.app=qPA;each.ex=qPA;palGenerate(each,pal,false);each.kids[0].kids[2].kids.push(mk('grip',{close:false}));
+ root.kids=[mk('comment',{text:'Coge las piezas que ve la cámara y las deja en un palé de 3 × 2 (un elemento en cada vuelta del programa)'}),mv('J',[wp('Inicio',READY)]),
+  mk('cam',{fv:'snapshot_1',snap:qSnap,ref:{...P0},thr:75,kids:[mv('J',[wp('Aproximación',qA)],{feat:'snapshot_1'}),mv('L',[wp('Agarre',qG)],{vl:100,feat:'snapshot_1'}),mk('grip',{close:true}),mk('assign',{var:'piezas_cogidas',expr:'piezas_cogidas + 1'}),mv('L',[wp('Subida',qU)],{feat:'snapshot_1'})]}),
+  pal];
  sel='n0';undoS=[];redoS=[]}
-const INMOVE_NO=new Set(['move','sub','thread','event','pallet']);
-function targetOf(t){if(sel[0]==='e')return{target:find(+sel.slice(1)).n,idx:0};
+const INMOVE_NO=new Set(['move','sub','thread','event','pallet','pal']);
+function targetOf(t){const r=targetOf0(t),bad=x=>x&&(PALLOCK.has(x.t)||(x.lk&&x.t==='move'));if(bad(r.target)){let g=find(r.target.id);while(g&&g.n.t!=='pal')g=g.par?find(g.par.id):null;if(g&&g.par)return{target:g.par,idx:g.i+1};return{target:root,idx:root.kids.length}}return r}
+function targetOf0(t){if(sel[0]==='e')return{target:find(+sel.slice(1)).n,idx:0};
  let f=selNode();if(!f||f.n.t==='root')return{target:root,idx:root.kids.length};if(f.n.t==='pre')return{target:f.n,idx:f.n.kids.length};
  if(f.n.t==='move'&&t==='wp')return{target:f.n,idx:f.n.kids.length};
  while(f.par&&['wp','dir','switch'].includes(f.par.t))f=find(f.par.id);if(!f.par)return{target:root,idx:root.kids.length};return{target:f.par,idx:f.i+1}}
@@ -264,35 +265,35 @@ function insert(t){if(S.running){log('Detén el programa antes de editarlo','e')
  setRT('cmd');if(focus)log(`Añadido: ${label(focus)}`)}
 $$('[data-add]').forEach(b=>b.onclick=()=>insert(b.dataset.add));
 $$('.acc>button').forEach(b=>b.onclick=()=>b.parentElement.toggleAttribute('open'));
-function moveSel(d){const f=selNode();if(!f||!f.par)return;const L=f.par.kids,j=f.i+d;if(j<0||j>=L.length)return;mutate(()=>{L.splice(f.i,1);L.splice(j,0,f.n)})}
+function moveSel(d){const f=selNode();if(!f||!f.par||f.n.lk)return;const L=f.par.kids,j=f.i+d;if(j<0||j>=L.length)return;mutate(()=>{L.splice(f.i,1);L.splice(j,0,f.n)})}
 $('#bUp').onclick=()=>moveSel(-1);$('#bDn').onclick=()=>moveSel(1);
 $('#bUndo').onclick=()=>{if(S.running||!undoS.length)return;redoS.push(snapshot());root=JSON.parse(undoS.pop());save();renderTree()};
 $('#bRedo').onclick=()=>{if(S.running||!redoS.length)return;undoS.push(snapshot());root=JSON.parse(redoS.pop());save();renderTree()};
-$('#bCopy').onclick=()=>{const f=selNode();if(f&&f.par){clip=JSON.stringify(f.n);log('Copiado: '+label(f.n));renderTree()}};
-$('#bCut').onclick=()=>{const f=selNode();if(f&&f.par){clip=JSON.stringify(f.n);mutate(()=>{f.par.kids.splice(f.i,1);sel=f.par.kids[f.i]?'n'+f.par.kids[f.i].id:'n'+f.par.id})}};
+$('#bCopy').onclick=()=>{const f=selNode();if(f&&f.par&&!f.n.lk){clip=JSON.stringify(f.n);log('Copiado: '+label(f.n));renderTree()}};
+$('#bCut').onclick=()=>{const f=selNode();if(f&&f.par&&!f.n.lk){clip=JSON.stringify(f.n);mutate(()=>{f.par.kids.splice(f.i,1);sel=f.par.kids[f.i]?'n'+f.par.kids[f.i].id:'n'+f.par.id})}};
 $('#bPaste').onclick=()=>{if(!clip)return;const n=reid(JSON.parse(clip));mutate(()=>{const{target,idx}=targetOf(n.t);target.kids.splice(idx,0,n);sel='n'+n.id})};
-$('#bDel').onclick=()=>{const f=selNode();if(f&&f.par)mutate(()=>{f.par.kids.splice(f.i,1);const nx=f.par.kids[f.i]||f.par.kids[f.i-1];sel='n'+(nx?nx.id:f.par.id)})};
-$('#bSup').onclick=()=>{const f=selNode();if(f&&f.par)mutate(()=>{f.n.off=!f.n.off})};
+$('#bDel').onclick=()=>{const f=selNode();if(f&&f.par&&!f.n.lk)mutate(()=>{f.par.kids.splice(f.i,1);const nx=f.par.kids[f.i]||f.par.kids[f.i-1];sel='n'+(nx?nx.id:f.par.id)})};
+$('#bSup').onclick=()=>{const f=selNode();if(f&&f.par&&!f.n.lk)mutate(()=>{f.n.off=!f.n.off})};
 $('#search').oninput=()=>renderTree();
 /* etiquetas */
 const AX='XYZ',dirTxt=n=>`${n.fr==='base'?'Base':'Herramienta'} ${AX[n.ax]}${n.sg>0?'+':'−'}`;
-function label(n){switch(n.t){case'root':return'Programa del robot';case'pre':return'Secuencia previa al inicio';case'move':return'Move'+n.mt;case'wp':return n.name;case'dir':return'Dirección: '+dirTxt(n);
+function label(n){switch(n.t){case'pal':case'palpat':case'palitem':return n.name;case'palbef':return'Acción antes de paletizar';case'palaft':return'Acción después de paletizar';case'palsep':return'Acción del separador';case'palpats':return'Patrones';case'pallay':return'Capas';case'paleach':return'En cada elemento';case'palgen':return'Movimientos generados';case'root':return'Programa del robot';case'pre':return'Secuencia previa al inicio';case'move':return'Move'+n.mt;case'wp':return n.name;case'dir':return'Dirección: '+dirTxt(n);
  case'until':return'Hasta: '+(n.ut==='dist'?`distancia ${n.dist} mm`:n.ut==='contact'?'contacto de la herramienta':n.ut==='io'?`DO[${n.ch}] = ${n.on?'On':'Off'}`:n.expr);
  case'wait':return n.wt==='time'?`Esperar: ${f1(+n.sec)} s`:'Esperar hasta: '+n.expr;case'set':return n.k==='bo'?`Ajustar: GP_bool_out[${n.ch}] = ${n.on?'True':'False'}`:n.k==='io'?`Ajustar: GP_int_out[${n.ch}] = ${n.expr||0}`:n.k==='fo'?`Ajustar: GP_float_out[${n.ch}] = ${n.expr||0}`:`Ajustar: DO[${n.ch}] = ${n.on?'On':'Off'}`;case'popup':return'Mensaje: '+n.text;case'halt':return'Detener';case'comment':return'# '+n.text;case'folder':return n.name;case'payload':return`Ajustar carga: ${n.kg} kg`;
  case'loop':return n.mode==='always'?'Bucle siempre':n.mode==='n'?`Bucle ${n.n} veces`:'Bucle mientras '+n.expr;case'sub':return'SubProg: '+n.name;case'call':return'Llamar '+(n.sub||'?');case'assign':return`${n.var} ≔ ${n.expr}`;
  case'if':return'Si '+n.expr;case'elif':return'Sino si '+n.expr;case'else':return'Sino';case'script':return'Script: '+String(n.code).split('\n')[0];case'event':return'Evento: '+n.expr;case'thread':return n.name;
  case'switch':return'Switch '+n.expr;case'case':return'Caso '+n.val;case'default':return'Por defecto';case'timer':return`Temporizador: ${{start:'iniciar',stop:'parar',reset:'reiniciar'}[n.act]} ${n.var}`;case'home':return'Home';
  case'seek':return`Buscar: ${dirTxt(n)} hasta contacto`;case'force':return`Fuerza: ${n.fz} N (no simulada)`;case'conveyor':return'Seguimiento de cinta (no simulado)';case'screw':return'Atornillado (no simulado)';
- case'pallet':return`Paletizado ${n.cols} × ${n.rows}`;case'cam':return'Cam Locate';case'grip':return'Pinza: '+(n.close?'cerrar':'abrir')}return n.t}
-const ICON={root:'t-root',pre:'t-root',move:'t-move',wp:'t-wp',dir:'t-dir',until:'t-until',wait:'t-wait',set:'t-set',popup:'t-popup',halt:'t-halt',comment:'t-comment',folder:'t-folder',payload:'t-payload',loop:'t-loop',sub:'t-sub',call:'t-call',assign:'t-assign',if:'t-if',elif:'t-if',else:'t-if',script:'t-script',event:'t-event',thread:'t-thread',switch:'t-switch',case:'t-case',default:'t-case',timer:'t-timer',home:'t-home',seek:'t-seek',force:'t-force',conveyor:'t-conv',screw:'t-screw',pallet:'t-pallet',cam:'t-cam',grip:'t-grip'};
+ case'pallet':return`Paletizado (versión anterior) ${n.cols} × ${n.rows}`;case'cam':return'Cam Locate';case'grip':return'Pinza: '+(n.close?'cerrar':'abrir')}return n.t}
+const ICON={pal:'t-pallet',palbef:'t-root',palaft:'t-root',palsep:'t-root',palpats:'t-folder',palpat:'t-pat',palitem:'t-item',pallay:'t-layers',paleach:'t-each',palgen:'t-folder',root:'t-root',pre:'t-root',move:'t-move',wp:'t-wp',dir:'t-dir',until:'t-until',wait:'t-wait',set:'t-set',popup:'t-popup',halt:'t-halt',comment:'t-comment',folder:'t-folder',payload:'t-payload',loop:'t-loop',sub:'t-sub',call:'t-call',assign:'t-assign',if:'t-if',elif:'t-if',else:'t-if',script:'t-script',event:'t-event',thread:'t-thread',switch:'t-switch',case:'t-case',default:'t-case',timer:'t-timer',home:'t-home',seek:'t-seek',force:'t-force',conveyor:'t-conv',screw:'t-screw',pallet:'t-pallet',cam:'t-cam',grip:'t-grip'};
 const NOEMPTY=new Set(['wp','dir','switch']);
 function renderTree(){if(CUR!==UIR)return withRobot(UIR,renderTree);if((sel[0]==='n'||sel[0]==='e')&&!find(+sel.slice(1)))sel='n0';const q=$('#search').value.trim().toLowerCase();const out=[];let ln=1;
  const row=(k,d,ic,lb,cls)=>out.push(`<div class="tr ${cls}" data-k="${k}" role="treeitem"><span class="ln">${ln++}</span><span class="in" style="--d:${d}"></span><svg class="ic${ic==='t-root'||ic==='t-emp'?' y':''}"><use href="#${ic}"/></svg><span class="lb">${lb&&lb.h!=null?lb.h:esc(lb)}</span></div>`);
  row('vars',0,'t-vars','Configuración de variables',sel==='vars'?'sel':'');
- const walk=(n,d)=>{const k='n'+n.id,lb0=label(n),lb=n.t==='wp'?{h:`<span class="notr">${esc(n.name)}</span>`,toLowerCase:()=>lb0.toLowerCase()}:lb0;row(k,d,ICON[n.t],lb,[sel===k&&'sel',cur===n.id&&'cur',n.off&&'off',n.t==='wp'&&n.wt==='fixed'&&!n.q&&'und',(n.t==='root'||n.t==='pre')&&'root',q&&lb.toLowerCase().includes(q)&&'hit'].filter(Boolean).join(' '));
+ const walk=(n,d)=>{const k='n'+n.id,lb0=label(n),lb=(n.t==='wp'||n.t==='pal'||n.t==='palpat'||n.t==='palitem')?{h:`<span class="notr">${esc(n.name)}</span>`,toLowerCase:()=>lb0.toLowerCase()}:lb0;row(k,d,ICON[n.t],lb,[sel===k&&'sel',cur===n.id&&'cur',n.off&&'off',(n.t==='wp'&&n.wt==='fixed'&&!n.q||n.t==='palitem'&&!n.q||n.t==='pallay'&&n.layers.some(L=>!L.pat)||(n.t==='paleach'||n.t==='palsep')&&!n.done)&&'und',(n.t==='root'||n.t==='pre')&&'root',q&&lb.toLowerCase().includes(q)&&'hit'].filter(Boolean).join(' '));
   if(n.kids){n.kids.forEach(c=>walk(c,d+1));if(!n.kids.length&&!NOEMPTY.has(n.t))row('e'+n.id,d+1,'t-emp','<vacío>',(sel==='e'+n.id?'sel ':'')+'emp')}};
  if(root.preOn&&root.pre)walk(root.pre,0);walk(root,0);$('#rows').innerHTML=out.join('');$('#pname').textContent=root.name;
- const f=selNode();['bUp','bDn','bCut','bCopy','bDel','bSup'].forEach(id=>$('#'+id).disabled=!f||!f.par);$('#bPaste').disabled=!clip;$('#bUndo').disabled=!undoS.length;$('#bRedo').disabled=!redoS.length;
+ const f=selNode();['bUp','bDn','bCut','bCopy','bDel','bSup'].forEach(id=>$('#'+id).disabled=!f||!f.par||!!f.n.lk);$('#bPaste').disabled=!clip;$('#bUndo').disabled=!undoS.length;$('#bRedo').disabled=!redoS.length;
  renderCmd();drawPallets()}
 $('#rows').addEventListener('click',e=>{const r=e.target.closest('.tr');if(!r)return;sel=r.dataset.k;renderTree()});
 /* panel Comando */
@@ -303,7 +304,7 @@ const CHIPS=['pieza_en_pinza','piezas_en_mesa','cam_encontrada','get_standard_di
 const exprF=(lb,k,v)=>`${fld(lb,k,v)}<div class="chips">${CHIPS.map(c=>`<button data-chip="${esc(c)}" data-ck="${k}">${esc(c)}</button>`).join('')}</div>`;
 const ph=(t,sel2='')=>`<div class="ph"><h2>${t}</h2>${sel2}</div>`;
 function poseTxt(q,tcp){const T=toolOf(q,tcp),r=K.q2rv(K.m2q(T));return`X ${mm(T[3])} · Y ${mm(T[7])} · Z ${mm(T[11])} mm<br>RX ${r[0].toFixed(3)} · RY ${r[1].toFixed(3)} · RZ ${r[2].toFixed(3)} rad`}
-const featOpts=v=>{const o=[['base','Base'],['tool','Herramienta'],...camFvs().map(x=>[x,x+' (Cam Locate)'])];if(!o.some(x=>x[0]===v))o.push([v,v+' (no existe)']);return o};
+const featOpts=v=>{const o=[['base','Base'],['tool','Herramienta'],...camFvs().map(x=>[x,x+' (Cam Locate)']),...palNames().map(x=>[x,x+' (Paletizado)'])];if(!o.some(x=>x[0]===v))o.push([v,v+' (no existe)']);return o};
 const camOf=f=>{let p=f.par;while(p){if(p.t==='cam')return p;const g=find(p.id);p=g&&g.par}return null};
 function featNote(f,n){const c=camOf(f);if(camFvs().includes(n.feat))return`<p class="mut">Los puntos se mueven con la pieza que localice el Cam Locate de <b>${esc(n.feat)}</b>.${c&&c.fv===n.feat?'':' Este Move no está dentro de ese Cam Locate: usa la última pieza que localizó.'}</p>`;
  if(c)return`<p class="mut">Está dentro de Cam Locate pero con Característica ${n.feat==='tool'?'Herramienta':'Base'}: <b>no</b> sigue a la pieza. Elige ${esc(c.fv)} para movimientos relativos al objeto.</p>`;return''}
@@ -311,7 +312,7 @@ const moveOf=f=>{let p=f.par;while(p){if(p.t==='move')return p;const g=find(p.id
 function renderCmd(){const C=$('#cmd');if(sel==='vars'){C.innerHTML=`${ph('Configuración de variables')}<p>Variables del programa y su valor inicial (se calcula al pulsar ▶). Se pueden usar en Asignación, Si, Bucle, Switch, Esperar y Script.</p><div class="vlist">${root.vars.map((v,i)=>`<div class="vi"><input type="text" data-vi="${i}" data-vk="name" value="${esc(v.name)}" aria-label="Nombre"><span>=</span><input type="text" data-vi="${i}" data-vk="expr" value="${esc(v.expr)}" aria-label="Valor inicial"><input type="text" data-vi="${i}" data-vk="desc" value="${esc(v.desc||'')}" maxlength="120" placeholder="Descripción" aria-label="Descripción"><label class="chk"><input type="checkbox" data-vi="${i}" data-vk="fav"${v.fav?' checked':''}> Variable favorita</label><button data-act="vdel" data-i="${i}" aria-label="Quitar">✕</button></div>`).join('')||'<p class="mut">No hay variables.</p>'}</div><div class="row">${btn('vadd','+ Añadir variable')}</div><h3>Valores actuales</h3><table class="vars"><tbody>${varRows()}</tbody></table>`;return}
  if(sel[0]==='e'){C.innerHTML=`${ph('Nodo vacío')}<p>Elige un nodo en la lista de la izquierda para colocarlo aquí.</p>`;return}
  const f=sel==='n0'?{n:root}:selNode();if(!f){C.innerHTML='';return}const n=f.n;let h=ph(esc(label(n)));const m=moveOf(f);
- switch(n.t){
+ if(PALT.has(n.t))h=palPanel(f);else switch(n.t){
  case'root':h=`${ph('Programa')}<p>Para programar el robot, elige nodos en la <b>lista de nodos</b> y aparecerán en el <b>árbol del programa</b>, debajo de la línea seleccionada. Para meter un nodo dentro de otro, selecciona su línea <i>&lt;vacío&gt;</i>.</p>${fld('Nombre del programa','name',n.name)}<div class="box"><label class="chk"><input type="checkbox" data-k="preOn"${n.preOn?' checked':''}> Añadir secuencia previa al inicio</label><label class="chk"><input type="checkbox" data-k="loop"${n.loop?' checked':''}> El programa se repite indefinidamente</label></div><div class="row">${btn('expUR','Exportar para el robot UR (.urp)…','pri')}</div><details><summary>Ver como URScript</summary><div class="row">${btn('copyScr','Copiar')}</div><pre>${esc(urscript())}</pre></details>`;break;
  case'pre':h+='<p>Se ejecuta una sola vez al pulsar ▶, antes del programa del robot (aunque el programa se repita).</p>';break;
  case'move':h=ph('Mover',`<select data-k="mt" aria-label="Tipo de movimiento">${[['J','MoveJ'],['L','MoveL'],['P','MoveP']].map(([a,b])=>`<option value="${a}"${n.mt===a?' selected':''}>${b}</option>`).join('')}</select>`)+`<p>Indica cómo se mueve el robot entre los puntos de paso. Los valores se aplican a todos los puntos de dentro y dependen del tipo de movimiento.</p>
@@ -361,13 +362,13 @@ function renderCmd(){const C=$('#cmd');if(sel==='vars'){C.innerHTML=`${ph('Confi
   <div class="col">${btn('wizard',n.ref?'Probar / Modificar':'Asistente: enseñar objeto','pri')}${btn('gosnap','Ir a la posición de foto')}${n.ref?btn('camReset','Restablecer'):''}</div></div>
   <p class="mut">Al ejecutarse va a la posición de foto con MoveJ, espera 0,5 s y localiza la pieza con mayor puntuación que supere el umbral. Tras enseñar el objeto no lo muevas: es la referencia de los movimientos relativos.</p>`;break;
  case'grip':h+=sl('Acción','close',n.close?1:0,[[1,'Cerrar'],[0,'Abrir']]);break}
- if(f.par)h+=`<div class="row" style="margin-top:18px">${btn('sup',n.off?'Activar línea':'Suprimir línea')}</div>`;C.innerHTML=h}
+ if(f.par&&!n.lk&&!(PALT.has(n.t)&&n.t!=='pal'))h+=`<div class="row" style="margin-top:18px">${btn('sup',n.off?'Activar línea':'Suprimir línea')}</div>`;C.innerHTML=h}
 const parentOf=(f,t)=>{let p=f.par;while(p){if(p.t===t)return true;if(p.t==='cam'&&t==='pallet')return false;const g=find(p.id);p=g&&g.par}return false};
 function relTxt(r){const a=K.pos(toolOf(r.from)),b=K.pos(toolOf(r.to));return`ΔX ${mm(b[0]-a[0])} · ΔY ${mm(b[1]-a[1])} · ΔZ ${mm(b[2]-a[2])} mm`}
 const NUMK=['vj','aj','vl','al','br','r','v','a','sec','kg','n','rows','cols','dx','dy','dist','max','fz','vel','torque'];
 $('#cmd').addEventListener('change',e=>{const t=e.target;
  if(t.dataset.vk){const i=+t.dataset.vi,k=t.dataset.vk,v=t.type==='checkbox'?t.checked:t.value.trim();if(k==='name'&&!okName(v)){log('Nombre de variable no válido: usa letras, números y _','e');renderCmd();return}mutate(()=>{root.vars[i][k]=v});return}
- const k=t.dataset.k;if(!k)return;const f=sel==='n0'?{n:root}:selNode();if(!f)return;let v=t.type==='checkbox'?t.checked:t.value;
+ const k=t.dataset.k;if(!k)return;const f=sel==='n0'?{n:root}:selNode();if(!f)return;if(PALT.has(f.n.t)&&palChange(f,k,t))return;let v=t.type==='checkbox'?t.checked:t.value;
  if(NUMK.includes(k))v=Math.max(0,+v||0);if(['rows','cols','n'].includes(k))v=Math.max(1,Math.round(v));if(['ax','sg','ch'].includes(k))v=+v;if(k==='on'||k==='close'||k==='stop')v=v==='1';
  if(k==='lnk'){linkPick=null;if(!v||(v===f.n.name&&isLinked(f.n))){renderCmd();return}if(v===f.n.name){renderCmd();return}linkWp(f.n,v);return}
  if(k==='var'&&!okName(v)){log('Nombre de variable no válido','e');renderCmd();return}
@@ -382,6 +383,7 @@ $('#cmd').addEventListener('click',e=>{const ch=e.target.closest('[data-chip]');
  if(a==='vadd'){let i=1;while(root.vars.some(v=>v.name==='var_'+i))i++;mutate(()=>root.vars.push({name:'var_'+i,expr:'0'}));return}
  if(a==='vdel'){mutate(()=>root.vars.splice(+b.dataset.i,1));return}
  const f=selNode();if(!f)return;const n=f.n;
+ if(PALACTS.has(a)&&PALT.has(n.t)){palAct(a,b,f);return}
  if(a==='set'||a==='relFrom'||a==='relTo'){teach(a,n);return}if(a==='setsnap')mutate(()=>{n.snap=S.q.slice()});if(a==='sup')mutate(()=>{n.off=!n.off});
  if(a==='palOrg')mutate(()=>{n.ox=FK.tool[3];n.oy=FK.tool[7]});
  if(a==='reset')mutate(()=>{Object.assign(n,{vj:60,aj:80,vl:250,al:1200,br:20,feat:'base',tcp:'active',useJ:false})});
@@ -398,8 +400,179 @@ function editPose(n){const T=toolOf(n.q),r=K.q2rv(K.m2q(T)),v=[T[3]*1000,T[7]*10
  $('#mA').innerHTML='<button class="btn pri" data-m="ep">Aceptar</button><button class="btn" data-m="0">Cancelar</button>';$('#modal').hidden=false;
  mRes=null;editing=n}
 let editing=null;
-/* paletizado: dibujo */
-function drawPallets(){palG.clear();const walk=n=>{if(n.t==='pallet'&&!n.off)for(let r=0;r<n.rows;r++)for(let c=0;c<n.cols;c++){const x=n.ox+c*n.dx/1000,y=n.oy+r*n.dy/1000,g=new THREE.BufferGeometry().setFromPoints([[-1,-1],[1,-1],[1,1],[-1,1]].map(([a,b])=>new THREE.Vector3(x+a*0.03,y+b*0.022,0.001)));palG.add(new THREE.LineLoop(g,new THREE.LineBasicMaterial({color:0x0B63A6})))}(n.kids||[]).forEach(walk)};walk(root)}
+/* ================= paletizado (como la plantilla Palletizing de PolyScope 5) ================= */
+// Estructura: Pallet_N › [Acción antes] · Patrones (Línea / Cuadrícula / Irregular + Separador) · Capas · En cada elemento
+// (asistente → Movimientos generados) · [Acción del separador] · [Acción después]. Cada vez que se ejecuta el nodo
+// trata UN elemento (como en PolyScope): el contador Pallet_N_cnt avanza y el programa (en bucle) repite.
+const PALACTS=new Set(['palRen','palCnt','addPat','patRen','itRen','patDel','patDup','addItem','itDel','itSet','layAdd','layDel','pwNext','pwPrev','pwCancel','pwRedo','pwManual','pwFin','pwSet','pwGo','pwTree']);
+const PALT=new Set(['pal','palbef','palaft','palpats','palpat','palitem','pallay','paleach','palgen','palsep']);
+const PALLOCK=new Set(['pal','palpats','palpat','pallay','paleach','palgen']);
+const kidOf=(n,t)=>(n.kids||[]).find(k=>k.t===t);
+const palNames=()=>{const a=[];const w=n=>{if(n.t==='pal')a.push(n.name);(n.kids||[]).forEach(w)};if(root){w(root);if(root.pre)w(root.pre)}return a};
+const uid=()=>(crypto.randomUUID?crypto.randomUUID():'xxxxxxxx-xxxx-4xxx-yxxx-xxxxxxxxxxxx'.replace(/[xy]/g,c=>{const r=Math.random()*16|0;return(c==='x'?r:(r&3|8)).toString(16)}));
+function allNamesOf(t){const a=[];const w=n=>{if(n.t===t&&n.name)a.push(n.name);(n.kids||[]).forEach(w)};if(root){w(root);if(root.pre)w(root.pre)}return a}
+function freeNo(base,t,taken=[]){const h=new Set([...allNamesOf(t),...taken]);let i=1;while(h.has(base+'_'+i))i++;return i}
+function palOf(id){let g=find(id);while(g&&g.n.t!=='pal')g=g.par?find(g.par.id):null;return g&&g.n}
+function newItems(pt,taken){const it=(b)=>{const i=freeNo(b,'palitem',taken);taken.push(b+'_'+i);return mk('palitem',{name:b+'_'+i,q:null,lk:1})};
+ if(pt==='grid')return[0,1,2,3].map(()=>it('CornerItem'));if(pt==='line')return[it('StartItem'),it('EndItem')];return[it('Item'),it('Item'),it('Item')]}
+function newPattern(pt,taken=[]){const b={grid:'Grid_Pattern',line:'Line_Pattern',irreg:'Irreg_Pattern'}[pt],nm=b+'_'+freeNo(b,'palpat',taken);taken.push(nm);
+ return mk('palpat',{pt,name:nm,uid:uid(),rows:4,cols:3,n:3,lk:1,kids:newItems(pt,taken)})}
+function newPal(){const i=freeNo('Pallet','pal'),name='Pallet_'+i;
+ return{name,cnt:name+'_cnt',uid:uid(),kids:[mk('palpats',{lk:1,kids:[]}),mk('pallay',{lk:1,layers:[{pat:'',sep:false}]}),mk('paleach',{lk:1,kids:[]})]}}
+/* posiciones de los elementos */
+function patPoses(p,tcp){const it=p.kids.filter(k=>k.t==='palitem');const miss=it.find(k=>!k.q);if(miss)return{err:`falta fijar ${miss.name} (${p.name})`};
+ const T=it.map(k=>toolOf(k.q,tcp)),P=T.map(K.pos),at=(R,x)=>{const M=R.slice();M[3]=x[0];M[7]=x[1];M[11]=x[2];return M},out=[];
+ if(p.pt==='grid'){const R=Math.max(1,Math.round(p.rows)),C=Math.max(1,Math.round(p.cols));
+  for(let c=0;c<C;c++)for(let r=0;r<R;r++){const u=R>1?r/(R-1):0,v=C>1?c/(C-1):0,w=[(1-u)*(1-v),u*(1-v),u*v,(1-u)*v];out.push(at(T[0],[0,1,2].map(j=>w[0]*P[0][j]+w[1]*P[1][j]+w[2]*P[2][j]+w[3]*P[3][j])))}}
+ else if(p.pt==='line'){const N=Math.max(1,Math.round(p.n));for(let i=0;i<N;i++){const u=N>1?i/(N-1):0;out.push(at(T[0],[0,1,2].map(j=>P[0][j]+u*(P[1][j]-P[0][j]))))}}
+ else T.forEach(x=>out.push(x));return{T:out}}
+function palSeq(n){const tcp=tcpM(),pats=kidOf(n,'palpats'),lay=kidOf(n,'pallay');if(!pats||!lay)return{err:'estructura incompleta',items:[]};
+ const P=new Map(pats.kids.filter(k=>k.t==='palpat').map(p=>[p.uid,p])),sepH=pats.sep?(+pats.sepH||0)/1000:0,items=[],sepZ=[];let z=0,err=null;
+ lay.layers.forEach((L,li)=>{const p=P.get(L.pat);if(!p){err=err||`Capa ${li+1}: elige un patrón`;return}
+  sepZ[li]=z;if(pats.sep&&L.sep)z+=sepH;const r=patPoses(p,tcp);if(r.err){err=err||r.err;return}
+  r.T.forEach((T,i)=>items.push({T:K.mul(K.tr(0,0,z),T),layer:li,i,nl:r.T.length}));z+=(+n.h||0)/1000});
+ if(!err&&!items.length)err='no hay elementos';return{err,items,sepZ,pats,lay}}
+const palRefQ=(n,each)=>{if(each&&each.t==='palsep'){const s=kidOf(kidOf(n,'palpats')||{},'palitem');return s&&s.role==='sep'?s.q:null}
+ const pats=kidOf(n,'palpats'),lay=kidOf(n,'pallay');if(!pats||!lay||!lay.layers[0])return null;const p=pats.kids.find(k=>k.t==='palpat'&&k.uid===lay.layers[0].pat);const it=p&&p.kids.find(k=>k.t==='palitem');return it&&it.q};
+const sepItem=n=>{const p=kidOf(n,'palpats');return p&&p.kids.find(k=>k.t==='palitem'&&k.role==='sep')};
+let PALMEM={};try{PALMEM=JSON.parse(localStorage.getItem('ur3sim.palmem')||'{}')}catch(_){}
+const poseV=T=>{const p=K.pos(T);return[...p.map(x=>+x.toFixed(4)),...K.q2rv(K.m2q(T)).map(x=>+x.toFixed(4))]};
+async function execPal(n,ctx){const sq=palSeq(n);if(sq.err)throw new Error(`${n.name}: ${sq.err}`);const each=kidOf(n,'paleach');
+ if(!each||!each.kids.length)throw new Error(`${n.name}: completa «En cada elemento» con su asistente`);
+ const N=sq.items.length,cv=n.cnt||n.name+'_cnt',tcp=tcpM();if(V[cv]==null)V[cv]=n.rem&&PALMEM[n.uid]||1;
+ let i=Math.round(num(V[cv]))-1;if(!(i>=0&&i<N))i=0;const it=sq.items[n.depal?N-1-i:i],L=sq.lay.layers[it.layer],sep=kidOf(n,'palsep'),si=sepItem(n);
+ Object.assign(V,{[n.name+'_tct']:N,[n.name+'_lno']:it.layer+1,[n.name+'_lct']:it.i+1});
+ if(i===0&&n.bef){const b=kidOf(n,'palbef');if(b)await execList(b.kids,ctx)}
+ const doSep=async()=>{if(!sep||!si||!si.q)return;if(!sep.kids.length)throw new Error(`${n.name}: completa «Acción del separador» con su asistente`);
+  const Ts=K.mul(K.tr(0,0,sq.sepZ[it.layer]||0),toolOf(si.q,tcp)),ref=toolOf(sep.ref||si.q,tcp);CAMX[n.name]={M:K.mul(Ts,K.inv(ref)),da:0};V[n.name+'_sep']=true;
+  log(`${n.name}: separador de la capa ${it.layer+1}`);await execList(sep.kids,ctx);V[n.name+'_sep']=false};
+ const sepHere=sq.pats.sep&&L.sep&&it.i===0;if(sepHere&&!n.depal)await doSep();
+ const ref=each.ref?toolOf(each.ref,tcp):sq.items[0].T;CAMX[n.name]={M:K.mul(it.T,K.inv(ref)),da:0};V[n.name]=poseV(it.T);
+ log(`${n.name}: elemento ${i+1} de ${N} (capa ${it.layer+1})`);await execList(each.kids,ctx);
+ if(sepHere&&n.depal)await doSep();
+ i++;if(i>=N){if(n.aft){const a=kidOf(n,'palaft');if(a)await execList(a.kids,ctx)}log(`${n.name}: ${n.depal?'palé vacío':'palé completo'} (${N} elementos)`,'o');i=0}
+ V[cv]=i+1;if(n.rem){PALMEM[n.uid]=V[cv];try{localStorage.setItem('ur3sim.palmem',JSON.stringify(PALMEM))}catch(_){}}}
+/* dibujo en la escena: contorno de cada elemento enseñado */
+function drawPallets(){palG.clear();const mat=new THREE.LineBasicMaterial({color:0x0B63A6}),box=(x,y,z,a,b)=>palG.add(new THREE.LineLoop(new THREE.BufferGeometry().setFromPoints([[-1,-1],[1,-1],[1,1],[-1,1]].map(([u,v])=>new THREE.Vector3(x+u*a,y+v*b,z))),mat));
+ const walk=n=>{if(n.off)return;if(n.t==='pallet')for(let r=0;r<n.rows;r++)for(let c=0;c<n.cols;c++)box(n.ox+c*n.dx/1000,n.oy+r*n.dy/1000,0.001,0.03,0.022);
+  if(n.t==='pal'){const s=palSeq(n);s.items.forEach(it=>{const p=K.pos(it.T);box(p[0],p[1],Math.max(0.001,p[2]-(S.grip?0.02:0)),0.025,0.025)});return}(n.kids||[]).forEach(walk)};walk(root)}
+/* ---- dibujos propios (SVG) ---- */
+const cubeSvg=(cells,w=150,h=90,hi=new Set())=>{const s=14,o=[];cells.forEach(([x,y,z],i)=>{const X=20+x*s*1.6+y*s*0.9,Y=h-18-y*s*0.55-(z||0)*s,c=hi.has(i)?'#2f80c8':'#79aee0';
+ o.push(`<g><path d="M${X} ${Y}l${s} ${-s*.35}l${s} ${s*.35}l${-s} ${s*.35}z" fill="${hi.has(i)?'#5aa0e0':'#a9cdef'}"/><path d="M${X} ${Y}v${s*.9}l${s} ${s*.35}v${-s*.9}z" fill="${c}"/><path d="M${X+s} ${Y+s*.35}v${s*.9}l${s} ${-s*.35}v${-s*.9}z" fill="#4d86bf"/></g>`)});
+ return`<svg class="palsvg" viewBox="0 0 ${w} ${h}" aria-hidden="true">${o.join('')}</svg>`};
+const PATSVG={line:()=>cubeSvg([[0,0],[1,0],[2,0]],120,60),grid:()=>cubeSvg([[0,2],[1,2],[2,2],[0,1],[1,1],[2,1],[0,0],[1,0],[2,0]],150,90),irreg:()=>cubeSvg([[0,1],[1.4,1.2],[0.3,0],[1.8,0]],130,70)};
+function gridSvg(R,C,mark){R=Math.min(Math.max(1,R|0),12);C=Math.min(Math.max(1,C|0),12);const s=Math.min(36,220/Math.max(R,C)),o=[];
+ for(let c=0;c<C;c++)for(let r=0;r<R;r++){const x=8+c*s,y=8+r*s,cn=r===0&&c===0?1:r===R-1&&c===0?2:r===R-1&&c===C-1?3:r===0&&c===C-1?4:0;
+  o.push(`<rect x="${x}" y="${y}" width="${s-3}" height="${s-3}" rx="2" fill="${cn?(mark==null||mark===cn?'#2f80c8':'#9fc3e6'):'#d4d8dc'}"/>`+(cn?`<text x="${x+(s-3)/2}" y="${y+(s-3)/2+4}" text-anchor="middle" font-size="13" fill="#fff" font-weight="700">${cn}</text>`:''))}
+ return`<svg class="palsvg" viewBox="0 0 ${C*s+16} ${R*s+16}" style="max-width:${C*s+16}px" aria-hidden="true">${o.join('')}</svg>`}
+function lineSvg(N,mark){N=Math.min(Math.max(1,N|0),14);const s=22,o=[];for(let i=0;i<N;i++){const e=i===0||i===N-1,on=e&&(mark==null||mark===(i===0?1:2));o.push(`<rect x="${8+i*s}" y="8" width="${s-3}" height="${s-3}" rx="2" fill="${e?(on?'#2f80c8':'#9fc3e6'):'#d4d8dc'}"/>`)}
+ return`<svg class="palsvg" viewBox="0 0 ${N*s+16} ${s+16}" style="max-width:${N*s+16}px" aria-hidden="true">${o.join('')}</svg>`}
+const stackSvg=k=>`<svg class="palsvg" viewBox="0 0 150 ${40+k*16}" aria-hidden="true"><rect x="8" y="${24+k*16}" width="134" height="6" fill="#333"/>${Array.from({length:k},(_,i)=>`<g>${[0,1,2,3].map(j=>`<rect x="${12+j*32}" y="${10+(k-1-i)*16+8}" width="30" height="14" fill="${i%2?'#b9bec4':'#d0d4d8'}" stroke="#8a9096"/>`).join('')}</g>`).join('')}</svg>`;
+const wizSvg=k=>{const arrow=k==='app'?'<path d="M14 10v22m-5-6 5 6 5-6" stroke="#777" stroke-width="2.5" fill="none"/>':k==='ex'?'<path d="M14 34V12m-5 6 5-6 5 6" stroke="#777" stroke-width="2.5" fill="none"/>':'';
+ const gy=k==='tap'?48:30;return`<svg class="wzsvg" viewBox="0 0 110 90" aria-hidden="true">${arrow}<rect x="44" y="${gy-24}" width="22" height="16" rx="3" fill="#5aa0d6"/><path d="M40 ${gy-8}h30v4H40z" fill="#5aa0d6"/><path d="M40 ${gy-4}v10M70 ${gy-4}v10" stroke="#5aa0d6" stroke-width="3"/><circle cx="55" cy="${gy+6}" r="3" fill="none" stroke="#5aa0d6" stroke-width="2"/>${[0,1,2].map(i=>`<rect x="${26+i*20}" y="66" width="18" height="12" fill="#c9cdd1" stroke="#8a9096"/>`).join('')}</svg>`};
+const TRASH='<svg viewBox="0 0 24 24"><path d="M5 7h14M9 7V4h6v3M7 7l1 13h8l1-13M10 10v7M14 10v7"/></svg>';
+/* ---- paneles ---- */
+const REMEMBER='<p class="c"><b>Recuerda:</b> todas las posiciones del palé se enseñan en la parte inferior del palé.</p>';
+function palPanel(f){const n=f.n,pal=n.t==='pal'?n:palOf(n.id);let h='';
+ switch(n.t){
+ case'pal':h=ph(n.depal?'Despaletizado':'Paletizado')+`<p>El paletizado permite al robot hacer tareas de paletizado y despaletizado, como coger y dejar piezas en zonas y repetir las mismas acciones para distintos elementos en varias capas.</p>
+  <div class="palhd"><div><label class="chk"><input type="radio" name="pdp" data-k="depal" value="0"${n.depal?'':' checked'}> Paletizado</label><label class="chk"><input type="radio" name="pdp" data-k="depal" value="1"${n.depal?' checked':''}> Despaletizado</label></div>${cubeSvg([[0,0],[1,0],[2,0],[0.5,0,1.6]],120,80,new Set([3]))}</div>
+  <div class="gh">Propiedades del palé</div><div class="pprops"><span>Nombre</span><b class="notr">${esc(n.name)}</b><button class="ib" data-act="palRen" title="Cambiar el nombre">${PEN}</button>
+  <span>Característica</span><select data-k="pfeat" aria-label="Característica"><option value="base" selected>Base</option></select><i></i>
+  <span>Altura del objeto</span><span class="fu"><input type="number" data-k="h" value="${n.h||''}" min="0" step="0.1" class="${n.h>0?'':'need'}"><em>mm</em></span><i></i>
+  <span>Contador de elementos</span><b class="notr">${esc(n.cnt)}</b><button class="ib" data-act="palCnt" title="Cambiar el nombre">${PEN}</button></div>
+  <label class="chk"><input type="checkbox" data-k="rem"${n.rem?' checked':''}> Recordar la última posición del elemento</label>
+  <div class="gh">Acciones</div><label class="chk"><input type="checkbox" data-k="bef"${n.bef?' checked':''}> Añadir acción antes de paletizar</label><label class="chk"><input type="checkbox" data-k="aft"${n.aft?' checked':''}> Añadir acción después de paletizar</label>`;
+  {const s=palSeq(n);h+=`<p class="mut">${s.err?'Falta: '+esc(s.err)+'.':`${s.items.length} elementos en ${s.lay.layers.length} capa${s.lay.layers.length>1?'s':''}. Cada vez que se ejecuta este nodo trata un elemento; pon el programa en bucle para hacer el palé entero.`}</p>`}break;
+ case'palpats':h=ph('Patrones')+`<p>Un patrón de elementos en secuencia. Hay tres tipos de patrones:</p><div class="palopts">${[['line','Línea'],['grid','Cuadrícula'],['irreg','Irregular']].map(([k,t])=>`<button class="palopt" data-act="addPat" data-pt="${k}"><span>${t}</span>${PATSVG[k]()}</button>`).join('')}</div>
+  <div class="palsep"><div><label class="chk"><input type="checkbox" data-k="psep"${n.sep?' checked':''}> Separador</label>${fld('Altura del separador','sepH',n.sepH,'number',`min="0" step="0.1"${n.sep?'':' disabled'}`,'mm')}</div>${cubeSvg([[0,0],[0,0,1.25]],70,70)}</div>`;break;
+ case'palpat':{const t=n.pt;h=ph('Patrón')+`<p>${t==='irreg'?'Selecciona cada elemento en el árbol del programa para enseñar al robot su posición en el patrón. Pulsa «Añadir elemento» para añadir un elemento nuevo a la secuencia.':t==='line'?'Selecciona cada elemento en el árbol del programa para enseñar al robot su posición en el patrón. Después, usa la casilla de abajo para fijar el número de elementos del patrón.':'Selecciona cada elemento en el árbol del programa para enseñar al robot su posición en el patrón. Después, usa las casillas de abajo para fijar el número de filas y columnas del patrón.'}</p>${REMEMBER}
+  <div class="wpn pn"><button class="ib" data-act="patRen" title="Cambiar el nombre">${PEN}</button><b class="notr">${esc(n.name)}</b><button class="ib" data-act="patDel" title="Eliminar el patrón">${TRASH}</button>${btn('patDup','Duplicar patrón')}</div>
+  <div class="patb"><div>${t==='grid'?fld('Filas','rows',n.rows,'number','min="1" max="30"')+fld('Columnas','cols',n.cols,'number','min="1" max="30"'):t==='line'?fld('Elementos','n',n.n,'number','min="2" max="50"'):btn('addItem','Añadir elemento')}</div>${t==='grid'?gridSvg(n.rows,n.cols):t==='line'?lineSvg(n.n):PATSVG.irreg()}</div>`;break}
+ case'palitem':{const p=f.par,sep=n.role==='sep',idx=p.kids.indexOf(n);h=ph(sep?'Separador':'Elemento')+REMEMBER+`<div class="wpg"><div><div class="wpn"><button class="ib" data-act="itRen" title="Cambiar el nombre">${PEN}</button><b class="notr">${esc(n.name)}</b></div>
+  <div class="col">${btn('itSet','Fijar '+n.name,'pri')}</div><p class="mut sm"><b>Nota:</b> la vista previa de «Mover aquí» usa el TCP activo.</p>${p.t==='palpat'&&p.pt==='irreg'&&p.kids.length>1?btn('itDel','Eliminar elemento'):''}</div>
+  <div class="prev">${n.q?`<p>${poseTxt(n.q)}</p>`:'<b>?</b>'}${btn('goto','Mover aquí','',n.q?'':'disabled')}</div></div><div class="patb">${sep?cubeSvg([[0,0],[0,0,1.25]],70,70):p.pt==='grid'?gridSvg(p.rows,p.cols,idx+1):p.pt==='line'?lineSvg(p.n,idx+1):cubeSvg(p.kids.map((k,i)=>[i%3*1.3,Math.floor(i/3)]),130,80,new Set([idx]))}</div>`;break}
+ case'pallay':{const pats=kidOf(pal,'palpats'),P=pats.kids.filter(k=>k.t==='palpat'),L=n.layers;
+  h=ph('Capas')+`<div class="laytop"><div><p>Las capas se apilan en la dirección del eje Z de la característica <i>Base</i>.<br>Recuerda: la capa 1 está siempre en la parte inferior del palé.</p><div class="lays">${L.map((x,i)=>[x,i]).reverse().map(([x,i])=>`<label class="chk sm${pats.sep?'':' dis'}"><input type="checkbox" data-k="laysep" data-li="${i}"${x.sep?' checked':''}${pats.sep?'':' disabled'}> Separador</label><div class="layr"><span>Capa ${i+1}</span><select data-k="lay" data-li="${i}" aria-label="Patrón de la capa ${i+1}"><option value="">Elegir patrón</option>${P.map(p=>`<option class="notr" value="${p.uid}"${p.uid===x.pat?' selected':''}>${esc(p.name)}</option>`).join('')}</select><button class="ib" data-act="layDel" data-li="${i}" title="Eliminar la capa"${L.length<2?' disabled':''}>${TRASH}</button></div>`).join('')}</div></div>
+  <div class="laysd">${stackSvg(Math.min(L.length,6))}${btn('layAdd','Añadir capa','pri')}</div></div>`;break}
+ case'paleach':case'palsep':h=palWizPanel(n,pal);break;
+ case'palgen':h=ph('Movimientos generados')+`<p>Movimientos creados por el asistente. Se repiten en cada elemento, relativos al elemento (característica <b class="notr">${esc(pal.name)}</b>). Añade las acciones de la pinza en la carpeta «Acción de herramienta».</p>`;break;
+ case'palbef':h=ph('Acción antes de paletizar')+'<p>Se ejecuta una vez, antes del primer elemento del palé.</p>';break;
+ case'palaft':h=ph('Acción después de paletizar')+'<p>Se ejecuta una vez, después del último elemento del palé.</p>';break}
+ return h}
+const WZT=[null,'Inicio','Ir al punto de referencia','Enseñar aproximación','Ir al punto de referencia','Enseñar salida','Asistente terminado'],WZS=[null,'Inicio','Ir al punto del separador','Enseñar aproximación','Ir al punto del separador','Enseñar salida','Asistente terminado'];
+const atQ=q=>q&&S.q.every((v,i)=>Math.abs(v-q[i])<0.01);
+function palWizPanel(n,pal){const sep=n.t==='palsep',title=sep?'Acción del separador':'En cada elemento',ref=palRefQ(pal,n);
+ if(!n.wz&&n.done)return ph(title)+`<div class="pwz"><p>Pulsa «Manual» si quieres configurar la secuencia a mano en el árbol del programa.<br>Pulsa «Repetir asistente» si quieres empezar de nuevo el asistente.</p><div class="row c">${btn('pwTree','Manual')}${btn('pwRedo','Repetir asistente')}</div></div>`;
+ const st=n.wz||1,T=sep?WZS:WZT;let body='',ok=false;
+ if(st===1){body=sep?'<p>Este asistente ayuda a definir las acciones que se hacen con cada separador del palé.</p><p>Define las acciones en el punto del separador y el programa las repite cada vez que se pone o se quita un separador.</p><p>Al terminar el asistente, las acciones se pueden editar desde el árbol del programa.</p>':'<p>Este asistente ayuda a definir las acciones que se hacen en cada elemento del palé.</p><p>Define las acciones en el primer elemento de la primera capa de la secuencia (el punto de referencia) y el programa repite esas acciones en cada elemento del palé.</p><p>Al terminar el asistente, las acciones se pueden editar desde el árbol del programa.</p>';
+  body+=`<div class="wzimgs"><figure>${wizSvg('app')}<figcaption>Punto de aproximación</figcaption></figure><figure>${wizSvg('tap')}<figcaption>${sep?'Punto del separador':'Punto de acción'}</figcaption></figure><figure>${wizSvg('ex')}<figcaption>Punto de salida</figcaption></figure></div>`;ok=!!ref}
+ else if(st===2||st===4){body=`<p class="c">${st===2?'Antes de definir el punto de aproximación':'Antes de definir el punto de salida'}, mueve el robot ${sep?'al separador':'al punto de referencia'}.</p><div class="wzrow">${wizSvg('tap')}<div class="col">${btn('pwSet','Fijar punto de paso','','disabled')}${btn('pwGo','Mover aquí',atQ(ref)?'':'pri')}</div></div>`;ok=atQ(ref)}
+ else if(st===3||st===5){const k=st===3?'app':'ex',q=n[k];body=`<p>${st===3?'Punto de aproximación: la posición sin colisiones y la dirección hacia':'Punto de salida: la posición sin colisiones y la dirección para alejarse de'} ${sep?'el separador':'el punto de referencia'}.</p><div class="wzrow">${wizSvg(k)}<div class="col"><div class="prev sm">${q?`<p>${poseTxt(q)}</p>`:'<b>?</b>'}</div>${btn('pwSet','Fijar punto de paso',q?'':'pri')}${btn('pwGo','Mover aquí','',q?'':'disabled')}</div></div>`;ok=!!q}
+ else body=`<p>La secuencia «${title}» está completa.</p><p>Añade los nodos de la pinza en la carpeta «Acción de herramienta» del árbol del programa.</p>`;
+ const warn=st===1&&!ref?`<p class="wzw">⚠ ${sep?'Fija la posición del separador (en Patrones) antes de continuar con el asistente':'Define la primera capa antes de continuar con el asistente'}</p>`:'';
+ return ph(title)+`<h3 class="wzh">${T[st]} (${st} / 6)</h3><div class="pwz">${body}</div>${warn}<div class="row wznav">${btn('pwPrev','◀ Anterior','',st>1?'':'disabled')}${btn('pwNext','Siguiente ▶',ok&&st<6?'pri':'',ok&&st<6?'':'disabled')}${st===6?btn('pwFin','✔ Terminar','pri'):st>1?btn('pwFin','✔ Terminar','','disabled'):''}${st===1?btn('pwManual','Configuración manual'):btn('pwCancel','Cancelar')}</div>`}
+function wpUnique(b){const h=new Set(allWps().map(w=>w.name));if(!h.has(b))return b;let i=2;while(h.has(b+'_'+i))i++;return b+'_'+i}
+function palGenerate(n,pal,manualCfg){const sep=n.t==='palsep',ref=palRefQ(pal,n),F={feat:pal.name,lk:1};
+ const nA=wpUnique(sep?'Sep_Approach':'Approach'),nT=wpUnique(sep?'Sep_Action':'ToolActionPoint'),nE=wpUnique(sep?'Sep_Exit':'Exit_1');
+ const w=(name,q)=>mk('wp',{name,q:q?q.slice():null,lk:1});
+ n.ref=ref?ref.slice():null;if(sep){n.kids=[mk('folder',{name:'Coger separador',lk:1,kids:[]}),mv('J',[w(nA,manualCfg?null:n.app)],F),mv('L',[w(nT,ref)],F),mk('folder',{name:'Acción de herramienta',lk:1,kids:[]}),mv('L',[w(nE,manualCfg?null:n.ex)],F)]}else n.kids=[mk('palgen',{lk:1,kids:[mv('J',[w(nA,manualCfg?null:n.app)],F),mv('L',[w(nT,ref)],F),mk('folder',{name:'Acción de herramienta',lk:1,kids:[]}),mv('L',[w(nE,manualCfg?null:n.ex)],F)]})];
+ n.done=true;n.wz=null;delete n.app;delete n.ex}
+async function palAct(a,b,f){const n=f.n,pal=n.t==='pal'?n:palOf(n.id);if(!pal)return false;
+ const ask=async(t,def)=>{const me=UIR,v=await promptName(t,def,'Nombre','Aceptar',true);activate(me);return v};
+ const clash=v=>{popup('Nombre','Ya existe una variable con ese nombre.','err',true)};
+ switch(a){
+ case'palRen':{const v=await ask('Nombre del palé',n.name);if(!v||v===n.name)return true;if(palNames().includes(v)||allWps().some(w=>w.name===v)){clash();return true}
+  mutate(()=>{const o=n.name;const w=x=>{if(x.t==='move'&&x.feat===o)x.feat=v;(x.kids||[]).forEach(w)};w(root);if(root.pre)w(root.pre);if(n.cnt===o+'_cnt')n.cnt=v+'_cnt';n.name=v});return true}
+ case'palCnt':{const v=await ask('Contador de elementos',n.cnt);if(v&&v!==n.cnt)mutate(()=>{n.cnt=v});return true}
+ case'addPat':mutate(()=>{const pats=n,p=newPattern(b.dataset.pt);const si=pats.kids.findIndex(k=>k.t==='palitem');pats.kids.splice(si<0?pats.kids.length:si,0,p);const lay=kidOf(pal,'pallay');if(lay&&lay.layers.length&&!lay.layers[0].pat&&!pats.kids.some(k=>k!==p&&k.t==='palpat'))lay.layers[0].pat=p.uid;sel='n'+p.id});return true;
+ case'patRen':case'itRen':{const v=await ask(a==='patRen'?'Nombre del patrón':'Nombre del elemento',n.name);if(!v||v===n.name)return true;if(allNamesOf(n.t).includes(v)){clash();return true}mutate(()=>{n.name=v});return true}
+ case'patDel':mutate(()=>{f.par.kids.splice(f.i,1);const lay=kidOf(pal,'pallay');lay.layers.forEach(L=>{if(L.pat===n.uid)L.pat=''});sel='n'+f.par.id});return true;
+ case'patDup':mutate(()=>{const c=JSON.parse(JSON.stringify(n)),taken=[];reid(c);c.uid=uid();const b0=n.name.replace(/_\d+$/,'');c.name=b0+'_'+freeNo(b0,'palpat');c.kids.forEach(k=>{const bb=k.name.replace(/_\d+$/,'');k.name=bb+'_'+freeNo(bb,'palitem',taken);taken.push(k.name)});f.par.kids.splice(f.i+1,0,c);sel='n'+c.id});return true;
+ case'addItem':mutate(()=>{const it=mk('palitem',{name:'Item_'+freeNo('Item','palitem'),q:null,lk:1});n.kids.push(it);sel='n'+it.id});return true;
+ case'itDel':mutate(()=>{f.par.kids.splice(f.i,1);sel='n'+f.par.id});return true;
+ case'itSet':teach('itSet',n);return true;
+ case'layAdd':mutate(()=>{n.layers.push({pat:'',sep:false})});return true;
+ case'layDel':mutate(()=>{n.layers.splice(+b.dataset.li,1)});return true;
+ case'pwNext':mutate(()=>{n.wz=Math.min(6,(n.wz||1)+1)});return true;
+ case'pwPrev':mutate(()=>{n.wz=Math.max(1,(n.wz||1)-1)});return true;
+ case'pwCancel':mutate(()=>{n.wz=null;delete n.app;delete n.ex});return true;
+ case'pwRedo':mutate(()=>{n.wz=1});return true;
+ case'pwTree':{const g=n.kids[0];if(g){sel='n'+g.id;renderTree()}return true}
+ case'pwManual':mutate(()=>palGenerate(n,pal,true));return true;
+ case'pwFin':mutate(()=>{palGenerate(n,pal,false);const g=n.kids[0];if(g)sel='n'+g.id});log(`${n.t==='palsep'?'Acción del separador':'En cada elemento'}: movimientos generados`,'o');return true;
+ case'pwSet':teach(n.wz===5?'pwEx':'pwApp',n);return true;
+ case'pwGo':{const st=n.wz||1,q=st===3?n.app:st===5?n.ex:palRefQ(pal,n);if(q)manual(()=>moveJ(q,60,80)).then(()=>renderCmd());return true}}
+ return false}
+function palChange(f,k,t){const n=f.n,pal=n.t==='pal'?n:palOf(n.id);let v=t.type==='checkbox'?t.checked:t.value;
+ switch(k){
+ case'depal':mutate(()=>{n.depal=v==='1'});return true;
+ case'h':mutate(()=>{n.h=Math.max(0,+v||0)});return true;
+ case'rem':mutate(()=>{n.rem=v});return true;
+ case'pfeat':return true;
+ case'bef':case'aft':mutate(()=>{n[k]=v;const t2=k==='bef'?'palbef':'palaft',i=n.kids.findIndex(x=>x.t===t2);if(v&&i<0){const x=mk(t2,{lk:1,kids:[]});if(k==='bef')n.kids.unshift(x);else n.kids.push(x)}if(!v&&i>=0)n.kids.splice(i,1)});return true;
+ case'psep':mutate(()=>{n.sep=v;const si=n.kids.findIndex(x=>x.t==='palitem'&&x.role==='sep'),pi=pal.kids.findIndex(x=>x.t==='palsep');
+  if(v){if(si<0)n.kids.push(mk('palitem',{name:'Separator',role:'sep',q:null,lk:1}));if(pi<0){const a=pal.kids.findIndex(x=>x.t==='palaft');pal.kids.splice(a<0?pal.kids.length:a,0,mk('palsep',{lk:1,kids:[]}))}}
+  else{if(si>=0)n.kids.splice(si,1);if(pi>=0)pal.kids.splice(pi,1)}});return true;
+ case'sepH':mutate(()=>{n.sepH=Math.max(0,+v||0)});return true;
+ case'lay':mutate(()=>{n.layers[+t.dataset.li].pat=v});return true;
+ case'laysep':mutate(()=>{n.layers[+t.dataset.li].sep=v});return true}
+ return false}
+/* ---- URScript ---- */
+const psM=(M,f4)=>{const T=M.slice(),s=[-1,-1,1];for(let i=0;i<3;i++){for(let j=0;j<3;j++)T[i*4+j]*=s[i]*s[j];T[i*4+3]*=s[i]}return`p[${[T[3],T[7],T[11],...K.q2rv(K.m2q(T))].map(f4).join(', ')}]`};
+function palScript(n,ind,L,kids,f4){const sq=palSeq(n),J=ind+'  ',cv=n.cnt||n.name+'_cnt',nm=n.name,each=kidOf(n,'paleach');
+ if(sq.err||!each){L.push(`${ind}# ${nm}: ${sq.err||'sin «En cada elemento»'}`);return}
+ const tcp=tcpM(),N=sq.items.length,ref=each.ref?toolOf(each.ref,tcp):sq.items[0].T,sep=kidOf(n,'palsep'),si=sepItem(n);
+ L.push(`${ind}# ${nm}: ${n.depal?'despaletizado':'paletizado'} de ${N} elementos (un elemento cada vez)`,`${ind}if ${cv} < 1 or ${cv} > ${N}:`,`${J}${cv} = 1`,`${ind}end`,`${ind}${nm}_k = ${n.depal?`${N} - ${cv}`:`${cv} - 1`}`);
+ if(n.bef){L.push(`${ind}if ${cv} == 1:`);kids(kidOf(n,'palbef'),J,null,null);L.push(`${ind}end`)}
+ const sepLayers=sq.pats.sep&&sep&&si&&si.q?sq.lay.layers.map((x,i)=>x.sep?i:-1).filter(i=>i>=0):[];
+ const sepBlock=()=>{if(!sepLayers.length)return;const sref=toolOf(sep.ref||si.q,tcp);sepLayers.forEach((li,j)=>{const k0=sq.items.findIndex(it=>it.layer===li&&it.i===0);if(k0<0)return;
+  L.push(`${ind}${j?'elif':'if'} ${nm}_k == ${k0}:`,`${J}${nm} = ${psM(K.mul(K.mul(K.tr(0,0,sq.sepZ[li]||0),toolOf(si.q,tcp)),K.inv(sref)),f4)}  # separador capa ${li+1}`);kids(sep,J,null,null)});L.push(`${ind}end`)};
+ if(!n.depal)sepBlock();
+ sq.items.forEach((it,k)=>L.push(`${ind}${k?'elif':'if'} ${nm}_k == ${k}:`,`${J}${nm} = ${psM(K.mul(it.T,K.inv(ref)),f4)}`));L.push(`${ind}end`);
+ kids(each,ind,null,null);if(n.depal)sepBlock();
+ L.push(`${ind}${cv} = ${cv} + 1`,`${ind}if ${cv} > ${N}:`);if(n.aft)kids(kidOf(n,'palaft'),J,null,null);L.push(`${J}${cv} = 1`,`${ind}end`)}
+
 
 /* ================= ejecución ================= */
 const STOP='stop';
@@ -411,7 +584,7 @@ async function gate(ctx){if(S.running)pollEvents();while(S.paused&&S.running)awa
  if(!ctx.thread&&!ctx.inEv)while(pendEv.length){const e=pendEv.shift();log('Evento: '+e.expr);await execList(e.kids,{...ctx,inEv:true})}}
 function mark(n,ctx){if(ctx&&ctx.thread)return;cur=n.id;if(CUR!==UIR)return;const r=$(`#rows .tr[data-k="n${n.id}"]`);$$('#rows .tr.cur').forEach(x=>x!==r&&x.classList.remove('cur'));if(r){r.classList.add('cur');if(!$('#pg-program').hidden)r.scrollIntoView({block:'nearest'})}$('#runLine').textContent='Línea actual: '+label(n)}
 const leaf=ctx=>{if(S.step&&!ctx.thread)S.paused=true};
-const MOTION=new Set(['move','wp','dir','home','seek','pallet','cam','grip','force','conveyor','screw']);
+const MOTION=new Set(['move','wp','dir','home','seek','pallet','pal','cam','grip','force','conveyor','screw']);
 async function execList(L,ctx){let chain=null;for(const n of L){if(n.off)continue;
  if(n.t==='elif'||n.t==='else'){if(chain!==false)continue;await gate(ctx);mark(n,ctx);const c=n.t==='else'||truthy(evalExpr(n.expr));if(c){chain=true;await execList(n.kids,ctx)}continue}
  if(n.t==='sub'||n.t==='thread'||n.t==='event'||n.t==='until'||n.t==='case'||n.t==='default'){chain=null;continue}
@@ -443,7 +616,7 @@ async function blendRun(run,ctx,m){const tcp=m.tcp==='flange'?K.I():tcpM(),{v,a}
   if(p.wp!==lastWp){lastWp=p.wp;mark(run[p.wp-1],ctx)}
   if(m.mt==='J')setQ(evalPiece(p,t),true);else ikStep(K.q2m(K.slerp(p.qa,p.qb,t),evalPiece(p,t)),tcp)});
  leaf(ctx)}
-async function execMove(n,ctx){const c={...ctx,move:n};if(n.feat!=='base'&&n.feat!=='tool'){const x=CAMX[n.feat];if(!x)throw new Error(`La característica «${n.feat}» aún no tiene valor: su Cam Locate no ha localizado ninguna pieza`);c.M=x.M;c.da=x.da}const L=n.kids.filter(k=>!k.off);let i=0;
+async function execMove(n,ctx){const c={...ctx,move:n};if(n.feat!=='base'&&n.feat!=='tool'){const x=CAMX[n.feat];if(!x)throw new Error(palNames().includes(n.feat)?`La característica «${n.feat}» solo tiene valor dentro de su nodo de paletizado`:`La característica «${n.feat}» aún no tiene valor: su Cam Locate no ha localizado ninguna pieza`);c.M=x.M;c.da=x.da}const L=n.kids.filter(k=>!k.off);let i=0;
  while(i<L.length){const k=L[i];
   if(k.t==='wp'&&!k.kids.some(x=>x.t==='until'&&!x.off)&&blendR(k,n)>0){const run=[k];let j=i+1;
    while(j<L.length&&blendR(run[run.length-1],n)>0&&L[j].t==='wp'&&!L[j].kids.some(x=>x.t==='until'&&!x.off)&&L[j].par===k.par&&(k.par!=='own'||(L[j].v===k.v&&L[j].a===k.a))){run.push(L[j]);j++}
@@ -469,7 +642,8 @@ async function execNode(n,ctx){await gate(ctx);mark(n,ctx);if(ctx.thread&&MOTION
  case'popup':{const ok=await popup(n.kind==='err'?'Error':n.kind==='warn'?'Advertencia':'Mensaje',n.text,n.kind);if(!ok)throw new Error(STOP);break}
  case'halt':{const e=new Error('Programa detenido por el nodo Detener');e.halt=true;throw e}
  case'payload':S.payload=+n.kg;log(`Carga útil: ${n.kg} kg`);break;
- case'folder':case'pre':await execList(n.kids,ctx);break;
+ case'folder':case'pre':case'palgen':case'palbef':case'palaft':case'paleach':case'palsep':await execList(n.kids,ctx);break;
+ case'pal':await execPal(n,ctx);break;case'palpats':case'palpat':case'pallay':case'palitem':break;
  case'loop':{const k='bucle_'+n.id;try{for(let i=0;n.mode==='always'||(n.mode==='n'?i<n.n:truthy(evalExpr(n.expr)));i++){V[k]=i+1;await nextFrame();await execList(n.kids,ctx)}}catch(e){if(e instanceof NoPart)log(`Bucle terminado: ${e.message}`,'o');else throw e}break}
  case'call':{const s=root.kids.find(k=>k.t==='sub'&&k.name===n.sub);if(!s)throw new Error(`Llamar: no existe el subprograma «${n.sub}»`);await execList(s.kids,ctx);break}
  case'assign':V[n.var]=evalExpr(n.expr);leaf(ctx);break;
@@ -490,11 +664,11 @@ async function execNode(n,ctx){await gate(ctx);mark(n,ctx);if(ctx.thread&&MOTION
   log(`Cam Locate: pieza ${r.id} en X ${mm(r.pose.x)}, Y ${mm(r.pose.y)} mm, ${(r.pose.a*r2d).toFixed(1)}°, puntuación ${Math.round(r.score*100)} % (${r.count} a la vista)`,'o');leaf(ctx);
   await execList(n.kids,ctx);break}
  case'grip':await gripper(n.close);leaf(ctx);break}}
-function validate(){let bad=null;const w=n=>{if(bad||n.off)return;if(n.t==='wp'&&n.wt==='fixed'&&!n.q)bad=n;(n.kids||[]).forEach(w)};w(root);if(root.preOn&&root.pre)w(root.pre);return bad}
+function validate(){let bad=null;const w=n=>{if(bad||n.off)return;if(n.t==='wp'&&n.wt==='fixed'&&!n.q||n.t==='palitem'&&!n.q)bad=n;(n.kids||[]).forEach(w)};w(root);if(root.preOn&&root.pre)w(root.pre);return bad}
 function runThread(th){(async()=>{try{while(S.running){await nextFrame();await execList(th.kids,{thread:true})}}catch(e){if(e.message!==STOP&&S.running){S.err='Hilo '+th.name+': '+e.message;log(S.err,'e');stopRun();popup('Parada',S.err+'.','err',true)}}})()}
 async function run(step,fs,remote){if(S.estop||S.sgStop||!S.power&&!S.running){if(remote)log('Arranque remoto rechazado: el robot no está en Normal','e');else cantProceed();return}if(S.running){S.step=!!step;S.paused=false;return}
  if(mo)return;if(!root.kids.some(k=>!['sub','thread','event','comment'].includes(k.t))){log('El programa está vacío','e');return}
- const bad=validate();if(bad){sel='n'+bad.id;renderTree();popup('No se puede ejecutar',`El punto de paso «${bad.name}» no está definido.`,'err',true);return}
+ const bad=validate();if(bad){sel='n'+bad.id;renderTree();popup('No se puede ejecutar',bad.t==='palitem'?`El elemento «${bad.name}» del palé no está definido.`:`El punto de paso «${bad.name}» no está definido.`,'err',true);return}
  if(S.recov){popup('Modo de recuperación','No se pueden ejecutar programas en modo de recuperación. Mueve el brazo dentro de los límites de seguridad desde Mover o con Freedrive.','err',true);return}
  if(!fs&&!remote&&!await moveIntoPos(firstQ()))return;if(S.running||mo)return;
  for(const k in V)delete V[k];for(const k in CAMX)delete CAMX[k];timers={};
@@ -504,16 +678,17 @@ async function run(step,fs,remote){if(S.estop||S.sgStop||!S.power&&!S.running){i
  events=root.kids.filter(k=>k.t==='event'&&!k.off);evPrev=new Map();pendEv=[];root.kids.filter(k=>k.t==='thread'&&!k.off).forEach(runThread);
  if(CUR===UIR&&!$('#pg-program').hidden&&!$('#cmd').hidden)setRT('gfx');
  try{if(fs){log('Ejecución desde la selección: '+label(fs.at(-1)));await nextFrame();await execFrom(root.kids,fs,0)}else{if(root.preOn&&root.pre&&!root.pre.off)await execList(root.pre.kids,{});do{await nextFrame();await execList(root.kids,{})}while(root.loop&&S.running)}log('Programa terminado','o')}
- catch(e){if(e.message===STOP)log('Programa detenido');else if(e.halt)log(e.message);else{S.err=e.message;log(e.message,'e');popup(e instanceof NoPart?'Cam Locate':'Parada',e.message+'.','err',true)}}
+ catch(e){if(e.message===STOP)log('Programa detenido');else if(e.halt)log(e.message);else if(e instanceof NoPart&&root.loop)log('Programa terminado: '+e.message,'o');else{S.err=e.message;log(e.message,'e');popup(e instanceof NoPart?'Cam Locate':'Parada',e.message+'.','err',true)}}
  S.running=false;S.paused=false;S.step=false;cur=null;renderTree()}
 function stopRun(){S.running=false;S.paused=false;S.step=false;stopMotion(STOP);waits.forEach(w=>w.rej(new Error(STOP)));waits=[];closePopup(false)}
 $('#play').onclick=()=>{if(S.running&&!S.paused&&!S.step){S.paused=true;return}run(false)};$('#stepB').onclick=()=>run(true);$('#stop').onclick=stopRun;
 async function manual(fn){if(S.running||mo)return;if(!S.power){cantProceed();return}S.err='';try{await fn()}catch(e){if(e.message!==STOP){S.err=e.message;log(e.message,'e')}}}
-function urscript(sub,sm){const f4=v=>v.toFixed(4),L=['def '+root.name.replace(/\W/g,'_')+'():',`  set_tcp(p[0, 0, ${f4(S.tcpZ)}, 0, 0, 0])`,...root.vars.map(v=>`  ${v.name} = ${v.expr}`)];
+function urscript(sub,sm){const f4=v=>v.toFixed(4),L=['def '+root.name.replace(/\W/g,'_')+'():',`  set_tcp(p[0, 0, ${f4(S.tcpZ)}, 0, 0, 0])`,...root.vars.map(v=>`  ${v.name} = ${v.expr}`)];{const wv=n=>{if(n.t==='pal'&&!n.off)L.push(`  ${n.cnt||n.name+'_cnt'} = 1`);(n.kids||[]).forEach(wv)};wv(root)}
  const ps=q=>{const T=toolOf(q).slice();for(let i=0;i<8;i++)T[i]=-T[i];return`p[${[T[3],T[7],T[11],...K.q2rv(K.m2q(T))].map(f4).join(', ')}]`};
  let NX=null;const seq=(a,ind,m,rel)=>(a||[]).forEach((k,i)=>{let j=i+1;while(a[j]&&a[j].off)j++;NX=a[j]||null;w(k,ind,m,rel)}),kids=(n,ind,m,rel)=>seq(n.kids,ind,m,rel);
  const w=(n,ind,m,rel)=>{if(n.off)return;const r=x=>rel?`pose_trans(${rel}, ${x})`:x,J=ind+'  ';switch(n.t){
-  case'move':kids(n,ind,n,camFvs().includes(n.feat)?n.feat:(rel==='palet'?rel:null));break;
+  case'move':kids(n,ind,n,camFvs().includes(n.feat)||palNames().includes(n.feat)?n.feat:(rel==='palet'?rel:null));break;
+  case'pal':palScript(n,ind,L,kids,f4);break;case'palgen':case'palbef':case'palaft':case'paleach':case'palsep':kids(n,ind,m,rel);break;case'palpats':case'pallay':case'palpat':case'palitem':break;
   case'wp':{const mt=m?m.mt:'J',sp=spdOf(n,m||fill({t:'move'})),br=m?blendR(n,m)/1000:0,tail=`${mt==='J'?`a=${(sp.a*d2r).toFixed(3)}, v=${(sp.v*d2r).toFixed(3)}`:`a=${(sp.a/1000).toFixed(3)}, v=${(sp.v/1000).toFixed(3)}`}${br?`, r=${f4(br)}`:''})  # ${n.name}`;
    const tgt=n.wt==='var'?n.vname:n.wt==='rel'?`pose_add(get_actual_tcp_pose(), ${n.rel&&n.rel.to?`p[${[0,1,2].map(i=>f4((i<2?-1:1)*(K.pos(toolOf(n.rel.to))[i]-K.pos(toolOf(n.rel.from))[i]))).join(', ')}, 0, 0, 0]`:'?'})`:n.q?(!rel?`[${n.q.map(f4).join(', ')}]`:r(`get_forward_kin([${n.q.map(f4).join(', ')}])`)):null;
    if(!tgt){L.push(`${ind}# ${n.name}: sin definir`);break}const U=n.kids.filter(k=>k.t==='until');if(U.length)L.push(`${ind}# Hasta: ${U.map(label).join(' / ')} (se vigila durante el movimiento)`);
@@ -561,13 +736,14 @@ function urpXml(){
  const wpE=(n,m)=>{const mt=m?m.mt:'J',mp={};if(n.par==='own')Object.assign(mp,mt==='J'?{jointSpeed:f(n.v*d2r),jointAcceleration:f(n.a*d2r),cartesianSpeed:'0.25',cartesianAcceleration:'1.2'}:{jointSpeed:'1.0471975511965976',jointAcceleration:'1.3962634015954636',cartesianSpeed:f(n.v/1000),cartesianAcceleration:f(n.a/1000)});
   const br=m?blendR(n,m):0;if(br>0||n.par==='own')mp.blendRadius=f(br/1000);
   return E('Waypoint',{type:'Fixed',name:wpName(n.name||'Waypoint'),kinematicsFlags:'4'},[E('motionParameters',mp),E('position',{},[E('JointAngles',{angles:n.q.map(f).join(', ')}),E('TCPOffset',{pose:tcp}),kinE('Kinematics')]),E('BaseToFeature',{pose:'0.0, 0.0, 0.0, 0.0, 0.0, 0.0'})])};
+ const wpU=n=>E('Waypoint',{type:'Fixed',name:wpName(n.name||'Waypoint'),kinematicsFlags:'-1'},[E('motionParameters',{})]);
  const kinE=t=>E(t,{status:'NOT_INITIALIZED',validChecksum:'false'},[E('deltaTheta',{value:'0.0, 0.0, 0.0, 0.0, 0.0, 0.0'}),E('a',{value:'0.0, -0.24355, -0.2132, 0.0, 0.0, 0.0'}),E('d',{value:'0.15185, 0.0, 0.0, 0.13105, 0.08535, 0.0921'}),E('alpha',{value:'1.570796327, 0.0, 0.0, 1.570796327, -1.570796327, 0.0'}),E('jointChecksum',{value:'-1, -1, -1, -1, -1, -1'})]);
  const moveE=(mt,v,a,kids)=>E('Move',{motionType:'Move'+mt,speed:f(v),acceleration:f(a),useActiveTCP:'true',positionType:'CartesianPose',optimoveEnabled:'false',optiMoveSpeed:'0.3',optiMoveAcceleration:'0.09'},[feat(),E('children',{},kids.length?kids:[E('Placeholder')])]);
  const list=(L,m)=>{const o=[];L.forEach(n=>{const e=node(n,m);if(e)o.push(...[].concat(e))});return o},ch=(L,m)=>E('children',{},(x=>x.length?x:[E('Placeholder')])(list(L,m)));
  const subDef=s=>E('subprogram',{name:uniq(s.name),keepHidden:'false',keepSynchronizedWithDisk:'false'},[ch(s.kids,null)]);
  const node=(n,m)=>{if(n.off)return null;switch(n.t){
   case'move':{if(camFvs().includes(n.feat))notes.push('Move con característica de Cam Locate exportado con las posiciones enseñadas (absolutas)');
-   const kids=[];n.kids.forEach(k=>{const e=k.t==='wp'?(k.wt==='fixed'&&k.q?wpE(k,n):k.wt==='fixed'?E('Comment',{comment:(k.name||'Punto')+': sin definir'}):scrOf(k,n,'Punto de paso relativo o variable exportado como Script')):node(k,n);if(e)kids.push(...[].concat(e));
+   const kids=[];n.kids.forEach(k=>{const e=k.t==='wp'?(k.wt==='fixed'&&k.q?wpE(k,n):k.wt==='fixed'?wpU(k):scrOf(k,n,'Punto de paso relativo o variable exportado como Script')):node(k,n);if(e)kids.push(...[].concat(e));
     if(k.t==='wp'&&k.kids&&k.kids.some(u=>u.t==='until'&&!u.off))notes.push('Las condiciones «Hasta» no se exportan');});
    return moveE(n.mt,n.mt==='J'?n.vj*d2r:n.vl/1000,n.mt==='J'?n.aj*d2r:n.al/1000,kids)}
   case'wp':return n.wt==='fixed'&&n.q?moveE('J',1.0471975511965976,1.3962634015954636,[wpE(n,null)]):scrOf(n,m);
@@ -589,8 +765,38 @@ function urpXml(){
   case'grip':notes.push('La pinza se exporta como rq_open_and_wait()/rq_close_and_wait(): necesita el URCap de la pinza Robotiq en el robot');return scrOf(n,m);
   case'cam':notes.push('Cam Locate necesita el URCap de Robotiq: se exporta como carpeta; añade el nodo Cam Locate real y mete dentro sus movimientos');
    return E('Folder',{name:'Cam Locate '+n.fv,keepHidden:'false'},[ch([fill({id:-1,t:'comment',text:`Cam Locate (Robotiq): enseñar de nuevo y mover aquí dentro los nodos. Foto en [${n.snap.map(x=>(x*r2d).toFixed(1)).join(', ')}] grados`}),...n.kids],m)]);
+  case'pal':return palUrp(n);
   case'sub':case'thread':case'event':case'until':case'case':case'default':return null;
   default:return scrOf(n,m,label(n)+': exportado como Script')}};
+ const palUrp=n=>{const CA=(cls,type,dm,kids,lock)=>E('Contributed',{strategyClass:cls,strategyProgramNodeType:type,strategyURCapDeveloper:'Universal Robots',strategyURCapName:'polyscope-pallet-impl'},[E('dataModel',{},dm),...(lock?[E('state',{isChildrenLocked:'true'})]:[]),...(kids?[E('children',{},kids.length?kids:[E('Placeholder')])]:[])]);
+  const D=(k,v)=>E('data',{key:k,value:String(v)}),xch=t=>[...String(t)].map(c=>E('ExpressionChar',{character:c}));
+  const VE=(key,name,init)=>E('Variable',{key},[E('variable',{name,prefersPersistentValue:'false',favourite:'false'},[E('initializeExpression',{},init||[])])]);
+  const JP=(key,q)=>E('JointPositions',{key},q.map((a,i)=>E('JointPosition',{key:`[${i+1}]`},[E('Angle',{key:'pos',value:f(a),unit:'RAD'})])));
+  const zero='[0.0, 0.0, 0.0, 0.0, 0.0, 0.0]',cal=p=>[D(p+'calibrationDeltaTheta',zero),D(p+'calibrationA','[0.0, -0.24355, -0.2132, 0.0, 0.0, 0.0]'),D(p+'calibrationD','[0.15185, 0.0, 0.0, 0.13105, 0.08535, 0.0921]'),D(p+'calibrationAlpha','[1.570796327, 0.0, 0.0, 1.570796327, -1.570796327, 0.0]'),D(p+'calibrationJointChecksum','[-1, -1, -1, -1, -1, -1]'),D(p+'calibrationStatus','0'),D(p+'calibrationValidChecksum','false'),D(p+'baseToFeature',zero),D(p+'TCPOffset',`[0.0, 0.0, ${f(S.tcpZ)}, 0.0, 0.0, 0.0]`)];
+  const psPose=q=>{const T=toolOf(q).slice();for(let i=0;i<8;i++)T[i]=-T[i];return[T[3],T[7],T[11],...K.q2rv(K.m2q(T))]};
+  const PoseE=(key,p)=>E('Pose',{key},[E('Position',{key:'posePosition'},['X','Y','Z'].map((a,i)=>E('Length',{key:a,value:f(p[i]),unit:'M'}))),E('Rotation',{key:'poseRotation'},['RX','RY','RZ'].map((a,i)=>E('Angle',{key:a,value:f(p[3+i]),unit:'RAD'})))]);
+  const pats=kidOf(n,'palpats'),lay=kidOf(n,'pallay'),each=kidOf(n,'paleach'),sep=kidOf(n,'palsep'),bef=kidOf(n,'palbef'),aft=kidOf(n,'palaft'),PT={grid:'GRID',line:'LINE',irreg:'IRREGULAR'},IU=new Map(),nm=ident(n.name);
+  const itemE=(k,pt,i)=>{const u=uid();IU.set(k,u);return CA('PositionNode','Item',[D('UUID',u),D('patternType',pt),D('index',i),...cal(''),VE('variable',ident(k.name)),...(k.q?[JP('jointpositions',k.q)]:[])],null)};
+  const patE=p=>CA('PatternNode','Pattern',[D('UUID',p.uid),D('patternType',PT[p.pt]),...(p.pt==='grid'?[D('rows',Math.round(p.rows)),D('columns',Math.round(p.cols))]:p.pt==='line'?[D('objects',Math.round(p.n))]:[]),VE('nameVariable',ident(p.name))],p.kids.map((k,i)=>itemE(k,PT[p.pt],i)),true);
+  const refVar=E('variable',{featureName:'referencePoint'}),sepVar=E('variable',{featureName:'separatorPoint'});
+  const genMoves=(x,refQ)=>{const g=x.t==='palsep'?x:kidOf(x,'palgen');if(!g)return list(x.kids,null);const isS=x.t==='palsep',rN=isS?'separatorPoint':'referencePoint',rV=isS?sepVar:refVar;const rp=refQ?psPose(refQ).map(f).join(', '):'0.0, 0.0, 0.0, 0.0, 0.0, 0.0';let first=true;
+   const mvE=m=>{const fe=first?E('feature',{class:'GeomFeatureReference',referencedName:rN}):Object.assign(E('feature',{class:'GeomFeatureVariable'}),{ref:rV});first=false;
+    const wps=m.kids.filter(k=>k.t==='wp'&&!k.off).map(k=>{if(!k.q)return wpU(k);const w=wpE(k,m);const b=w.kids.find(y=>y.tag==='BaseToFeature');if(b)b.a.pose=rp;return w});
+    return E('Move',{motionType:'Move'+m.mt,speed:f(m.mt==='J'?m.vj*d2r:m.vl/1000),acceleration:f(m.mt==='J'?m.aj*d2r:m.al/1000),useActiveTCP:'true',positionType:'CartesianPose',optimoveEnabled:'false',optiMoveSpeed:'0.3',optiMoveAcceleration:'0.09'},[fe,E('children',{},wps.length?wps:[E('Placeholder')])])};
+   const kids=[];g.kids.filter(k=>!k.off).forEach(k=>{const e=k.t==='move'&&k.feat===n.name?mvE(k):k.t==='folder'&&k.lk?E('Folder',{name:k.name==='Coger separador'?'Pick Up Separator':'Tool action',keepHidden:'false'},[ch(k.kids,null)]):node(k,null);if(e)kids.push(...[].concat(e))});
+   return isS?kids:[CA('GeneratedMovementNode','Generated Movements',[],kids,true)]};
+  const wDM=x=>{const g=kidOf(x,'palgen'),W=[];const w=y=>{if(y.t==='wp')W.push(y);(y.kids||[]).forEach(w)};if(g)w(g);const A=W[0],X=W[W.length-1];
+   return[...cal('Approach_'),...cal('Exit_'),D('currentWizardState',x.done?'LANDING':'SHOW_INFO'),...(x.t==='paleach'?[D('selectedPattern',(lay.layers[0]||{}).pat||''),D('selectedPosition',firstU())]:[]),...(A&&A.q?[JP('Approach_jointpositions',A.q)]:[]),...(X&&X.q?[JP('Exit_jointpositions',X.q)]:[]),...(x.ref?[PoseE('refBaseToFeature',[0,0,0,0,0,0]),PoseE('refPose',psPose(x.ref))]:[])]};
+  const firstU=()=>{const p0=pats.kids.find(k=>k.t==='palpat'&&k.uid===(lay.layers[0]||{}).pat);return p0&&p0.kids[0]?IU.get(p0.kids[0])||'':''};
+  const pk=[];if(n.bef&&bef)pk.push(CA('ActionBeforeNode','Action before palletizing',[],list(bef.kids,null)));
+  pk.push(CA('PatternsNode','Patterns',[D('separator',!!pats.sep),E('Length',{key:'separatorHeight',value:f((+pats.sepH||0)/1000),unit:'M'})],pats.kids.map(k=>k.t==='palpat'?patE(k):itemE(k,'SEPARATOR',0)),true));
+  pk.push(CA('LayersNode','Layers',[D('selectedPatterns','['+lay.layers.map(L=>L.pat).join(', ')+']'),D('separators','['+lay.layers.map(L=>!!L.sep).join(', ')+']')],null));
+  pk.push(CA('AtEachPositionNode','At Each Item',wDM(each),each.kids.length?genMoves(each,each.ref):[]));
+  if(sep&&pats.sep)pk.push(CA('SeparatorActionNode','Separator Action',[D('currentWizardState',sep.done?'LANDING':'SHOW_INFO')],sep.kids.length?genMoves(sep,sep.ref):[]));
+  if(n.aft&&aft)pk.push(CA('ActionAfterNode','Action after palletizing',[],list(aft.kids,null)));
+  const dm=[D('palletFeature','Base'),D('isPalletizing',!n.depal),D('beforeSelected',!!n.bef),D('afterSelected',!!n.aft),E('Variable',{key:'referencePoint'},[refVar]),E('Variable',{key:'separatorPoint'},[sepVar]),VE('qNearApproach','qNearApproach',xch('[0,0,0,0,0,0]')),VE('name',nm),VE('globalCountingVariable',ident(n.cnt||n.name+'_cnt'),xch('1')),VE('layerNumberVariable',nm+'_lno',xch('1')),VE('layerCountingVariable',nm+'_lct',xch('1')),VE('handleSeparatorVariable',nm+'_sep',[E('ExpressionToken',{token:'False'})]),VE('totalCountVariable',nm+'_tct',xch('1')),E('Length',{key:'objectHeight',value:f((+n.h||0)/1000),unit:'M'})];
+  notes.push('Paletizado exportado como nodo Paletizado de PolyScope (patrones, capas, En cada elemento)');if(n.rem)notes.push('«Recordar la última posición» no se exporta: márcalo en PolyScope');
+  return CA('PalletNode','Palletizing',dm,pk,true)};
  const top=[E('InitVariablesNode')];
  const pre=[...root.vars.map(v=>fill({id:-1,t:'assign',var:v.name,expr:v.expr})),...(root.preOn&&root.pre?root.pre.kids:[])];
  const evs=root.kids.filter(k=>k.t==='event'&&!k.off);if(evs.length)notes.push('Los nodos Evento se exportan como un hilo de Script');
@@ -604,7 +810,7 @@ function urpXml(){
  const path=new Map(),walk=(e,p)=>{path.set(e,p);const cnt={};e.kids.forEach(k=>{k.par=e;cnt[k.tag]=(cnt[k.tag]||0)+1;walk(k,p.concat(cnt[k.tag]>1?`${k.tag}[${cnt[k.tag]}]`:k.tag))})};walk(doc,['URProgram']);
  const rel=(a,b)=>{const A=path.get(a),B=path.get(b);let i=0;while(i<A.length&&i<B.length&&A[i]===B[i])i++;return[...Array(A.length-i).fill('..'),...B.slice(i)].join('/')};
  const out=['<?xml version="1.0" encoding="UTF-8"?>'],ser=(e,d)=>{const ind='  '.repeat(d),at=Object.entries(e.a).map(([k,v])=>` ${k}="${xe(v)}"`).join('');
-  if(e.ref){out.push(`${ind}<${e.tag} reference="${rel(e,e.ref)}"/>`);return}
+  if(e.ref){out.push(`${ind}<${e.tag}${at} reference="${rel(e,e.ref)}"/>`);return}
   if(e.text!=null){out.push(`${ind}<${e.tag}${at}>${xe(e.text)}</${e.tag}>`);return}
   if(!e.kids.length){out.push(`${ind}<${e.tag}${at}/>`);return}out.push(`${ind}<${e.tag}${at}>`);e.kids.forEach(k=>ser(k,d+1));out.push(`${ind}</${e.tag}>`)};
  ser(doc,0);return{xml:out.join('\n')+'\n',notes:[...new Set(notes)]}}
@@ -644,11 +850,36 @@ function urpImport(xmlText){
  const skipped={},subs=new Map(),warn=n=>{skipped[n]=(skipped[n]||0)+1};
  const subOf=e=>{e=deref(e);if(!e)return null;let s=subs.get(e);if(!s){s=mk('sub',{name:e.getAttribute('name')||'SubProgram'});subs.set(e,s);s.kids=list(chs(e),null)}return s};
  const list=(L,m)=>{const o=[];for(const e of L){const n=node(e,m);if(n)o.push(...[].concat(n))}return o};
+
+ const palIn=e=>{const dm=x=>ch(x,'dataModel'),dk=x=>kidsOf(dm(x)),dv=(x,k)=>{const d=dk(x).find(c=>c.nodeName==='data'&&c.getAttribute('key')===k);return d?d.getAttribute('value'):null};
+  const vname=(x,k)=>{const v=dk(x).find(c=>c.nodeName==='Variable'&&c.getAttribute('key')===k);const w=v&&deref(ch(v,'variable'));return w&&w.getAttribute('name')};
+  const jq=(x,k)=>{const J=dk(x).find(c=>c.nodeName==='JointPositions'&&c.getAttribute('key')===k);if(!J)return null;const q=kidsOf(J).map(j=>{const a=ch(j,'Angle');return num(a&&a.getAttribute('value'))});return q.length===6?q:null};
+  const len=(x,k)=>{const L=dk(x).find(c=>c.nodeName==='Length'&&c.getAttribute('key')===k);return L?num(L.getAttribute('value'))*1000:0},sc=x=>x.getAttribute('strategyClass'),PTi={GRID:'grid',LINE:'line',IRREGULAR:'irreg'};
+  const name=vname(e,'name')||'Pallet_1',n=mk('pal',{name,cnt:vname(e,'globalCountingVariable')||name+'_cnt',uid:uid(),depal:dv(e,'isPalletizing')==='false',bef:dv(e,'beforeSelected')==='true',aft:dv(e,'afterSelected')==='true',h:+len(e,'objectHeight').toFixed(2),kids:[]});
+  for(const c of chs(e)){const s=sc(c);
+   if(s==='ActionBeforeNode'||s==='ActionAfterNode'){const x=mk(s==='ActionBeforeNode'?'palbef':'palaft',{lk:1});x.kids=list(chs(c),null);n.kids.push(x)}
+   else if(s==='PatternsNode'){const P=mk('palpats',{lk:1,sep:dv(c,'separator')==='true',sepH:+len(c,'separatorHeight').toFixed(2)||1,kids:[]});
+    for(const p of chs(c)){if(sc(p)==='PatternNode'){const pp=mk('palpat',{lk:1,pt:PTi[dv(p,'patternType')]||'irreg',uid:dv(p,'UUID')||uid(),name:vname(p,'nameVariable')||'Pattern',rows:+dv(p,'rows')||4,cols:+dv(p,'columns')||3,n:+dv(p,'objects')||3,kids:[]});
+      pp.kids=chs(p).filter(i=>sc(i)==='PositionNode').map(i=>mk('palitem',{lk:1,name:vname(i,'variable')||'Item',q:jq(i,'jointpositions')}));P.kids.push(pp)}
+     else if(sc(p)==='PositionNode')P.kids.push(mk('palitem',{lk:1,role:'sep',name:vname(p,'variable')||'Separator',q:jq(p,'jointpositions')}))}
+    n.kids.push(P)}
+   else if(s==='LayersNode'){const a=(dv(c,'selectedPatterns')||'').replace(/[\[\]\s]/g,'').split(',').filter(Boolean),b=(dv(c,'separators')||'').replace(/[\[\]\s]/g,'').split(',');n.kids.push(mk('pallay',{lk:1,layers:a.length?a.map((u,i)=>({pat:u,sep:b[i]==='true'})):[{pat:'',sep:false}]}))}
+   else if(s==='AtEachPositionNode'||s==='SeparatorActionNode'){const x=mk(s==='AtEachPositionNode'?'paleach':'palsep',{lk:1,kids:[]}),g=chs(c).find(k=>sc(k)==='GeneratedMovementNode');
+    const sepI=s==='SeparatorActionNode'&&!g&&chs(c).some(k=>k.nodeName==='Move');
+    if(g||sepI){const gen=mk('palgen',{lk:1,kids:[]});for(const k of chs(g||c)){if(k.nodeName==='dataModel')continue;if(k.nodeName==='Move'){const mv=node(k,null);if(mv){mv.feat=name;mv.lk=1;mv.kids.forEach(w=>{w.lk=1});gen.kids.push(mv)}}
+      else if(k.nodeName==='Folder'){const fo=mk('folder',{name:k.getAttribute('name')==='Pick Up Separator'?'Coger separador':'Acción de herramienta',lk:1});fo.kids=list(chs(k),null);gen.kids.push(fo)}else{const o=node(k,null);if(o)gen.kids.push(...[].concat(o))}}
+     const W=[];gen.kids.forEach(m=>{if(m.t==='move')m.kids.forEach(w=>{if(w.t==='wp')W.push(w)})});x.kids=sepI?gen.kids:[gen];x.done=true;x.ref=W[1]&&W[1].q?W[1].q.slice():null}
+    n.kids.push(x)}
+   else{warn('Palletizing: '+s)}}
+  if(!kidOf(n,'palpats'))n.kids.push(mk('palpats',{lk:1,kids:[]}));if(!kidOf(n,'pallay'))n.kids.push(mk('pallay',{lk:1,layers:[{pat:'',sep:false}]}));if(!kidOf(n,'paleach'))n.kids.push(mk('paleach',{lk:1,kids:[]}));
+  const ord=['palbef','palpats','pallay','paleach','palsep','palaft'];n.kids.sort((a,b)=>ord.indexOf(a.t)-ord.indexOf(b.t));return n};
  const node=(e,m)=>{const t=e.nodeName;switch(t){
   case'Placeholder':return null;
+  case'Contributed':{const sc=e.getAttribute('strategyClass'),ty=e.getAttribute('strategyProgramNodeType')||sc;if(sc==='PalletNode')return palIn(e);warn('URCap: '+ty);return mk('comment',{text:'Nodo de URCap no importado: '+ty})}
   case'Move':{const mt=({MoveJ:'J',MoveL:'L',MoveP:'P'})[e.getAttribute('motionType')]||'J',v=num(e.getAttribute('speed'),mt==='J'?1.047:0.25),a=num(e.getAttribute('acceleration'),mt==='J'?1.396:1.2);
    const n=mk('move',mt==='J'?{mt,vj:+(v*r2d).toFixed(1),aj:+(a*r2d).toFixed(1)}:{mt,vl:+(v*1000).toFixed(0),al:+(a*1000).toFixed(0)});n.kids=list(chs(e),n);return n}
   case'Waypoint':{const nm=e.getAttribute('name')||'Waypoint',ty=e.getAttribute('type')||'Fixed',pos=ch(e,'position'),ja=pos&&ch(pos,'JointAngles');
+   if(ty==='Fixed'&&!pos)return mk('wp',{name:nm,wt:'fixed',q:null,stop:true,r:10,par:'shared'});
    if(ty!=='Fixed'||!ja){warn('Waypoint '+ty);return mk('comment',{text:`Punto de paso ${nm} (${ty}): no importado`})}
    const q=ja.getAttribute('angles').split(',').map(x=>num(x));if(q.length!==6)return mk('comment',{text:`Punto de paso ${nm}: sin ángulos`});
    const mp=ch(e,'motionParameters'),o={name:nm,wt:'fixed',q,stop:true,r:10,par:'shared'};
@@ -842,7 +1073,7 @@ $('#modal').addEventListener('click',async e=>{if(!W)return;const cv=e.target.cl
 function popupInline(t){const m=$('#wzMsg')||Object.assign(document.createElement('p'),{id:'wzMsg',className:'noc'});m.textContent=t;$('.wzs').appendChild(m)}
 /* fijar punto de paso: ir a Mover y confirmar con OK / Cancelar */
 let PEND=null;const goPage=pg=>{const b=$(`.tt button[data-page="${pg}"]`);if(!PEND)b.dataset.back='1';b.click()};
-const TEACH_T={home:'Fijar posición Home',set:'Fijar punto de paso',relFrom:'Fijar punto de origen',relTo:'Fijar punto de destino'};
+const TEACH_T={itSet:'Fijar elemento',pwApp:'Fijar aproximación',pwEx:'Fijar salida',home:'Fijar posición Home',set:'Fijar punto de paso',relFrom:'Fijar punto de origen',relTo:'Fijar punto de destino'};
 function allWps(){const a=[];const w=n=>{if(n.t==='wp')a.push(n);(n.kids||[]).forEach(w)};w(root);if(root.pre)w(root.pre);return a}
 const linkedTo=n=>n&&n.t==='wp'&&n.wt==='fixed'?allWps().filter(x=>x!==n&&x.wt==='fixed'&&x.name===n.name):[];
 function syncLink(n){if(n&&n.q)linkedTo(n).forEach(x=>{x.q=n.q.slice()})}
@@ -864,7 +1095,7 @@ async function renameWp(n){const me=UIR,v=await promptName('Nombre del punto de 
 function teach(a,n){if(S.running){log('Detén el programa antes de fijar puntos','e');return}PEND={a,id:n&&n.id,sel,back:n?'program':'install'};goPage('move');
  $('#tchT').textContent=n?`${TEACH_T[a]}: ${n.name||label(n)}`:TEACH_T[a];$('#tchBar').hidden=false;$('#tchOk').focus()}
 function endTeach(ok){const P=PEND;PEND=null;$('#tchBar').hidden=true;if(!P)return;if(P.a==='home'){if(ok){S.home=S.q.slice();syncHome();save();log('Posición Home fijada','o')}goPage('install');return}const f=find(P.id);
- if(ok&&f){const n=f.n,q=S.q.slice();mutate(()=>{if(P.a==='set'){if(isHome(n)){S.home=q.slice();syncHome()}else{n.q=q;syncLink(n)}}else if(P.a==='relFrom')n.rel={from:q,to:null};else n.rel={from:n.rel&&n.rel.from||q,to:q}});log(`${TEACH_T[P.a]}: ${n.name||label(n)}`,'o')}
+ if(ok&&f){const n=f.n,q=S.q.slice();mutate(()=>{if(P.a==='itSet')n.q=q;else if(P.a==='pwApp')n.app=q;else if(P.a==='pwEx')n.ex=q;else if(P.a==='set'){if(isHome(n)){S.home=q.slice();syncHome()}else{n.q=q;syncLink(n)}}else if(P.a==='relFrom')n.rel={from:q,to:null};else n.rel={from:n.rel&&n.rel.from||q,to:q}});log(`${TEACH_T[P.a]}: ${n.name||label(n)}`,'o')}
  else if(!ok)log('Punto de paso sin cambios');sel=P.sel;goPage('program');renderTree()}
 $('#tchOk').onclick=()=>{if(mo)return;endTeach(true)};$('#tchNo').onclick=()=>endTeach(false);
 /* mover */
@@ -1226,7 +1457,7 @@ $('#play').addEventListener('click',e=>{if(!S.manual||S.running)return;e.stopImm
 pmenu.addEventListener('click',e=>{const b=e.target.closest('[data-pm]');if(!b)return;pmenu.hidden=true;if(b.dataset.pm==='all')run(false);else playSel()});
 document.addEventListener('click',e=>{if(!pmenu.hidden&&!e.target.closest('#pmenu,#play'))pmenu.hidden=true});
 /* Mover robot a posición */
-function firstQ(){let q=null;const w=n=>{if(q||n.off)return;if(n.t==='wp'){if(n.wt==='fixed'&&n.q)q=n.q;return}if(['sub','thread','event','cam','pallet','comment','if','switch'].includes(n.t))return;(n.kids||[]).forEach(w)};if(root.preOn&&root.pre)w(root.pre);root.kids.forEach(w);return q}
+function firstQ(){let q=null;const w=n=>{if(q||n.off)return;if(n.t==='wp'){if(n.wt==='fixed'&&n.q)q=n.q;return}if(['sub','thread','event','cam','pallet','pal','comment','if','switch'].includes(n.t))return;(n.kids||[]).forEach(w)};if(root.preOn&&root.pre)w(root.pre);root.kids.forEach(w);return q}
 function moveIntoPos(qt,lbl='Mover robot a'){if(!qt)return Promise.resolve(true);const q0=S.q.slice(),D0=Math.max(...qt.map((x,i)=>Math.abs(x-q0[i])));if(D0<0.002)return Promise.resolve(true);const me=CUR;
  $('#mT').textContent=(ROBOTS.length>1?me.name+' · ':'')+'Mover robot a posición';$('#modal').classList.add('wide');
  $('#mB').innerHTML=`<p>Mantén pulsado <b>${lbl}</b> para llevar el brazo a la posición de inicio. La animación (sombra azul en la vista 3D) muestra el movimiento: compárala con el robot real para que no choque con nada. Si sueltas el botón, el brazo se para.</p><div class="mrp"><button class="btn pri" id="autoMv">${lbl}</button><div class="mrb"><i id="mrBar"></i></div><span class="mut" id="mrSt">0 %</span></div>`;
@@ -1415,7 +1646,7 @@ if(!SH.parts.length&&!localStorage.getItem('ur3sim.v2'))SH.parts=DEF_PARTS.map((
 activate(UIR);setQ(S.q||READY,false);renderTree();renderInst();renderRSel();bg();applyCam();setRT('gfx');
 log('Listo. Pulsa ▶ en la barra inferior para ejecutar el ejemplo: Cam Locate coge las tres piezas y las deja en el palé.');
 $('#langSel').value=I18N.lang;$('#langSel').onchange=e=>I18N.set(e.target.value);$('#mB').addEventListener('change',e=>{if(e.target.id==='prefLang')I18N.set(e.target.value)});I18N.start();if(I18N.lang!=='es')I18N.set(I18N.lang);
-window.UR3SIM={I18N,get root(){return root},mk,urpXml,gzipBytes,zipFiles,urscript,renderTree};
+window.UR3SIM={I18N,get root(){return root},mk,urpXml,gzipBytes,zipFiles,urscript,renderTree,get LOG(){return LOG},get V(){return V},get S(){return S},palSeq,urpImport,adopt,down,ikAny,setQ,READY};
 requestAnimationFrame(frame);
 setTimeout(gsDlg,300);
 }
