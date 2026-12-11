@@ -276,7 +276,7 @@ $('#bSup').onclick=()=>{const f=selNode();if(f&&f.par)mutate(()=>{f.n.off=!f.n.o
 $('#search').oninput=()=>renderTree();
 /* etiquetas */
 const AX='XYZ',dirTxt=n=>`${n.fr==='base'?'Base':'Herramienta'} ${AX[n.ax]}${n.sg>0?'+':'−'}`;
-function label(n){switch(n.t){case'root':return'Programa del robot';case'pre':return'Secuencia previa al inicio';case'move':return'Move'+n.mt;case'wp':return n.name;case'dir':return'Dirección: '+dirTxt(n);
+function label(n){switch(n.t){case'root':return'Programa del robot';case'pre':return'Secuencia previa al inicio';case'move':return'Move'+n.mt;case'wp':return n.name+(linkedTo(n).length?' (enlazado)':'');case'dir':return'Dirección: '+dirTxt(n);
  case'until':return'Hasta: '+(n.ut==='dist'?`distancia ${n.dist} mm`:n.ut==='contact'?'contacto de la herramienta':n.ut==='io'?`DO[${n.ch}] = ${n.on?'On':'Off'}`:n.expr);
  case'wait':return n.wt==='time'?`Esperar: ${f1(+n.sec)} s`:'Esperar hasta: '+n.expr;case'set':return n.k==='bo'?`Ajustar: GP_bool_out[${n.ch}] = ${n.on?'True':'False'}`:n.k==='io'?`Ajustar: GP_int_out[${n.ch}] = ${n.expr||0}`:n.k==='fo'?`Ajustar: GP_float_out[${n.ch}] = ${n.expr||0}`:`Ajustar: DO[${n.ch}] = ${n.on?'On':'Off'}`;case'popup':return'Mensaje: '+n.text;case'halt':return'Detener';case'comment':return'# '+n.text;case'folder':return n.name;case'payload':return`Ajustar carga: ${n.kg} kg`;
  case'loop':return n.mode==='always'?'Bucle siempre':n.mode==='n'?`Bucle ${n.n} veces`:'Bucle mientras '+n.expr;case'sub':return'SubProg: '+n.name;case'call':return'Llamar '+(n.sub||'?');case'assign':return`${n.var} ≔ ${n.expr}`;
@@ -287,9 +287,9 @@ function label(n){switch(n.t){case'root':return'Programa del robot';case'pre':re
 const ICON={root:'t-root',pre:'t-root',move:'t-move',wp:'t-wp',dir:'t-dir',until:'t-until',wait:'t-wait',set:'t-set',popup:'t-popup',halt:'t-halt',comment:'t-comment',folder:'t-folder',payload:'t-payload',loop:'t-loop',sub:'t-sub',call:'t-call',assign:'t-assign',if:'t-if',elif:'t-if',else:'t-if',script:'t-script',event:'t-event',thread:'t-thread',switch:'t-switch',case:'t-case',default:'t-case',timer:'t-timer',home:'t-home',seek:'t-seek',force:'t-force',conveyor:'t-conv',screw:'t-screw',pallet:'t-pallet',cam:'t-cam',grip:'t-grip'};
 const NOEMPTY=new Set(['wp','dir','switch']);
 function renderTree(){if(CUR!==UIR)return withRobot(UIR,renderTree);if((sel[0]==='n'||sel[0]==='e')&&!find(+sel.slice(1)))sel='n0';const q=$('#search').value.trim().toLowerCase();const out=[];let ln=1;
- const row=(k,d,ic,lb,cls)=>out.push(`<div class="tr ${cls}" data-k="${k}" role="treeitem"><span class="ln">${ln++}</span><span class="in" style="--d:${d}"></span><svg class="ic${ic==='t-root'||ic==='t-emp'?' y':''}"><use href="#${ic}"/></svg><span class="lb">${esc(lb)}</span></div>`);
+ const row=(k,d,ic,lb,cls)=>out.push(`<div class="tr ${cls}" data-k="${k}" role="treeitem"><span class="ln">${ln++}</span><span class="in" style="--d:${d}"></span><svg class="ic${ic==='t-root'||ic==='t-emp'?' y':''}"><use href="#${ic}"/></svg><span class="lb">${lb&&lb.h!=null?lb.h:esc(lb)}</span></div>`);
  row('vars',0,'t-vars','Configuración de variables',sel==='vars'?'sel':'');
- const walk=(n,d)=>{const k='n'+n.id,lb=label(n);row(k,d,ICON[n.t],lb,[sel===k&&'sel',cur===n.id&&'cur',n.off&&'off',n.t==='wp'&&n.wt==='fixed'&&!n.q&&'und',(n.t==='root'||n.t==='pre')&&'root',q&&lb.toLowerCase().includes(q)&&'hit'].filter(Boolean).join(' '));
+ const walk=(n,d)=>{const k='n'+n.id,lb0=label(n),lb=n.t==='wp'?{h:`<span class="notr">${esc(n.name)}</span>${linkedTo(n).length?' (enlazado)':''}`,toLowerCase:()=>lb0.toLowerCase()}:lb0;row(k,d,ICON[n.t],lb,[sel===k&&'sel',cur===n.id&&'cur',n.off&&'off',n.t==='wp'&&n.wt==='fixed'&&!n.q&&'und',(n.t==='root'||n.t==='pre')&&'root',q&&lb.toLowerCase().includes(q)&&'hit'].filter(Boolean).join(' '));
   if(n.kids){n.kids.forEach(c=>walk(c,d+1));if(!n.kids.length&&!NOEMPTY.has(n.t))row('e'+n.id,d+1,'t-emp','<vacío>',(sel==='e'+n.id?'sel ':'')+'emp')}};
  if(root.preOn&&root.pre)walk(root.pre,0);walk(root,0);$('#rows').innerHTML=out.join('');$('#pname').textContent=root.name;
  const f=selNode();['bUp','bDn','bCut','bCopy','bDel','bSup'].forEach(id=>$('#'+id).disabled=!f||!f.par);$('#bPaste').disabled=!clip;$('#bUndo').disabled=!undoS.length;$('#bRedo').disabled=!redoS.length;
@@ -319,7 +319,7 @@ function renderCmd(){const C=$('#cmd');if(sel==='vars'){C.innerHTML=`${ph('Confi
   <div><h3>Movimiento</h3>${sl('Controles de movimiento','mc','classic',[['classic','Clásico']])}${n.mt==='J'?fld('Velocidad articular','vj',n.vj,'number','min="1" max="180"','°/s')+fld('Aceleración articular','aj',n.aj,'number','min="1" max="800"','°/s²'):fld('Velocidad herramienta','vl',n.vl,'number','min="1" max="1000"','mm/s')+fld('Aceleración herramienta','al',n.al,'number','min="1" max="5000"','mm/s²')}${n.mt==='P'?fld('Radio de mezcla','br',n.br,'number','min="0" max="100"','mm'):''}</div></div>
   <p class="mut">${n.mt==='J'?'MoveJ: cada articulación va de su ángulo inicial al final; la herramienta describe una curva. «Usar ángulos articulares» ignora Cam Locate y Paletizado.':n.mt==='L'?'MoveL: el TCP va en línea recta entre puntos.':'MoveP: velocidad constante del TCP y mezcla circular en todos los puntos.'} Con Base o Herramienta, «Característica» solo cambia el sistema de los nodos Dirección; con una variable de Cam Locate, los puntos siguen a la pieza localizada.</p><div class="row end">${btn('reset','Restablecer')}</div>`;break;
  case'wp':{const mt=m?m.mt:'J',sh=m?(mt==='J'?[m.vj,m.aj,'°/s','°/s²']:[m.vl,m.al,'mm/s','mm/s²']):[60,80,'°/s','°/s²'],own=n.par==='own';
-  h=ph('Punto de paso',`<select data-k="wt" aria-label="Tipo de punto">${[['fixed','Posición fija'],['rel','Posición relativa'],['var','Posición variable']].map(([a,b])=>`<option value="${a}"${n.wt===a?' selected':''}>${b}</option>`).join('')}</select>`)+`<div class="wpg"><div>${fld('Nombre','name',n.name)}`;
+  h=ph('Punto de paso',`<select data-k="wt" aria-label="Tipo de punto">${[['fixed','Posición fija'],['rel','Posición relativa'],['var','Posición variable']].map(([a,b])=>`<option value="${a}"${n.wt===a?' selected':''}>${b}</option>`).join('')}</select>`)+`<div class="wpg"><div>${fld('Nombre','name',n.name)}${n.wt==='fixed'?(()=>{const L=linkedTo(n),nm=[...new Set(allWps().filter(x=>x!==n&&x.wt==='fixed'&&x.q&&x.name!==n.name).map(x=>x.name))];return`<label class="f"><span>Enlazar con el punto</span><select data-k="lnk"><option value="">${L.length?'— (ya enlazado)':'— (sin enlazar)'}</option>${nm.map(x=>`<option class="notr" value="${esc(x)}">${esc(x)}</option>`).join('')}</select></label>${L.length?`<p class="mut">Enlazado: ${L.length+1} puntos con este nombre comparten la posición. Al fijarlo aquí cambian todos.</p>${btn('unlink','Desenlazar')}`:''}`})():''}`;
   if(n.wt==='fixed')h+=`<div class="col">${btn('set','Fijar punto de paso','pri')}${btn('editPose','Editar pose','',n.q?'':'disabled')}</div></div><div class="prev">${n.q?`<p>${poseTxt(n.q)}</p>`:'<b>?</b>'}${btn('goto','Mover aquí','',n.q?'':'disabled')}</div></div>`;
   if(n.wt==='rel')h+=`<div class="col">${btn('relFrom','Fijar punto de origen')}${btn('relTo','Fijar punto de destino','pri')}</div></div><div class="prev">${n.rel&&n.rel.to?`<p>Desplazamiento: ${relTxt(n.rel)}</p>`:'<b>?</b>'}<p class="mut">Se mueve esa distancia desde donde esté el robot.</p></div></div>`;
   if(n.wt==='var')h+=`${fld('Variable de pose','vname',n.vname,'text','placeholder="p. ej. destino"')}</div><div class="prev"><p class="mut">La variable debe valer una pose p[x, y, z, rx, ry, rz] en metros y radianes, por ejemplo con Asignación.</p></div></div>`;
@@ -369,12 +369,13 @@ $('#cmd').addEventListener('change',e=>{const t=e.target;
  if(t.dataset.vk){const i=+t.dataset.vi,k=t.dataset.vk,v=t.type==='checkbox'?t.checked:t.value.trim();if(k==='name'&&!okName(v)){log('Nombre de variable no válido: usa letras, números y _','e');renderCmd();return}mutate(()=>{root.vars[i][k]=v});return}
  const k=t.dataset.k;if(!k)return;const f=sel==='n0'?{n:root}:selNode();if(!f)return;let v=t.type==='checkbox'?t.checked:t.value;
  if(NUMK.includes(k))v=Math.max(0,+v||0);if(['rows','cols','n'].includes(k))v=Math.max(1,Math.round(v));if(['ax','sg','ch'].includes(k))v=+v;if(k==='on'||k==='close'||k==='stop')v=v==='1';
+ if(k==='lnk'){if(!v)return;mutate(()=>{const n=f.n,o=allWps().find(x=>x!==n&&x.name===v&&x.wt==='fixed'&&x.q);n.name=v;if(o){n.wt='fixed';n.q=o.q.slice()}});return}
  if(k==='var'&&!okName(v)){log('Nombre de variable no válido','e');renderCmd();return}
  if(k==='fv'){v=v.trim();if(!okName(v)||(v!==f.n.fv&&camFvs().includes(v))){log('Nombre de característica no válido o repetido','e');renderCmd();return}const o=f.n.fv;mutate(()=>{f.n.fv=v;const w=x=>{if(x.t==='move'&&x.feat===o)x.feat=v;(x.kids||[]).forEach(w)};w(root);if(root.pre)w(root.pre)});return}
- mutate(()=>{const n=f.n;if(k==='name'&&n.t==='sub'){const old=n.name;const w=x=>{if(x.t==='call'&&x.sub===old)x.sub=v;(x.kids||[]).forEach(w)};w(root)}n[k]=v;if(k==='preOn'&&v&&!root.pre)root.pre=mk('pre');if(k==='par'&&v==='own'){const m=moveOf(f);if(m){n.v=m.mt==='J'?m.vj:m.vl;n.a=m.mt==='J'?m.aj:m.al}}})});
+ mutate(()=>{const n=f.n;if(k==='name'&&n.t==='sub'){const old=n.name;const w=x=>{if(x.t==='call'&&x.sub===old)x.sub=v;(x.kids||[]).forEach(w)};w(root)}n[k]=v;if(k==='name'&&n.t==='wp'){const o=allWps().find(x=>x!==n&&x.name===v&&x.wt==='fixed'&&x.q);if(o){n.wt='fixed';n.q=o.q.slice()}}if(k==='preOn'&&v&&!root.pre)root.pre=mk('pre');if(k==='par'&&v==='own'){const m=moveOf(f);if(m){n.v=m.mt==='J'?m.vj:m.vl;n.a=m.mt==='J'?m.aj:m.al}}})});
 $('#cmd').addEventListener('click',e=>{const ch=e.target.closest('[data-chip]');if(ch){const inp=$(`#cmd [data-k="${ch.dataset.ck}"]`);if(inp){const s=inp.value.trim(),c=ch.dataset.chip;inp.value=s?s+' '+c:c;inp.dispatchEvent(new Event('change',{bubbles:true}))}return}
  const b=e.target.closest('[data-act]');if(!b)return;const a=b.dataset.act;
- if(a==='expUR'){exportUR();return}if(a==='copyScr'){navigator.clipboard.writeText(urscript()).then(()=>log('URScript copiado','o'),()=>log('No se pudo copiar; selecciona el texto','e'));return}
+ if(a==='expUR'){exportUR();return}if(a==='unlink'){const f=selNode();if(!f)return;const n=f.n;mutate(()=>{let i=n.id,x='Punto_'+i;while(allWps().some(w=>w.name===x))x='Punto_'+(++i);n.name=x});return}if(a==='copyScr'){navigator.clipboard.writeText(urscript()).then(()=>log('URScript copiado','o'),()=>log('No se pudo copiar; selecciona el texto','e'));return}
  if(a==='vadd'){let i=1;while(root.vars.some(v=>v.name==='var_'+i))i++;mutate(()=>root.vars.push({name:'var_'+i,expr:'0'}));return}
  if(a==='vdel'){mutate(()=>root.vars.splice(+b.dataset.i,1));return}
  const f=selNode();if(!f)return;const n=f.n;
@@ -548,7 +549,7 @@ function urpXml(){
  const R=new Map(),ref=(key,make)=>{if(R.has(key)){const e=E(make().tag);e.ref=R.get(key);return e}const e=make();R.set(key,e);return e};
  const ident=s=>{let x=String(s||'').normalize('NFD').replace(/[̀-ͯ]/g,'').replace(/\W/g,'_');if(!/^[A-Za-z]/.test(x))x='n_'+x;return x.slice(0,40)};
  const used=new Set(),uniq=b=>{let x=ident(b),i=2;while(used.has(x))x=ident(b)+'_'+i++;used.add(x);return x};
- let nLoop=0,nScr=0;const notes=[];
+ let nLoop=0,nScr=0;const notes=[],WPN=new Map(),wpName=b=>{if(!WPN.has(b))WPN.set(b,uniq(b));return WPN.get(b)};
  const tcp=`0.0, 0.0, ${f(S.tcpZ)}, 0.0, 0.0, 0.0`,feat=()=>ref('feat:base',()=>E('feature',{class:'GeomFeatureReference',referencedName:'Joint_0_name'}));
  const scrNode=(lines,why)=>{lines=lines.filter(l=>l.trim()!=='');if(!lines.length)return null;if(why)notes.push(why);
   if(lines.length===1&&!/:\s*(#.*)?$/.test(lines[0]))return E('Script',{type:'Line'},[exprE(lines[0].trim())]);
@@ -556,7 +557,7 @@ function urpXml(){
  const scrOf=(n,m,why)=>scrNode(urscriptOf([n],m),why);
  const wpE=(n,m)=>{const mt=m?m.mt:'J',mp={};if(n.par==='own')Object.assign(mp,mt==='J'?{jointSpeed:f(n.v*d2r),jointAcceleration:f(n.a*d2r),cartesianSpeed:'0.25',cartesianAcceleration:'1.2'}:{jointSpeed:'1.0471975511965976',jointAcceleration:'1.3962634015954636',cartesianSpeed:f(n.v/1000),cartesianAcceleration:f(n.a/1000)});
   const br=m?blendR(n,m):0;if(br>0||n.par==='own')mp.blendRadius=f(br/1000);
-  return E('Waypoint',{type:'Fixed',name:uniq(n.name||'Waypoint'),kinematicsFlags:'4'},[E('motionParameters',mp),E('position',{},[E('JointAngles',{angles:n.q.map(f).join(', ')}),E('TCPOffset',{pose:tcp}),kinE('Kinematics')]),E('BaseToFeature',{pose:'0.0, 0.0, 0.0, 0.0, 0.0, 0.0'})])};
+  return E('Waypoint',{type:'Fixed',name:wpName(n.name||'Waypoint'),kinematicsFlags:'4'},[E('motionParameters',mp),E('position',{},[E('JointAngles',{angles:n.q.map(f).join(', ')}),E('TCPOffset',{pose:tcp}),kinE('Kinematics')]),E('BaseToFeature',{pose:'0.0, 0.0, 0.0, 0.0, 0.0, 0.0'})])};
  const kinE=t=>E(t,{status:'NOT_INITIALIZED',validChecksum:'false'},[E('deltaTheta',{value:'0.0, 0.0, 0.0, 0.0, 0.0, 0.0'}),E('a',{value:'0.0, -0.24355, -0.2132, 0.0, 0.0, 0.0'}),E('d',{value:'0.15185, 0.0, 0.0, 0.13105, 0.08535, 0.0921'}),E('alpha',{value:'1.570796327, 0.0, 0.0, 1.570796327, -1.570796327, 0.0'}),E('jointChecksum',{value:'-1, -1, -1, -1, -1, -1'})]);
  const moveE=(mt,v,a,kids)=>E('Move',{motionType:'Move'+mt,speed:f(v),acceleration:f(a),useActiveTCP:'true',positionType:'CartesianPose',optimoveEnabled:'false',optiMoveSpeed:'0.3',optiMoveAcceleration:'0.09'},[feat(),E('children',{},kids.length?kids:[E('Placeholder')])]);
  const list=(L,m)=>{const o=[];L.forEach(n=>{const e=node(n,m);if(e)o.push(...[].concat(e))});return o},ch=(L,m)=>E('children',{},(x=>x.length?x:[E('Placeholder')])(list(L,m)));
@@ -629,6 +630,66 @@ async function exportUR(){const me=UIR;if(validate()){activate(me);popup('Export
   if(k==='urp'){dlBlob(nm+'.urp',new Blob([gz],{type:'application/octet-stream'}));log(`Exportado ${nm}.urp`,'o')}else{dlBlob(nm+'.script',new Blob([scr+'\n'],{type:'text/plain'}));log(`Exportado ${nm}.script`,'o')}});
  return new Promise(r=>{mRes=r})}
 function ident0(s){let x=String(s||'programa').normalize('NFD').replace(/[̀-ͯ]/g,'').replace(/[^\w\-]/g,'_');return x||'programa'}
+/* ================= importar .urp de PolyScope 5 ================= */
+function urpImport(xmlText){
+ const doc=new DOMParser().parseFromString(xmlText,'application/xml'),R=doc.documentElement;
+ if(!R||R.nodeName!=='URProgram')throw new Error('El archivo no es un programa de PolyScope (.urp)');
+ const kidsOf=e=>e?[...e.children]:[],ch=(e,t)=>kidsOf(e).find(c=>c.nodeName===t),chs=e=>kidsOf(ch(e,'children'));
+ const deref=e=>{if(!e||!e.hasAttribute('reference'))return e;let x=e;for(const s of e.getAttribute('reference').split('/')){if(s==='..'){x=x.parentElement;continue}const m=/^(.+?)(?:\[(\d+)\])?$/.exec(s);x=kidsOf(x).filter(c=>c.nodeName===m[1])[(+m[2]||1)-1];if(!x)return null}return deref(x)};
+ const expr=e=>{const x=ch(e,'expression');return x?kidsOf(x).map(c=>c.getAttribute('character')||'').join(''):''};
+ const num=(v,d=0)=>{const x=parseFloat(v);return isFinite(x)?x:d};
+ const skipped={},subs=new Map(),warn=n=>{skipped[n]=(skipped[n]||0)+1};
+ const subOf=e=>{e=deref(e);if(!e)return null;let s=subs.get(e);if(!s){s=mk('sub',{name:e.getAttribute('name')||'SubProgram'});subs.set(e,s);s.kids=list(chs(e),null)}return s};
+ const list=(L,m)=>{const o=[];for(const e of L){const n=node(e,m);if(n)o.push(...[].concat(n))}return o};
+ const node=(e,m)=>{const t=e.nodeName;switch(t){
+  case'Placeholder':return null;
+  case'Move':{const mt=({MoveJ:'J',MoveL:'L',MoveP:'P'})[e.getAttribute('motionType')]||'J',v=num(e.getAttribute('speed'),mt==='J'?1.047:0.25),a=num(e.getAttribute('acceleration'),mt==='J'?1.396:1.2);
+   const n=mk('move',mt==='J'?{mt,vj:+(v*r2d).toFixed(1),aj:+(a*r2d).toFixed(1)}:{mt,vl:+(v*1000).toFixed(0),al:+(a*1000).toFixed(0)});n.kids=list(chs(e),n);return n}
+  case'Waypoint':{const nm=e.getAttribute('name')||'Waypoint',ty=e.getAttribute('type')||'Fixed',pos=ch(e,'position'),ja=pos&&ch(pos,'JointAngles');
+   if(ty!=='Fixed'||!ja){warn('Waypoint '+ty);return mk('comment',{text:`Punto de paso ${nm} (${ty}): no importado`})}
+   const q=ja.getAttribute('angles').split(',').map(x=>num(x));if(q.length!==6)return mk('comment',{text:`Punto de paso ${nm}: sin ángulos`});
+   const mp=ch(e,'motionParameters'),o={name:nm,wt:'fixed',q,stop:true,r:10,par:'shared'};
+   if(mp){if(mp.hasAttribute('blendRadius')){const r=num(mp.getAttribute('blendRadius'))*1000;if(r>0){o.stop=false;o.r=+r.toFixed(1)}}
+    if(mp.hasAttribute('jointSpeed')&&m){o.par='own';if(m.mt==='J'){o.v=+(num(mp.getAttribute('jointSpeed'))*r2d).toFixed(1);o.a=+(num(mp.getAttribute('jointAcceleration'))*r2d).toFixed(1)}else{o.v=+(num(mp.getAttribute('cartesianSpeed'))*1000).toFixed(0);o.a=+(num(mp.getAttribute('cartesianAcceleration'))*1000).toFixed(0)}}}
+   const n=mk('wp',o);if(!m)return Object.assign(mk('move',{mt:'J'}),{kids:[n]});return n}
+  case'Wait':{const ty=e.getAttribute('type');if(ty==='Sleep'){const w=ch(e,'waitTime');return mk('wait',{wt:'time',sec:num(w&&w.textContent,1)})}
+   if(ty==='Condition')return mk('wait',{wt:'expr',expr:expr(e)||'True'});
+   if(ty==='DigitalInput'){const p=ch(e,'pin'),r=p&&/digital_in\[(\d+)\]/.exec(p.getAttribute('referencedName')||'');const v=ch(e,'digitalValue');if(r)return mk('wait',{wt:'expr',expr:`get_standard_digital_in(${r[1]}) == ${v&&v.textContent==='0'?'False':'True'}`})}
+   warn('Wait '+ty);return mk('comment',{text:'Esperar ('+ty+'): no importado'})}
+  case'Set':{const ty=e.getAttribute('type'),p=ch(e,'pin'),r=p&&/digital_out\[(\d+)\]/.exec(p.getAttribute('referencedName')||''),v=ch(e,'digitalValue');
+   if(ty==='DigitalOutput'&&r)return mk('set',{ch:+r[1],on:!(v&&v.textContent.trim()==='0')});warn('Set '+ty);return mk('comment',{text:'Ajustar ('+ty+'): no importado'})}
+  case'Popup':{const ty=e.getAttribute('type');return mk('popup',{text:e.getAttribute('message')||'',kind:ty==='Error'?'err':ty==='Warning'?'warn':'msg'})}
+  case'Halt':return mk('halt');
+  case'Comment':return mk('comment',{text:e.getAttribute('comment')||''});
+  case'Folder':{const n=mk('folder',{name:e.getAttribute('name')||'Carpeta'});n.kids=list(chs(e),m);return n}
+  case'Loop':{const ty=e.getAttribute('type'),n=ty==='Counting'?mk('loop',{mode:'n',n:Math.max(1,num(e.getAttribute('count'),1))}):ty==='While'?mk('loop',{mode:'expr',expr:expr(e)||'True'}):mk('loop',{mode:'always'});n.kids=list(chs(e),m);return n}
+  case'Assignment':{const v=deref(ch(e,'variable'));const nm=v&&v.getAttribute('name');if(!nm){warn('Assignment');return mk('comment',{text:'Asignación: no importada'})}return mk('assign',{var:nm,expr:expr(e)||'0'})}
+  case'If':{const ty=e.getAttribute('type'),n=mk(ty==='ElseIf'?'elif':ty==='Else'?'else':'if',ty==='Else'?{}:{expr:expr(e)||'True'});n.kids=list(chs(e),m);return n}
+  case'Script':{if(e.getAttribute('type')==='Line')return mk('script',{code:expr(e)});const c=ch(e,'cachedContents');return mk('script',{code:(c?c.textContent:'').replace(/\n$/,'')||'# script vacío'})}
+  case'CallSubProgram':{const s=subOf(ch(e,'subprogram'));return s?mk('call',{sub:s.name}):null}
+  case'Thread':{const n=mk('thread',{name:e.getAttribute('name')||'Hilo'});n.kids=list(chs(e),null);return n}
+  default:warn(t);return mk('comment',{text:'Nodo de PolyScope no importado: '+t})}};
+ const top=chs(R),nr=fill({id:0,t:'root',name:(R.getAttribute('name')||'importado'),loop:false,preOn:false,pre:null,vars:[],kids:[]});
+ for(const e of top){const t=e.nodeName;
+  if(t==='SpecialSequence'&&e.getAttribute('type')==='BeforeStart'){nr.preOn=true;nr.pre=mk('pre');nr.pre.kids=list(chs(e),null)}
+  else if(t==='MainProgram'){nr.loop=e.getAttribute('runOnlyOnce')==='false';nr.kids.push(...list(chs(e),null))}
+  else if(t==='SubProgram')subOf(e);
+  else if(t==='Thread')nr.kids.push(node(e,null))}
+ subs.forEach(s=>nr.kids.push(s));
+ return{root:nr,skipped}}
+async function inflateZipUrp(buf){const u=new Uint8Array(buf),dv=new DataView(buf);let i=0;
+ while(i+30<=u.length&&dv.getUint32(i,true)===0x04034b50){const meth=dv.getUint16(i+8,true),cs=dv.getUint32(i+18,true),nl=dv.getUint16(i+26,true),xl=dv.getUint16(i+28,true),name=new TextDecoder().decode(u.subarray(i+30,i+30+nl)),st=i+30+nl+xl,data=u.subarray(st,st+cs);
+  if(/\.urp$/i.test(name)){if(meth===0)return data.slice().buffer;if(meth===8)return await new Response(new Blob([data]).stream().pipeThrough(new DecompressionStream('deflate-raw'))).arrayBuffer();throw new Error('Compresión ZIP no soportada')}i=st+cs}
+ throw new Error('El .zip no contiene ningún .urp')}
+async function urpFromFile(f){let buf=await f.arrayBuffer();const b=new Uint8Array(buf);if(b[0]===0x50&&b[1]===0x4b)buf=await inflateZipUrp(buf);const g=new Uint8Array(buf);
+ if(g[0]===0x1f&&g[1]===0x8b)return await new Response(new Blob([buf]).stream().pipeThrough(new DecompressionStream('gzip'))).text();return new TextDecoder().decode(buf)}
+function importURP(){if(S.running)return;const me=UIR,i=document.createElement('input');i.type='file';i.accept='.urp,.zip';i.style.display='none';document.body.appendChild(i);
+ i.onchange=async()=>{const f=i.files&&i.files[0];i.remove();if(!f)return;activate(me);
+  try{const txt=await urpFromFile(f),{root:nr,skipped}=urpImport(txt);activate(me);undoS.push(snapshot());adopt(nr);sel='n0';save();renderTree();renderCmd();goPage('program');
+   const sk=Object.entries(skipped);log(`Programa importado: ${f.name}`,'o');
+   popup('Importar programa de UR',sk.length?`Programa «${nr.name}» importado. Algunos nodos no existen en el simulador y se han cambiado por comentarios: ${sk.map(([k,v])=>v>1?k+' ×'+v:k).join(', ')}.`:`Programa «${nr.name}» importado. Comprueba los puntos de paso antes de ejecutarlo.`,'msg',true)}
+  catch(err){activate(me);popup('Importar programa de UR','No se pudo importar: '+(err&&err.message||err),'err',true)}};
+ i.click()}
 /* ================= ventanas ================= */
 let mRes=null,mOwn=null;
 function popup(title,text,kind,info){$('#mT').textContent=title;$('#mB').innerHTML=`<p>${esc(text)}</p>`;$('#mA').innerHTML=info?'<button class="btn pri" data-m="1">Aceptar</button>':(kind==='err'?'':'<button class="btn pri" data-m="1">Continuar</button>')+(info?'':'<button class="btn dan" data-m="0">Detener programa</button>');
@@ -641,7 +702,7 @@ $('#fOpen').onclick=async()=>{if(S.running)return;$('#mT').textContent='Abrir pr
  $('#mB').innerHTML='<p>Elige qué abrir. El ejemplo también vuelve a colocar las tres piezas.</p>';$('#mA').innerHTML=`<button class="btn pri" data-m="ex">Ejemplo: Cam Locate + paletizado</button>${saved?`<button class="btn" data-m="sv">Guardado: ${esc(saved.root.name)}</button>`:''}<button class="btn" data-m="0">Cancelar</button>`;$('#modal').hidden=false;
  const v=await new Promise(r=>{mRes=r});};
 $('#mA').addEventListener('click',e=>{const b=e.target.closest('[data-m]');if(!b)return;const m=b.dataset.m;
- if(m==='ep'&&editing){const v=[0,1,2,3,4,5].map(i=>+$('#ep'+i).value);const T=K.q2m(K.rv2q(v.slice(3)),v.slice(0,3).map(x=>x/1000));const q=ikAny(T,[editing.q,S.q,READY]);$('#modal').hidden=true;mRes=null;const n=editing;editing=null;if(q)mutate(()=>{n.q=q});else popup('Editar pose','Esa pose no es alcanzable o choca con la mesa.','err',true);return}
+ if(m==='ep'&&editing){const v=[0,1,2,3,4,5].map(i=>+$('#ep'+i).value);const T=K.q2m(K.rv2q(v.slice(3)),v.slice(0,3).map(x=>x/1000));const q=ikAny(T,[editing.q,S.q,READY]);$('#modal').hidden=true;mRes=null;const n=editing;editing=null;if(q)mutate(()=>{n.q=q;syncLink(n)});else popup('Editar pose','Esa pose no es alcanzable o choca con la mesa.','err',true);return}
  if(m==='0'&&editing){editing=null}
  if(m==='ex'){$('#modal').hidden=true;mRes=null;undoS.push(snapshot());const u=undoS;demo();undoS=u;setQ(READY,false);save();renderTree();renderInst();log('Abierto el programa de ejemplo')}
  if(m==='sv'){$('#modal').hidden=true;mRes=null;try{const o=JSON.parse(localStorage.getItem('ur3sim.saved'));undoS.push(snapshot());adopt(o.root);save();renderTree();log('Programa guardado abierto')}catch{}}},true);
@@ -779,10 +840,13 @@ function popupInline(t){const m=$('#wzMsg')||Object.assign(document.createElemen
 /* fijar punto de paso: ir a Mover y confirmar con OK / Cancelar */
 let PEND=null;const goPage=pg=>{const b=$(`.tt button[data-page="${pg}"]`);if(!PEND)b.dataset.back='1';b.click()};
 const TEACH_T={home:'Fijar posición Home',set:'Fijar punto de paso',relFrom:'Fijar punto de origen',relTo:'Fijar punto de destino'};
+function allWps(){const a=[];const w=n=>{if(n.t==='wp')a.push(n);(n.kids||[]).forEach(w)};w(root);if(root.pre)w(root.pre);return a}
+const linkedTo=n=>n&&n.t==='wp'&&n.wt==='fixed'?allWps().filter(x=>x!==n&&x.wt==='fixed'&&x.name===n.name):[];
+function syncLink(n){if(n&&n.q)linkedTo(n).forEach(x=>{x.q=n.q.slice()})}
 function teach(a,n){if(S.running){log('Detén el programa antes de fijar puntos','e');return}PEND={a,id:n&&n.id,sel,back:n?'program':'install'};goPage('move');
  $('#tchT').textContent=n?`${TEACH_T[a]}: ${n.name||label(n)}`:TEACH_T[a];$('#tchBar').hidden=false;$('#tchOk').focus()}
 function endTeach(ok){const P=PEND;PEND=null;$('#tchBar').hidden=true;if(!P)return;if(P.a==='home'){if(ok){S.home=S.q.slice();save();log('Posición Home fijada','o')}goPage('install');return}const f=find(P.id);
- if(ok&&f){const n=f.n,q=S.q.slice();mutate(()=>{if(P.a==='set')n.q=q;else if(P.a==='relFrom')n.rel={from:q,to:null};else n.rel={from:n.rel&&n.rel.from||q,to:q}});log(`${TEACH_T[P.a]}: ${n.name||label(n)}`,'o')}
+ if(ok&&f){const n=f.n,q=S.q.slice();mutate(()=>{if(P.a==='set'){n.q=q;syncLink(n)}else if(P.a==='relFrom')n.rel={from:q,to:null};else n.rel={from:n.rel&&n.rel.from||q,to:q}});log(`${TEACH_T[P.a]}: ${n.name||label(n)}`,'o')}
  else if(!ok)log('Punto de paso sin cambios');sel=P.sel;goPage('program');renderTree()}
 $('#tchOk').onclick=()=>{if(mo)return;endTeach(true)};$('#tchNo').onclick=()=>endTeach(false);
 /* mover */
@@ -1098,7 +1162,7 @@ async function newInst(){const me=UIR;if(S.running)return;if(!await confirmBox('
 async function saveInstAs(){const me=UIR,n=await promptName('Guardar instalación como',S.inst.name||instName());activate(me);if(!n)return;S.inst.name=n;INSTS[n]=instData();saveInsts();save();log(`Instalación guardada como «${n}»`,'o')}
 const oldNew=$('#fNew').onclick,oldOpen=$('#fOpen').onclick,oldSave=$('#fSave').onclick;
 $('#fNew').onclick=e=>fmenu(e.currentTarget,[['Programa',()=>oldNew()],['Instalación',newInst]]);
-$('#fOpen').onclick=e=>fmenu(e.currentTarget,[['Programa',()=>oldOpen()],['Instalación',loadInstDlg]]);
+$('#fOpen').onclick=e=>fmenu(e.currentTarget,[['Programa',()=>oldOpen()],['Instalación',loadInstDlg],['Importar programa de UR (.urp)…',importURP]]);
 $('#fSave').onclick=e=>fmenu(e.currentTarget,[['Guardar todo',()=>{const n=S.inst.name||instName();INSTS[n]=instData();saveInsts();oldSave()}],['Guardar programa como…',async()=>{const me=UIR,n=await promptName('Guardar programa como',root.name);activate(me);if(!n)return;root.name=n;renderTree();oldSave()}],['Guardar instalación como…',saveInstAs],['Exportar para el robot UR (.urp / .script)…',exportUR]]);
 /* ---------- primeros pasos (como al arrancar PolyScope) ---------- */
 function gsDlg(){try{if(localStorage.getItem('ur3sim.nogs'))return}catch{}if(!$('#modal').hidden)return;
