@@ -1,13 +1,15 @@
 const K=(()=>{
 const PI=Math.PI;
-const D=[0.1519,0,0,0.11235,0.08535,0.0819],A=[0,-0.24365,-0.21325,0,0,0],AL=[PI/2,0,0,PI/2,-PI/2,0];
+/* UR3e (e-Series), igual que URSim 5.26: .urcontrol/urcontrol.conf.UR3 [DH], sin calibración (calibration.conf ausente) */
+const D=[0.15185,0,0,0.13105,0.08535,0.0921],A=[0,-0.24355,-0.2132,0,0,0],AL=[PI/2,0,0,PI/2,-PI/2,0];
 const I=()=>[1,0,0,0,0,1,0,0,0,0,1,0,0,0,0,1];
 function mul(a,b){const c=new Array(16);for(let r=0;r<4;r++)for(let k=0;k<4;k++){let s=0;for(let j=0;j<4;j++)s+=a[r*4+j]*b[j*4+k];c[r*4+k]=s}return c}
 function dh(t,d,a,al){const ct=Math.cos(t),st=Math.sin(t),ca=Math.cos(al),sa=Math.sin(al);return[ct,-st*ca,st*sa,a*ct,st,ct*ca,-ct*sa,a*st,0,sa,ca,d,0,0,0,1]}
 function rz(t){const c=Math.cos(t),s=Math.sin(t);return[c,-s,0,0,s,c,0,0,0,0,1,0,0,0,0,1]}
 function rx(t){const c=Math.cos(t),s=Math.sin(t);return[1,0,0,0,0,c,-s,0,0,s,c,0,0,0,0,1]}
 const tr=(x,y,z)=>[1,0,0,x,0,1,0,y,0,0,1,z,0,0,0,1];
-const BASE=rz(PI);
+/* la Base de PolyScope 5 coincide con el marco DH 0 (get_forward_kin = DH puro) */
+const BASE=I();
 const pos=T=>[T[3],T[7],T[11]], col=(T,j)=>[T[j],T[4+j],T[8+j]];
 function inv(T){const R=[T[0],T[4],T[8],T[1],T[5],T[9],T[2],T[6],T[10]],p=pos(T);return[R[0],R[1],R[2],-(R[0]*p[0]+R[1]*p[1]+R[2]*p[2]),R[3],R[4],R[5],-(R[3]*p[0]+R[4]*p[1]+R[5]*p[2]),R[6],R[7],R[8],-(R[6]*p[0]+R[7]*p[1]+R[8]*p[2]),0,0,0,1]}
 function fk(q,tcp){const F=[BASE];let T=BASE;for(let i=0;i<6;i++){T=mul(T,dh(q[i],D[i],A[i],AL[i]));F.push(T)}return{F,tool:mul(T,tcp)}}
@@ -27,12 +29,39 @@ const cross=(a,b)=>[a[1]*b[2]-a[2]*b[1],a[2]*b[0]-a[0]*b[2],a[0]*b[1]-a[1]*b[0]]
 function solve(M,b){const n=b.length,a=M.map((r,i)=>[...r,b[i]]);for(let c=0;c<n;c++){let p=c;for(let r=c+1;r<n;r++)if(Math.abs(a[r][c])>Math.abs(a[p][c]))p=r;[a[c],a[p]]=[a[p],a[c]];const v=a[c][c];if(Math.abs(v)<1e-14)return null;for(let r=0;r<n;r++)if(r!==c){const f=a[r][c]/v;for(let k=c;k<=n;k++)a[r][k]-=f*a[c][k]}}return a.map((r,i)=>r[n]/r[i])}
 function jac(F,p){const J=[[],[],[],[],[],[]];for(let i=0;i<6;i++){const z=col(F[i],2),o=pos(F[i]),v=cross(z,[p[0]-o[0],p[1]-o[1],p[2]-o[2]]);for(let k=0;k<3;k++){J[k][i]=v[k];J[k+3][i]=z[k]}}return J}
 function err(Tt,T){const a=pos(Tt),b=pos(T);return[a[0]-b[0],a[1]-b[1],a[2]-b[2],...q2rv(qmul(m2q(Tt),qc(m2q(T))))]}
-function ik(Tt,q0,tcp,it=120){let q=q0.slice();const L=2*PI;for(let n=0;n<it;n++){const{F,tool}=fk(q,tcp),e=err(Tt,tool),ep=Math.hypot(e[0],e[1],e[2]),eo=Math.hypot(e[3],e[4],e[5]);
- if(ep<2e-6&&eo<2e-5)return{q,ok:true};const J=jac(F,pos(tool)),lam=0.004+Math.min(0.05,ep*0.05);
- const M=J.map((r,i)=>J.map((s,j)=>r.reduce((acc,v,k)=>acc+v*s[k],0)+(i===j?lam*lam:0))),y=solve(M,e);if(!y)break;
- let dq=[0,1,2,3,4,5].map(c=>J.reduce((acc,r,k)=>acc+r[c]*y[k],0));const mx=Math.max(...dq.map(Math.abs));if(mx>0.25)dq=dq.map(v=>v*0.25/mx);
- q=q.map((v,i)=>Math.max(-L,Math.min(L,v+dq[i])))}
- const e=err(Tt,fk(q,tcp).tool);return{q,ok:Math.hypot(e[0],e[1],e[2])<1e-4&&Math.hypot(e[3],e[4],e[5])<1e-3}}
-return{D,A,AL,I,mul,rz,rx,tr,inv,pos,col,fk,ik,m2q,q2m,qmul,qc,q2rv,rv2q,slerp,err};
+/* IK analítica (8 soluciones) y elección como URControl get_inverse_kin(x,qnear):
+   cada articulación se lleva a la vuelta (±2πk) más cercana a qnear, sin acotar a ±363°,
+   y se toma la solución de menor suma de cuadrados |q−qnear|². Comprobado con URSim 5.26: 80/80 casos. */
+function wrap(a){return a-2*PI*Math.floor((a+PI)/(2*PI))}
+function ikAll(T,q6h){const d1=D[0],a2=A[1],a3=A[2],d4=D[3],d5=D[4],d6=D[5];
+ const nx=T[0],ox=T[1],ax=T[2],px=T[3],ny=T[4],oy=T[5],ay=T[6],py=T[7];const out=[];
+ const p5x=px-d6*ax,p5y=py-d6*ay,R=Math.hypot(p5x,p5y);if(R<Math.abs(d4)-1e-9)return out;
+ const phi=Math.atan2(p5y,p5x),ac=Math.acos(Math.min(1,Math.abs(d4)/R));
+ for(const sg of[1,-1]){const q1=phi+sg*ac+PI/2,c1=Math.cos(q1),s1=Math.sin(q1),c5=(px*s1-py*c1-d4)/d6;if(Math.abs(c5)>1+1e-9)continue;
+  const a5=Math.acos(Math.max(-1,Math.min(1,c5)));
+  for(const s5 of[1,-1]){const q5=s5*a5,sn5=Math.sin(q5);
+   const q6=Math.abs(sn5)<1e-5?(q6h||0):Math.atan2((-ox*s1+oy*c1)/sn5,(nx*s1-ny*c1)/sn5);
+   const T14=mul(mul(inv(dh(q1,d1,0,PI/2)),T),inv(mul(dh(q5,d5,0,-PI/2),dh(q6,d6,0,0)))),X=T14[3],Y=T14[7];
+   const c3=(X*X+Y*Y-a2*a2-a3*a3)/(2*a2*a3);if(Math.abs(c3)>1+1e-9)continue;const a3c=Math.acos(Math.max(-1,Math.min(1,c3)));
+   for(const s3 of[1,-1]){const q3=s3*a3c,q2=Math.atan2(Y,X)-Math.atan2(a3*Math.sin(q3),a2+a3*Math.cos(q3));
+    const T34=mul(inv(mul(dh(q2,0,a2,0),dh(q3,0,a3,0))),T14);out.push([q1,q2,q3,Math.atan2(T34[4],T34[0]),q5,q6].map(wrap))}}}
+ return out}
+function nearTurn(s,qn){return s.map((v,i)=>v+2*PI*Math.round((qn[i]-v)/(2*PI)))}
+const ss=(a,b)=>a.reduce((s,v,i)=>s+(v-b[i])**2,0);
+function ikSols(Tt,qn,tcp){const T=mul(inv(BASE),mul(Tt,inv(tcp||I())));let S=ikAll(T,qn[5]).map(s=>nearTurn(s,qn));
+  /* muñeca alineada (q5≈0): q4 y q6 son redundantes; se deja q6 = qnear[5] (URControl elige otra combinación cercana) */
+ return S.sort((a,b)=>ss(a,qn)-ss(b,qn))}
+function ik(Tt,q0,tcp){const S=ikSols(Tt,q0,tcp);if(!S.length)return{q:q0.slice(),ok:false};const q=S[0],e=err(Tt,fk(q,tcp||I()).tool);return{q,ok:Math.hypot(e[0],e[1],e[2])<1e-5&&Math.hypot(e[3],e[4],e[5])<1e-4,sols:S}}
+/* Vector de rotación como lo enseña PolyScope (Mover/Editor de pose): si la primera componente significativa (|·|≥0,001) es negativa,
+   se usa el vector opuesto equivalente, de ángulo 2π−θ (RotationVectorRadRepresentation). */
+function rvShow(r){const[x,y,z]=r,neg=Math.abs(x)>=1e-3?x<0:Math.abs(y)>=1e-3?y<0:z<0,t=Math.hypot(x,y,z);if(!neg||t<1e-12)return r.slice();const k=-(2*PI-t)/t;return r.map(v=>v*k)}
+/* singularidades que paran MoverL en URSim (C154A0/C204A2): muñeca |sen q5| y codo |sen q3| por debajo de ~0,012; hombro: centro de muñeca en el eje de la base */
+function singOf(q){const{F}=fk(q,I());const w=[];if(Math.abs(Math.sin(q[4]))<0.012)w.push('wrist');if(Math.abs(Math.sin(q[2]))<0.012)w.push('elbow');const p=pos(F[5]);if(Math.abs(Math.hypot(p[0],p[1])-Math.abs(D[3]))<0.004)w.push('shoulder');return w}
+/* Pinzamiento brida–antebrazo (C403A0, enableWristClampingPositionLimit): cilindro de la muñeca 3 (radio 0,0315, eje de F5 a la brida)
+   frente al antebrazo (radio 0,027, eje x3 desplazado 0,027 en z3). Para si la holgura < 2,8 cm. Ajustado con 9 puntos medidos en URSim (±0,3 mm). */
+function clampGap(q){const{F}=fk(q,I()),R=mul(inv(F[3]),F[6]);let m=1e9;
+ for(let k=0;k<=4;k++)for(let j=0;j<24;j++){const g=j/24*2*PI,p=pos(mul(R,tr(0.0315*Math.cos(g),0.0315*Math.sin(g),-D[5]*k/4))),x=Math.max(0.021,Math.min(-A[2],p[0]));m=Math.min(m,Math.hypot(p[0]-x,p[1],p[2]-0.027))}
+ return m-0.027}
+return{D,A,AL,I,mul,rz,rx,tr,inv,pos,col,fk,ik,ikSols,ikAll,rvShow,singOf,clampGap,wrap,m2q,q2m,qmul,qc,q2rv,rv2q,slerp,err};
 })();
 if(typeof module!=='undefined')module.exports=K;

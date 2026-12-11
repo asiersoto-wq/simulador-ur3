@@ -5,7 +5,10 @@ Simulador 3D en el navegador de un robot colaborativo UR3 con una cámara Roboti
 **Uso:** abre `index.html` en un navegador. No hace falta instalar nada; three.js se carga desde jsDelivr. También se puede publicar con GitHub Pages (Settings → Pages → rama `main`, carpeta raíz).
 
 ## Qué incluye
-- Cinemática directa del UR3 con sus parámetros DH oficiales y cinemática inversa numérica. Las poses están en el sistema Base de la consola.
+- Cinemática como en URSim 5.26 (UR3e): parámetros DH de `urcontrol.conf.UR3` (a = 0, −0,24355, −0,2132, 0, 0, 0 m; d = 0,15185, 0, 0, 0,13105, 0,08535, 0,0921 m), sin calibración. La Base de la consola es el propio marco DH, igual que `get_forward_kin` y `get_actual_tcp_pose`.
+- Cinemática inversa analítica con las 8 soluciones. Como `get_inverse_kin(x, qnear)` de URControl, cada articulación se lleva a la vuelta (±2π) más cercana a qnear y se elige la solución con menor suma de cuadrados respecto a qnear (coincide en 80 de 80 casos probados en URSim).
+- El vector de rotación se muestra en Mover y en el Editor de pose como en PolyScope: si la primera componente que no es casi cero es negativa, se enseña el vector equivalente de ángulo 2π − θ.
+- Límites y paradas medidos en URSim: posición articular ±363°; cada articulación va como mucho a su límite de velocidad de seguridad menos 0,2 rad/s (con 191 °/s, π rad/s); MoverL se ralentiza si hace falta; parada de protección C154A0 al pasar en MoverL por una singularidad de muñeca o codo (|sen q| < 0,012); parada C403A0 por pinzamiento entre la brida y el antebrazo (holgura < 2,8 cm, modelo ajustado con 9 puntos medidos en URSim); error de movej con posiciones fuera de ±363°.
 - Wrist Camera en la brida: sensor desplazado 35,7 mm, cono de visión, zona que ve sobre la mesa e imagen de la cámara. El campo es el del manual con UR3: de 100 × 75 a 360 × 270 mm.
 - Pestañas Ejecutar, Programa, Instalación, Mover, E/S y Registro, con barra inferior de encendido, velocidad, play, paso a paso y stop.
 - Árbol de programa con subir, bajar, deshacer, rehacer, cortar, copiar, pegar, eliminar y suprimir.
@@ -40,7 +43,8 @@ Simulador 3D en el navegador de un robot colaborativo UR3 con una cámara Roboti
 - No hay dinámica.
 - Solo se detectan las colisiones con la mesa.
 - Fuerza, Seguimiento de cinta y Atornillado se simplifican.
-- El brazo usa los parámetros DH del UR3 (CB3). En un UR3e las mismas posiciones articulares dan un TCP unos 2 cm distinto; por eso el `.urp` y el `.script` guardan los puntos de paso como ángulos articulares.
+- Desde la v17 el brazo usa los parámetros DH del UR3e de URSim, así que las mismas posiciones articulares dan el mismo TCP que en URSim. El `.urp` y el `.script` siguen guardando los puntos de paso como ángulos articulares. Los programas guardados antes de la v17 se convierten al abrirlos (referencias de Cam Locate y del palé antiguo).
+- Fuerza, potencia y momento de los límites de seguridad se guardan pero no se calculan (no hay dinámica). En la singularidad exacta de muñeca (q5 = 0), get_inverse_kin deja la muñeca 3 en qnear; URControl puede elegir otra combinación equivalente.
 - Hay un eje de la cámara configurable (de 0 a 30°) porque el manual no es claro sobre la «línea de visión a 30°».
 
 ## Código fuente
