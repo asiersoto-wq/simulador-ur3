@@ -281,7 +281,7 @@ function label(n){switch(n.t){case'root':return'Programa del robot';case'pre':re
  case'wait':return n.wt==='time'?`Esperar: ${f1(+n.sec)} s`:'Esperar hasta: '+n.expr;case'set':return n.k==='bo'?`Ajustar: GP_bool_out[${n.ch}] = ${n.on?'True':'False'}`:n.k==='io'?`Ajustar: GP_int_out[${n.ch}] = ${n.expr||0}`:n.k==='fo'?`Ajustar: GP_float_out[${n.ch}] = ${n.expr||0}`:`Ajustar: DO[${n.ch}] = ${n.on?'On':'Off'}`;case'popup':return'Mensaje: '+n.text;case'halt':return'Detener';case'comment':return'# '+n.text;case'folder':return n.name;case'payload':return`Ajustar carga: ${n.kg} kg`;
  case'loop':return n.mode==='always'?'Bucle siempre':n.mode==='n'?`Bucle ${n.n} veces`:'Bucle mientras '+n.expr;case'sub':return'SubProg: '+n.name;case'call':return'Llamar '+(n.sub||'?');case'assign':return`${n.var} ≔ ${n.expr}`;
  case'if':return'Si '+n.expr;case'elif':return'Sino si '+n.expr;case'else':return'Sino';case'script':return'Script: '+String(n.code).split('\n')[0];case'event':return'Evento: '+n.expr;case'thread':return n.name;
- case'switch':return'Switch '+n.expr;case'case':return'Caso '+n.val;case'default':return'Por defecto';case'timer':return`Temporizador: ${{start:'iniciar',stop:'parar',reset:'reiniciar'}[n.act]} ${n.var}`;case'home':return'Inicio';
+ case'switch':return'Switch '+n.expr;case'case':return'Caso '+n.val;case'default':return'Por defecto';case'timer':return`Temporizador: ${{start:'iniciar',stop:'parar',reset:'reiniciar'}[n.act]} ${n.var}`;case'home':return'Home';
  case'seek':return`Buscar: ${dirTxt(n)} hasta contacto`;case'force':return`Fuerza: ${n.fz} N (no simulada)`;case'conveyor':return'Seguimiento de cinta (no simulado)';case'screw':return'Atornillado (no simulado)';
  case'pallet':return`Paletizado ${n.cols} × ${n.rows}`;case'cam':return'Cam Locate';case'grip':return'Pinza: '+(n.close?'cerrar':'abrir')}return n.t}
 const ICON={root:'t-root',pre:'t-root',move:'t-move',wp:'t-wp',dir:'t-dir',until:'t-until',wait:'t-wait',set:'t-set',popup:'t-popup',halt:'t-halt',comment:'t-comment',folder:'t-folder',payload:'t-payload',loop:'t-loop',sub:'t-sub',call:'t-call',assign:'t-assign',if:'t-if',elif:'t-if',else:'t-if',script:'t-script',event:'t-event',thread:'t-thread',switch:'t-switch',case:'t-case',default:'t-case',timer:'t-timer',home:'t-home',seek:'t-seek',force:'t-force',conveyor:'t-conv',screw:'t-screw',pallet:'t-pallet',cam:'t-cam',grip:'t-grip'};
@@ -312,7 +312,7 @@ function renderCmd(){const C=$('#cmd');if(sel==='vars'){C.innerHTML=`${ph('Confi
  if(sel[0]==='e'){C.innerHTML=`${ph('Nodo vacío')}<p>Elige un nodo en la lista de la izquierda para colocarlo aquí.</p>`;return}
  const f=sel==='n0'?{n:root}:selNode();if(!f){C.innerHTML='';return}const n=f.n;let h=ph(esc(label(n)));const m=moveOf(f);
  switch(n.t){
- case'root':h=`${ph('Programa')}<p>Para programar el robot, elige nodos en la <b>lista de nodos</b> y aparecerán en el <b>árbol del programa</b>, debajo de la línea seleccionada. Para meter un nodo dentro de otro, selecciona su línea <i>&lt;vacío&gt;</i>.</p>${fld('Nombre del programa','name',n.name)}<div class="box"><label class="chk"><input type="checkbox" data-k="preOn"${n.preOn?' checked':''}> Añadir secuencia previa al inicio</label><label class="chk"><input type="checkbox" data-k="loop"${n.loop?' checked':''}> El programa se repite indefinidamente</label></div><details><summary>Ver como URScript</summary><div class="row">${btn('copyScr','Copiar')}</div><pre>${esc(urscript())}</pre></details>`;break;
+ case'root':h=`${ph('Programa')}<p>Para programar el robot, elige nodos en la <b>lista de nodos</b> y aparecerán en el <b>árbol del programa</b>, debajo de la línea seleccionada. Para meter un nodo dentro de otro, selecciona su línea <i>&lt;vacío&gt;</i>.</p>${fld('Nombre del programa','name',n.name)}<div class="box"><label class="chk"><input type="checkbox" data-k="preOn"${n.preOn?' checked':''}> Añadir secuencia previa al inicio</label><label class="chk"><input type="checkbox" data-k="loop"${n.loop?' checked':''}> El programa se repite indefinidamente</label></div><div class="row">${btn('expUR','Exportar para el robot UR (.urp)…','pri')}</div><details><summary>Ver como URScript</summary><div class="row">${btn('copyScr','Copiar')}</div><pre>${esc(urscript())}</pre></details>`;break;
  case'pre':h+='<p>Se ejecuta una sola vez al pulsar ▶, antes del programa del robot (aunque el programa se repita).</p>';break;
  case'move':h=ph('Mover',`<select data-k="mt" aria-label="Tipo de movimiento">${[['J','MoveJ'],['L','MoveL'],['P','MoveP']].map(([a,b])=>`<option value="${a}"${n.mt===a?' selected':''}>${b}</option>`).join('')}</select>`)+`<p>Indica cómo se mueve el robot entre los puntos de paso. Los valores se aplican a todos los puntos de dentro y dependen del tipo de movimiento.</p>
   <div class="cols"><div><h3>Posición</h3>${sl('Característica','feat',n.feat,featOpts(n.feat))}${featNote(f,n)}${sl('Fijar TCP','tcp',n.tcp,[['active','Usar TCP activo'],['flange','Ignorar TCP (brida)']])}<label class="chk"><input type="checkbox" data-k="useJ"${n.useJ?' checked':''}${n.mt!=='J'?' disabled':''}> Usar ángulos articulares</label></div>
@@ -374,7 +374,7 @@ $('#cmd').addEventListener('change',e=>{const t=e.target;
  mutate(()=>{const n=f.n;if(k==='name'&&n.t==='sub'){const old=n.name;const w=x=>{if(x.t==='call'&&x.sub===old)x.sub=v;(x.kids||[]).forEach(w)};w(root)}n[k]=v;if(k==='preOn'&&v&&!root.pre)root.pre=mk('pre');if(k==='par'&&v==='own'){const m=moveOf(f);if(m){n.v=m.mt==='J'?m.vj:m.vl;n.a=m.mt==='J'?m.aj:m.al}}})});
 $('#cmd').addEventListener('click',e=>{const ch=e.target.closest('[data-chip]');if(ch){const inp=$(`#cmd [data-k="${ch.dataset.ck}"]`);if(inp){const s=inp.value.trim(),c=ch.dataset.chip;inp.value=s?s+' '+c:c;inp.dispatchEvent(new Event('change',{bubbles:true}))}return}
  const b=e.target.closest('[data-act]');if(!b)return;const a=b.dataset.act;
- if(a==='copyScr'){navigator.clipboard.writeText(urscript()).then(()=>log('URScript copiado','o'),()=>log('No se pudo copiar; selecciona el texto','e'));return}
+ if(a==='expUR'){exportUR();return}if(a==='copyScr'){navigator.clipboard.writeText(urscript()).then(()=>log('URScript copiado','o'),()=>log('No se pudo copiar; selecciona el texto','e'));return}
  if(a==='vadd'){let i=1;while(root.vars.some(v=>v.name==='var_'+i))i++;mutate(()=>root.vars.push({name:'var_'+i,expr:'0'}));return}
  if(a==='vdel'){mutate(()=>root.vars.splice(+b.dataset.i,1));return}
  const f=selNode();if(!f)return;const n=f.n;
@@ -505,16 +505,16 @@ async function run(step,fs,remote){if(S.estop||S.sgStop||!S.power&&!S.running){i
 function stopRun(){S.running=false;S.paused=false;S.step=false;stopMotion(STOP);waits.forEach(w=>w.rej(new Error(STOP)));waits=[];closePopup(false)}
 $('#play').onclick=()=>{if(S.running&&!S.paused&&!S.step){S.paused=true;return}run(false)};$('#stepB').onclick=()=>run(true);$('#stop').onclick=stopRun;
 async function manual(fn){if(S.running||mo)return;if(!S.power){cantProceed();return}S.err='';try{await fn()}catch(e){if(e.message!==STOP){S.err=e.message;log(e.message,'e')}}}
-function urscript(){const f4=v=>v.toFixed(4),L=['def '+root.name.replace(/\W/g,'_')+'():',`  set_tcp(p[0, 0, ${f4(S.tcpZ)}, 0, 0, 0])`,...root.vars.map(v=>`  ${v.name} = ${v.expr}`)];
- const ps=q=>{const T=toolOf(q);return`p[${[T[3],T[7],T[11],...K.q2rv(K.m2q(T))].map(f4).join(', ')}]`};
- const kids=(n,ind,m,rel)=>(n.kids||[]).forEach(k=>w(k,ind,m,rel));
+function urscript(sub,sm){const f4=v=>v.toFixed(4),L=['def '+root.name.replace(/\W/g,'_')+'():',`  set_tcp(p[0, 0, ${f4(S.tcpZ)}, 0, 0, 0])`,...root.vars.map(v=>`  ${v.name} = ${v.expr}`)];
+ const ps=q=>{const T=toolOf(q).slice();for(let i=0;i<8;i++)T[i]=-T[i];return`p[${[T[3],T[7],T[11],...K.q2rv(K.m2q(T))].map(f4).join(', ')}]`};
+ let NX=null;const seq=(a,ind,m,rel)=>(a||[]).forEach((k,i)=>{let j=i+1;while(a[j]&&a[j].off)j++;NX=a[j]||null;w(k,ind,m,rel)}),kids=(n,ind,m,rel)=>seq(n.kids,ind,m,rel);
  const w=(n,ind,m,rel)=>{if(n.off)return;const r=x=>rel?`pose_trans(${rel}, ${x})`:x,J=ind+'  ';switch(n.t){
   case'move':kids(n,ind,n,camFvs().includes(n.feat)?n.feat:(rel==='palet'?rel:null));break;
   case'wp':{const mt=m?m.mt:'J',sp=spdOf(n,m||fill({t:'move'})),br=m?blendR(n,m)/1000:0,tail=`${mt==='J'?`a=${(sp.a*d2r).toFixed(3)}, v=${(sp.v*d2r).toFixed(3)}`:`a=${(sp.a/1000).toFixed(3)}, v=${(sp.v/1000).toFixed(3)}`}${br?`, r=${f4(br)}`:''})  # ${n.name}`;
-   const tgt=n.wt==='var'?n.vname:n.wt==='rel'?`pose_add(get_actual_tcp_pose(), ${n.rel&&n.rel.to?`p[${[0,1,2].map(i=>f4(K.pos(toolOf(n.rel.to))[i]-K.pos(toolOf(n.rel.from))[i])).join(', ')}, 0, 0, 0]`:'?'})`:n.q?(mt==='J'&&!rel?`[${n.q.map(f4).join(', ')}]`:r(ps(n.q))):null;
+   const tgt=n.wt==='var'?n.vname:n.wt==='rel'?`pose_add(get_actual_tcp_pose(), ${n.rel&&n.rel.to?`p[${[0,1,2].map(i=>f4((i<2?-1:1)*(K.pos(toolOf(n.rel.to))[i]-K.pos(toolOf(n.rel.from))[i]))).join(', ')}, 0, 0, 0]`:'?'})`:n.q?(!rel?`[${n.q.map(f4).join(', ')}]`:r(`get_forward_kin([${n.q.map(f4).join(', ')}])`)):null;
    if(!tgt){L.push(`${ind}# ${n.name}: sin definir`);break}const U=n.kids.filter(k=>k.t==='until');if(U.length)L.push(`${ind}# Hasta: ${U.map(label).join(' / ')} (se vigila durante el movimiento)`);
    L.push(mt==='J'?`${ind}movej(${tgt.startsWith('[')?tgt:`get_inverse_kin(${tgt})`}, ${tail}`:`${ind}move${mt==='P'?'p':'l'}(${tgt}, ${tail}`);kids(n,ind,m,rel);break}
-  case'dir':L.push(`${ind}# Dirección ${dirTxt(n)} hasta: ${n.kids.map(label).join(' / ')}`,`${ind}movel(pose_add(get_actual_tcp_pose(), p[${[0,1,2].map(i=>i===n.ax?f4(n.sg*0.4):'0').join(', ')}, 0, 0, 0]))`);kids(n,ind,m,rel);break;
+  case'dir':L.push(`${ind}# Dirección ${dirTxt(n)} hasta: ${n.kids.map(label).join(' / ')}`,`${ind}movel(${n.fr==='base'?'pose_add':'pose_trans'}(get_actual_tcp_pose(), p[${[0,1,2].map(i=>i===n.ax?f4((n.fr==='base'&&i<2?-1:1)*n.sg*0.4):'0').join(', ')}, 0, 0, 0]))`);kids(n,ind,m,rel);break;
   case'until':kids(n,ind,m,rel);break;
   case'wait':L.push(n.wt==='time'?`${ind}sleep(${n.sec})`:`${ind}while not (${n.expr}):`,...(n.wt==='time'?[]:[`${J}sync()`,`${ind}end`]));break;
   case'set':L.push(n.k==='bo'?`${ind}write_output_boolean_register(${n.ch}, ${n.on?'True':'False'})`:n.k==='io'?`${ind}write_output_integer_register(${n.ch}, ${n.expr||0})`:n.k==='fo'?`${ind}write_output_float_register(${n.ch}, ${n.expr||0})`:`${ind}set_standard_digital_out(${n.ch}, ${n.on?'True':'False'})`);break;
@@ -522,20 +522,113 @@ function urscript(){const f4=v=>v.toFixed(4),L=['def '+root.name.replace(/\W/g,'
   case'payload':L.push(`${ind}set_payload(${n.kg})`);break;case'folder':case'pre':L.push(`${ind}# ${label(n)}`);kids(n,ind,m,rel);break;
   case'loop':if(n.mode==='n'){L.push(`${ind}${'bucle_'+n.id} = 0`,`${ind}while ${'bucle_'+n.id} < ${n.n}:`);kids(n,J,m,rel);L.push(`${J}${'bucle_'+n.id} = ${'bucle_'+n.id} + 1`,`${ind}end`)}else{L.push(`${ind}while ${n.mode==='always'?'True':n.expr}:`);kids(n,J,m,rel);L.push(`${ind}end`)}break;
   case'sub':break;case'call':L.push(`${ind}${n.sub}()`);break;case'assign':L.push(`${ind}${n.var} = ${n.expr}`);break;
-  case'if':L.push(`${ind}if ${n.expr}:`);kids(n,J,m,rel);L.push(`${ind}end`);break;case'elif':L.push(`${ind}elif ${n.expr}:`);kids(n,J,m,rel);L.push(`${ind}end`);break;case'else':L.push(`${ind}else:`);kids(n,J,m,rel);L.push(`${ind}end`);break;
+  case'if':case'elif':case'else':{const go=NX&&(NX.t==='elif'||NX.t==='else')&&n.t!=='else';L.push(n.t==='else'?`${ind}else:`:`${ind}${n.t==='if'?'if':'elif'} ${n.expr}:`);kids(n,J,m,rel);if(!go)L.push(`${ind}end`);break}
   case'script':String(n.code).split('\n').forEach(x=>L.push(ind+x));break;case'event':case'thread':break;
   case'switch':L.push(`${ind}sw_${n.id} = ${n.expr}`);n.kids.forEach((c,i)=>{if(c.t==='case'){L.push(`${ind}${i?'elif':'if'} sw_${n.id} == ${c.val}:`);kids(c,J,m,rel)}else{L.push(`${ind}else:`);kids(c,J,m,rel)}});L.push(`${ind}end`);break;
   case'timer':L.push(`${ind}# Temporizador ${n.var}: ${n.act}`);break;case'home':L.push(`${ind}movej([${(S.home||HOME).map(f4).join(', ')}], a=1.396, v=1.047)  # Home`);break;
   case'seek':L.push(`${ind}# Buscar ${dirTxt(n)} hasta contacto (máx. ${n.max} mm)`);kids(n,ind,m,rel);break;case'force':L.push(`${ind}force_mode(tool_pose(), [0, 0, 1, 0, 0, 0], [0, 0, ${n.fz}, 0, 0, 0], 2, [0.1, 0.1, 0.15, 0.35, 0.35, 0.35])`);kids(n,ind,m,rel);L.push(`${ind}end_force_mode()`);break;
   case'conveyor':L.push(`${ind}# Seguimiento de cinta`);kids(n,ind,m,rel);break;case'screw':L.push(`${ind}# Atornillado ${n.torque} N·m`);break;
-  case'pallet':L.push(`${ind}# Paletizado ${n.cols} x ${n.rows}`,`${ind}pos = 0`,`${ind}while pos < ${n.rows*n.cols}:`,`${J}palet = p[(pos % ${n.cols}) * ${f4(n.dx/1000)}, floor(pos / ${n.cols}) * ${f4(n.dy/1000)}, 0, 0, 0, 0]`);kids(n,J,m,'palet');L.push(`${J}pos = pos + 1`,`${ind}end`);break;
+  case'pallet':L.push(`${ind}# Paletizado ${n.cols} x ${n.rows}`,`${ind}pos = 0`,`${ind}while pos < ${n.rows*n.cols}:`,`${J}palet = p[(pos % ${n.cols}) * ${f4(-n.dx/1000)}, floor(pos / ${n.cols}) * ${f4(-n.dy/1000)}, 0, 0, 0, 0]`);kids(n,J,m,'palet');L.push(`${J}pos = pos + 1`,`${ind}end`);break;
   case'cam':L.push(`${ind}# Cam Locate (URCap de Robotiq), umbral ${n.thr} %`,`${ind}movej([${n.snap.map(f4).join(', ')}], a=1.396, v=1.047)  # posición de foto`,`${ind}${n.fv} = localizar_objeto(${(n.thr/100).toFixed(2)})  # pose de la pieza localizada`,`${ind}if objeto_localizado:`);kids(n,J,m,rel);L.push(`${ind}end`);break;
   case'grip':L.push(`${ind}${n.close?'rq_close_and_wait()':'rq_open_and_wait()'}`);break}};
+ if(sub){const L0=L.length;seq(sub,'',sm||null,null);return L.slice(L0)}
+ root.kids.filter(k=>k.t==='sub'&&!k.off).forEach(s=>{L.push(`  def ${s.name}():`);seq(s.kids,'    ',null,null);L.push('  end')});
+ root.kids.filter(k=>k.t==='thread'&&!k.off).forEach(t=>{L.push(`  thread ${t.name}():`,'    while True:');seq(t.kids,'      ',null,null);L.push('      sync()','    end','  end',`  run ${t.name}()`)});
+ root.kids.filter(k=>k.t==='event'&&!k.off).forEach(e=>{L.push(`  thread Evento_${e.id}():`,'    while True:',`      if ${e.expr}:`);seq(e.kids,'        ',null,null);L.push('      end','      sync()','    end','  end',`  run Evento_${e.id}()`)});
  if(root.preOn&&root.pre)w(root.pre,'  ',null,null);
- const body=[];const start=L.length;root.kids.forEach(n=>w(n,root.loop?'    ':'  ',null,null));if(root.loop){L.splice(start,0,'  while True:');L.push('  end')}
- const defs=[];root.kids.filter(k=>k.t==='sub'&&!k.off).forEach(s=>{const S0=L.length;L.push(`  def ${s.name}():`);s.kids.forEach(k=>w(k,'    ',null,null));L.push('  end')});
- root.kids.filter(k=>k.t==='thread'&&!k.off).forEach(t=>{L.push(`  thread ${t.name}():`,'    while True:');t.kids.forEach(k=>w(k,'      ',null,null));L.push('    end','  end',`  run ${t.name}()`)});
+ const start=L.length;seq(root.kids,root.loop?'    ':'  ',null,null);if(root.loop){L.splice(start,0,'  while True:');L.push('  end')}
  L.push('end');return L.join('\n')}
+/* ================= exportar para PolyScope (.urp / .script) ================= */
+// Un .urp es XML (formato XStream de PolyScope 5) comprimido con gzip. Nodos nativos: Move/Waypoint fijo, Wait,
+// Set DO, Popup, Halt, Comment, Folder, Loop, Assignment, If/ElseIf/Else, Script, BeforeStart, SubProgram y Thread.
+// Lo que PolyScope no tiene sin URCaps (Cam Locate, pinza, paletizado simulado…) se exporta como Script con su URScript.
+function urpXml(){
+ const f=v=>String(+(+v).toFixed(10)),E=(tag,a={},kids=[],text=null)=>({tag,a,kids,text,par:null}),xe=s=>String(s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;');
+ const exprE=s=>E('expression',{},[...String(s==null?'':s)].map(c=>E('ExpressionChar',{character:c})));
+ const R=new Map(),ref=(key,make)=>{if(R.has(key)){const e=E(make().tag);e.ref=R.get(key);return e}const e=make();R.set(key,e);return e};
+ const ident=s=>{let x=String(s||'').normalize('NFD').replace(/[̀-ͯ]/g,'').replace(/\W/g,'_');if(!/^[A-Za-z]/.test(x))x='n_'+x;return x.slice(0,40)};
+ const used=new Set(),uniq=b=>{let x=ident(b),i=2;while(used.has(x))x=ident(b)+'_'+i++;used.add(x);return x};
+ let nLoop=0,nScr=0;const notes=[];
+ const tcp=`0.0, 0.0, ${f(S.tcpZ)}, 0.0, 0.0, 0.0`,feat=()=>ref('feat:base',()=>E('feature',{class:'GeomFeatureReference',referencedName:'Joint_0_name'}));
+ const scrNode=(lines,why)=>{lines=lines.filter(l=>l.trim()!=='');if(!lines.length)return null;if(why)notes.push(why);
+  if(lines.length===1&&!/:\s*(#.*)?$/.test(lines[0]))return E('Script',{type:'Line'},[exprE(lines[0].trim())]);
+  return E('Script',{type:'File'},[E('cachedContents',{},[],lines.join('\n')+'\n'),E('file',{},[],`/programs/${ident(root.name)}_script_${++nScr}.script`)])};
+ const scrOf=(n,m,why)=>scrNode(urscriptOf([n],m),why);
+ const wpE=(n,m)=>{const mt=m?m.mt:'J',mp={};if(n.par==='own')Object.assign(mp,mt==='J'?{jointSpeed:f(n.v*d2r),jointAcceleration:f(n.a*d2r),cartesianSpeed:'0.25',cartesianAcceleration:'1.2'}:{jointSpeed:'1.0471975511965976',jointAcceleration:'1.3962634015954636',cartesianSpeed:f(n.v/1000),cartesianAcceleration:f(n.a/1000)});
+  const br=m?blendR(n,m):0;if(br>0||n.par==='own')mp.blendRadius=f(br/1000);
+  return E('Waypoint',{type:'Fixed',name:uniq(n.name||'Waypoint'),kinematicsFlags:'4'},[E('motionParameters',mp),E('position',{},[E('JointAngles',{angles:n.q.map(f).join(', ')}),E('TCPOffset',{pose:tcp}),kinE('Kinematics')]),E('BaseToFeature',{pose:'0.0, 0.0, 0.0, 0.0, 0.0, 0.0'})])};
+ const kinE=t=>E(t,{status:'NOT_INITIALIZED',validChecksum:'false'},[E('deltaTheta',{value:'0.0, 0.0, 0.0, 0.0, 0.0, 0.0'}),E('a',{value:'0.0, -0.24355, -0.2132, 0.0, 0.0, 0.0'}),E('d',{value:'0.15185, 0.0, 0.0, 0.13105, 0.08535, 0.0921'}),E('alpha',{value:'1.570796327, 0.0, 0.0, 1.570796327, -1.570796327, 0.0'}),E('jointChecksum',{value:'-1, -1, -1, -1, -1, -1'})]);
+ const moveE=(mt,v,a,kids)=>E('Move',{motionType:'Move'+mt,speed:f(v),acceleration:f(a),useActiveTCP:'true',positionType:'CartesianPose',optimoveEnabled:'false',optiMoveSpeed:'0.3',optiMoveAcceleration:'0.09'},[feat(),E('children',{},kids.length?kids:[E('Placeholder')])]);
+ const list=(L,m)=>{const o=[];L.forEach(n=>{const e=node(n,m);if(e)o.push(...[].concat(e))});return o},ch=(L,m)=>E('children',{},(x=>x.length?x:[E('Placeholder')])(list(L,m)));
+ const subDef=s=>E('subprogram',{name:uniq(s.name),keepHidden:'false',keepSynchronizedWithDisk:'false'},[ch(s.kids,null)]);
+ const node=(n,m)=>{if(n.off)return null;switch(n.t){
+  case'move':{if(camFvs().includes(n.feat))notes.push('Move con característica de Cam Locate exportado con las posiciones enseñadas (absolutas)');
+   const kids=[];n.kids.forEach(k=>{const e=k.t==='wp'?(k.wt==='fixed'&&k.q?wpE(k,n):k.wt==='fixed'?E('Comment',{comment:(k.name||'Punto')+': sin definir'}):scrOf(k,n,'Punto de paso relativo o variable exportado como Script')):node(k,n);if(e)kids.push(...[].concat(e));
+    if(k.t==='wp'&&k.kids&&k.kids.some(u=>u.t==='until'&&!u.off))notes.push('Las condiciones «Hasta» no se exportan');});
+   return moveE(n.mt,n.mt==='J'?n.vj*d2r:n.vl/1000,n.mt==='J'?n.aj*d2r:n.al/1000,kids)}
+  case'wp':return n.wt==='fixed'&&n.q?moveE('J',1.0471975511965976,1.3962634015954636,[wpE(n,null)]):scrOf(n,m);
+  case'home':return moveE('J',1.0471975511965976,1.3962634015954636,[wpE({name:'Home',q:S.home||HOME,par:'shared'},null)]);
+  case'wait':return n.wt==='time'?E('Wait',{type:'Sleep'},[E('waitTime',{},[],f(n.sec))]):E('Wait',{type:'Condition'},[exprE(n.expr)]);
+  case'set':return n.k&&n.k!=='do'?scrOf(n,m):E('Set',{type:'DigitalOutput'},[E('pin',{referencedName:`digital_out[${n.ch}]`}),E('digitalValue',{},[],n.on?'1':'0')]);
+  case'popup':return E('Popup',{type:n.kind==='err'?'Error':n.kind==='warn'?'Warning':'Message',haltProgram:n.kind==='err'?'true':'false',message:n.text,inputType:'Text'});
+  case'halt':return E('Halt');case'comment':return E('Comment',{comment:n.text});
+  case'folder':return E('Folder',{name:n.name,keepHidden:'false'},[ch(n.kids,m)]);
+  case'loop':{if(n.mode==='always')return E('Loop',{type:'Forever'},[ch(n.kids,m)]);if(n.mode==='n')return E('Loop',{type:'Counting',count:String(Math.max(1,Math.round(+n.n)||1))},[E('loopVariable',{name:'Loop_'+ ++nLoop,prefersPersistentValue:'false',favourite:'false'},[E('initializeExpression')]),ch(n.kids,m)]);
+   return E('Loop',{type:'While',checkContinuously:'false'},[exprE(n.expr),ch(n.kids,m)])}
+  case'assign':return E('Assignment',{valueSource:'Expression'},[ref('var:'+n.var,()=>E('variable',{name:n.var,prefersPersistentValue:'false',favourite:'false'},[E('initializeExpression')])),exprE(n.expr)]);
+  case'if':return E('If',{type:'If',checkContinuously:'false'},[exprE(n.expr),ch(n.kids,m)]);
+  case'elif':return E('If',{type:'ElseIf',checkContinuously:'false'},[exprE(n.expr),ch(n.kids,m)]);
+  case'else':return E('If',{type:'Else',checkContinuously:'false'},[E('expression'),ch(n.kids,m)]);
+  case'script':return scrNode(String(n.code).split('\n'));
+  case'call':{const s=root.kids.find(k=>k.t==='sub'&&k.name===n.sub);if(!s)return E('Comment',{comment:'Llamar: '+(n.sub||'?')+' (no existe)'});return E('CallSubProgram',{},[ref('sub:'+s.id,()=>subDef(s))])}
+  case'payload':return scrNode([`set_target_payload(${f(n.kg)}, [0.0, 0.0, 0.0])`]);
+  case'grip':notes.push('La pinza se exporta como rq_open_and_wait()/rq_close_and_wait(): necesita el URCap de la pinza Robotiq en el robot');return scrOf(n,m);
+  case'cam':notes.push('Cam Locate necesita el URCap de Robotiq: se exporta como carpeta; añade el nodo Cam Locate real y mete dentro sus movimientos');
+   return E('Folder',{name:'Cam Locate '+n.fv,keepHidden:'false'},[ch([fill({id:-1,t:'comment',text:`Cam Locate (Robotiq): enseñar de nuevo y mover aquí dentro los nodos. Foto en [${n.snap.map(x=>(x*r2d).toFixed(1)).join(', ')}] grados`}),...n.kids],m)]);
+  case'sub':case'thread':case'event':case'until':case'case':case'default':return null;
+  default:return scrOf(n,m,label(n)+': exportado como Script')}};
+ const top=[E('InitVariablesNode')];
+ const pre=[...root.vars.map(v=>fill({id:-1,t:'assign',var:v.name,expr:v.expr})),...(root.preOn&&root.pre?root.pre.kids:[])];
+ const evs=root.kids.filter(k=>k.t==='event'&&!k.off);if(evs.length)notes.push('Los nodos Evento se exportan como un hilo de Script');
+ if(pre.length)top.push(E('SpecialSequence',{type:'BeforeStart'},[ch(pre,null)]));
+ top.push(E('MainProgram',{runOnlyOnce:root.loop?'false':'true',InitVariablesNode:'true'},[ch(root.kids.filter(k=>!['sub','thread','event'].includes(k.t)),null)]));
+ root.kids.filter(k=>k.t==='sub'&&!k.off).forEach(s=>{const e=ref('sub:'+s.id,()=>subDef(s));if(e.ref){const t=E('SubProgram');t.ref=e.ref;top.push(t)}else{e.tag='SubProgram';top.push(e)}});
+ root.kids.filter(k=>k.t==='thread'&&!k.off).forEach(t=>top.push(E('Thread',{name:uniq(t.name),runOnlyOnce:'false'},[ch(t.kids,null)])));
+ evs.forEach(ev=>{const L=urscriptOf(ev.kids,null);top.push(E('Thread',{name:uniq('Evento_'+ev.id),runOnlyOnce:'false'},[ch([fill({id:-1,t:'script',code:[`if ${ev.expr}:`,...L.map(l=>'  '+l),'end','sync()'].join('\n')})],null)]))});
+ const doc=E('URProgram',{name:root.name,installation:'default',installationRelativePath:'default',directory:'/programs',createdIn:'5.26.3',lastSavedIn:'5.26.3',createdInPolyscopeProgramVersion:'2',lastSavedInPolycopeProgramVersion:'2'},[kinE('kinematics'),E('children',{},top)]);
+ // rutas XStream (relativas) para las referencias repetidas
+ const path=new Map(),walk=(e,p)=>{path.set(e,p);const cnt={};e.kids.forEach(k=>{k.par=e;cnt[k.tag]=(cnt[k.tag]||0)+1;walk(k,p.concat(cnt[k.tag]>1?`${k.tag}[${cnt[k.tag]}]`:k.tag))})};walk(doc,['URProgram']);
+ const rel=(a,b)=>{const A=path.get(a),B=path.get(b);let i=0;while(i<A.length&&i<B.length&&A[i]===B[i])i++;return[...Array(A.length-i).fill('..'),...B.slice(i)].join('/')};
+ const out=['<?xml version="1.0" encoding="UTF-8"?>'],ser=(e,d)=>{const ind='  '.repeat(d),at=Object.entries(e.a).map(([k,v])=>` ${k}="${xe(v)}"`).join('');
+  if(e.ref){out.push(`${ind}<${e.tag} reference="${rel(e,e.ref)}"/>`);return}
+  if(e.text!=null){out.push(`${ind}<${e.tag}${at}>${xe(e.text)}</${e.tag}>`);return}
+  if(!e.kids.length){out.push(`${ind}<${e.tag}${at}/>`);return}out.push(`${ind}<${e.tag}${at}>`);e.kids.forEach(k=>ser(k,d+1));out.push(`${ind}</${e.tag}>`)};
+ ser(doc,0);return{xml:out.join('\n')+'\n',notes:[...new Set(notes)]}}
+function urscriptOf(nodes,m){return urscript(nodes,m)}
+function urpTxt(){const L=['Program','  Robot Program'],w=(n,d)=>{if(n.off)return;L.push('  '.repeat(d)+label(n));(n.kids||[]).forEach(k=>w(k,d+1))};root.kids.forEach(k=>w(k,2));return L.join('\n')+'\n'}
+async function gzipBytes(s){const cs=new CompressionStream('gzip'),b=new Blob([s]).stream().pipeThrough(cs);return new Uint8Array(await new Response(b).arrayBuffer())}
+const CRCT=(()=>{const t=new Uint32Array(256);for(let n=0;n<256;n++){let c=n;for(let k=0;k<8;k++)c=c&1?0xEDB88320^(c>>>1):c>>>1;t[n]=c>>>0}return t})();
+function crc32(b){let c=0xFFFFFFFF;for(let i=0;i<b.length;i++)c=CRCT[(c^b[i])&255]^(c>>>8);return(c^0xFFFFFFFF)>>>0}
+function zipFiles(files){const enc=new TextEncoder(),parts=[],cen=[];let off=0;const d=new Date(),dt=((d.getHours()<<11)|(d.getMinutes()<<5)|(d.getSeconds()>>1)),dd=(((d.getFullYear()-1980)<<9)|((d.getMonth()+1)<<5)|d.getDate());
+ for(const[name,data]of files){const nb=enc.encode(name),b=typeof data==='string'?enc.encode(data):data,c=crc32(b),h=new DataView(new ArrayBuffer(30));
+  [[0,0x04034b50,4],[4,20,2],[6,0x0800,2],[8,0,2],[10,dt,2],[12,dd,2],[14,c,4],[18,b.length,4],[22,b.length,4],[26,nb.length,2],[28,0,2]].forEach(([o,v,n])=>n===4?h.setUint32(o,v,true):h.setUint16(o,v,true));
+  const ce=new DataView(new ArrayBuffer(46));[[0,0x02014b50,4],[4,20,2],[6,20,2],[8,0x0800,2],[10,0,2],[12,dt,2],[14,dd,2],[16,c,4],[20,b.length,4],[24,b.length,4],[28,nb.length,2],[30,0,2],[32,0,2],[34,0,2],[36,0,2],[38,0,4],[42,off,4]].forEach(([o,v,n])=>n===4?ce.setUint32(o,v,true):ce.setUint16(o,v,true));
+  parts.push(new Uint8Array(h.buffer),nb,b);cen.push(new Uint8Array(ce.buffer),nb);off+=30+nb.length+b.length}
+ const cl=cen.reduce((s,x)=>s+x.length,0),e=new DataView(new ArrayBuffer(22));[[0,0x06054b50,4],[4,0,2],[6,0,2],[8,files.length,2],[10,files.length,2],[12,cl,4],[16,off,4],[20,0,2]].forEach(([o,v,n])=>n===4?e.setUint32(o,v,true):e.setUint16(o,v,true));
+ return new Blob([...parts,...cen,new Uint8Array(e.buffer)],{type:'application/zip'})}
+function dlBlob(name,blob){const a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download=name;document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(a.href),4000)}
+async function exportUR(){const me=UIR;if(validate()){activate(me);popup('Exportar para el robot','Hay puntos de paso sin definir: fíjalos antes de exportar.','err',true);return}
+ const nm=ident0(root.name),{xml,notes}=urpXml(),scr=urscript(),txt=urpTxt();let gz;
+ try{gz=await gzipBytes(xml)}catch{activate(me);popup('Exportar para el robot','Este navegador no puede comprimir el archivo .urp (falta CompressionStream).','err',true);return}
+ activate(me);const files=[[nm+'.urp',gz],[nm+'.script',scr+'\n'],[nm+'.txt',txt]];
+ $('#mT').textContent='Exportar para el robot UR';$('#mB').innerHTML=`<p>Se generan <b>${esc(nm)}.urp</b> (programa de PolyScope 5) y <b>${esc(nm)}.script</b> (URScript). Cópialos en una memoria USB y ábrelos en el robot con <i>Abrir… › Programa</i>.</p>${notes.length?`<p><b>Atención:</b></p><ul>${notes.map(x=>`<li>${esc(x)}</li>`).join('')}</ul>`:''}<p class="mut">Comprueba los puntos de paso en el robot real a velocidad reducida antes de ejecutar el programa. La instalación (TCP, carga, seguridad) no se exporta: el programa usa la instalación activa del robot.</p>`;
+ $('#mA').innerHTML=(DL?'<button class="btn pri" data-x="zip">Descargar (.zip)</button>':'<button class="btn pri" data-x="urp">Descargar .urp</button><button class="btn" data-x="scr">Descargar .script</button><button class="btn" data-x="zip">Todo en .zip</button>')+'<button class="btn" data-m="0">Cerrar</button>';
+ $('#modal').hidden=false;mOwn=CUR;
+ $$('#mA [data-x]').forEach(b=>b.onclick=async()=>{const k=b.dataset.x;
+  if(k==='zip'){const z=zipFiles(files);if(DL){try{await DL.save({filename:nm+'.zip',data:z});log(`Exportado ${nm}.zip para el robot`,'o')}catch(e){log('No se guardó el archivo: '+(e&&e.code||e),'w')}}else{dlBlob(nm+'.zip',z);log(`Exportado ${nm}.zip para el robot`,'o')}return}
+  if(k==='urp'){dlBlob(nm+'.urp',new Blob([gz],{type:'application/octet-stream'}));log(`Exportado ${nm}.urp`,'o')}else{dlBlob(nm+'.script',new Blob([scr+'\n'],{type:'text/plain'}));log(`Exportado ${nm}.script`,'o')}});
+ return new Promise(r=>{mRes=r})}
+function ident0(s){let x=String(s||'programa').normalize('NFD').replace(/[̀-ͯ]/g,'').replace(/[^\w\-]/g,'_');return x||'programa'}
 /* ================= ventanas ================= */
 let mRes=null,mOwn=null;
 function popup(title,text,kind,info){$('#mT').textContent=title;$('#mB').innerHTML=`<p>${esc(text)}</p>`;$('#mA').innerHTML=info?'<button class="btn pri" data-m="1">Aceptar</button>':(kind==='err'?'':'<button class="btn pri" data-m="1">Continuar</button>')+(info?'':'<button class="btn dan" data-m="0">Detener programa</button>');
@@ -1006,7 +1099,7 @@ async function saveInstAs(){const me=UIR,n=await promptName('Guardar instalació
 const oldNew=$('#fNew').onclick,oldOpen=$('#fOpen').onclick,oldSave=$('#fSave').onclick;
 $('#fNew').onclick=e=>fmenu(e.currentTarget,[['Programa',()=>oldNew()],['Instalación',newInst]]);
 $('#fOpen').onclick=e=>fmenu(e.currentTarget,[['Programa',()=>oldOpen()],['Instalación',loadInstDlg]]);
-$('#fSave').onclick=e=>fmenu(e.currentTarget,[['Guardar todo',()=>{const n=S.inst.name||instName();INSTS[n]=instData();saveInsts();oldSave()}],['Guardar programa como…',async()=>{const me=UIR,n=await promptName('Guardar programa como',root.name);activate(me);if(!n)return;root.name=n;renderTree();oldSave()}],['Guardar instalación como…',saveInstAs]]);
+$('#fSave').onclick=e=>fmenu(e.currentTarget,[['Guardar todo',()=>{const n=S.inst.name||instName();INSTS[n]=instData();saveInsts();oldSave()}],['Guardar programa como…',async()=>{const me=UIR,n=await promptName('Guardar programa como',root.name);activate(me);if(!n)return;root.name=n;renderTree();oldSave()}],['Guardar instalación como…',saveInstAs],['Exportar para el robot UR (.urp / .script)…',exportUR]]);
 /* ---------- primeros pasos (como al arrancar PolyScope) ---------- */
 function gsDlg(){try{if(localStorage.getItem('ur3sim.nogs'))return}catch{}if(!$('#modal').hidden)return;
  $('#mT').textContent='Primeros pasos';$('#mB').innerHTML=`<div class="gs"><h3>¿Qué quieres hacer primero?</h3><button class="btn" data-gs="run">EJECUTAR UN PROGRAMA</button><button class="btn" data-gs="program">PROGRAMAR EL ROBOT</button><button class="btn" data-gs="install">CONFIGURAR LA INSTALACIÓN DEL ROBOT</button><label class="chk"><input type="checkbox" id="gsNo"> No volver a mostrar este mensaje</label></div>`;
@@ -1022,7 +1115,7 @@ bm.addEventListener('click',async e=>{const b=e.target.closest('[data-bm]');if(!
 function openAbout(tab){const T={gen:'General',ver:'Versión',leg:'Legal'};const c=tab==='gen'?`<table><tbody><tr><td>Software</td><td>5.21 (simulado)</td></tr><tr><td>Brazos</td><td>${ROBOTS.length}</td></tr><tr><td>Número de serie</td><td>SIM-${String(1000+UIR.i).padStart(6,'0')}</td></tr><tr><td>Red</td><td>Sin conexión (puente PROFINET local: ${ROBOTS.map(r=>8765+r.i).join(', ')})</td></tr></tbody></table>`:tab==='ver'?'<p>Interfaz de consola simulada según el manual de usuario del software 5.21. Modelo cinemático de un brazo de 6 ejes y 500 mm de alcance, Wrist Camera y pinza de 2 dedos simplificada.</p>':'<p>Simulador didáctico. No es software del fabricante del robot y no sustituye a la consola real ni a la formación de seguridad. Usa three.js (licencia MIT).</p>';
  $('#mT').textContent='Acerca de';$('#modal').classList.add('wide');$('#mB').innerHTML=`<div class="setw"><nav>${Object.entries(T).map(([k,l])=>`<button data-ab="${k}" aria-selected="${k===tab}">${l}</button>`).join('')}</nav><div>${c}</div></div>`;$('#mA').innerHTML='<button class="btn pri" data-m="0">Cerrar</button>';$('#modal').hidden=false;mOwn=CUR;if(!mRes)new Promise(r=>{mRes=r})}
 function openSettings(tab){const T={pref:'Preferencias',pwm:'Contraseña · Modo',pws:'Contraseña · Seguridad',sys:'Sistema'};let c='';
- if(tab==='pref')c=`<label class="f"><span>Idioma</span><select disabled><option>Español</option></select></label><label class="f"><span>Unidades</span><select disabled><option>Métricas (mm, kg, °)</option></select></label><p class="mut">El simulador solo está en español y en unidades métricas.</p>`;
+ if(tab==='pref')c=`<label class="f"><span>Idioma</span><select id="prefLang">${Object.entries(I18N.LN).map(([k,v])=>`<option value="${k}"${I18N.lang===k?' selected':''}>${v}</option>`).join('')}</select></label><label class="f"><span>Unidades</span><select disabled><option>Métricas (mm, kg, °)</option></select></label><p class="mut">El idioma también se cambia con el selector de la barra superior. Los nombres que pones tú (programa, puntos de paso, variables) no se traducen.</p>`;
  if(tab==='pwm'||tab==='pws'){const k=tab==='pwm'?'mode':'saf';c=`<h3>${tab==='pwm'?'Contraseña de modo':'Contraseña de seguridad'}</h3><p class="mut">${tab==='pwm'?'Se pide para pasar de Manual a Automático.':'Se pide para desbloquear la configuración de seguridad.'} Estado: ${PWD[k]?'definida':'sin definir'}.</p>${PWD[k]?'<label class="f"><span>Contraseña actual</span><input type="password" id="pwO" autocomplete="off"></label>':''}<label class="f"><span>Nueva contraseña</span><input type="password" id="pwN" autocomplete="off"></label><label class="f"><span>Confirmar nueva contraseña</span><input type="password" id="pwC" autocomplete="off"></label><div class="row"><button class="btn pri" data-pws="${k}">Aplicar</button></div><p class="mut">Se guardan solo en este navegador y sin cifrar: no uses contraseñas reales.</p>`}
  if(tab==='sys')c=`<table><tbody><tr><td>Control remoto</td><td>Desactivado</td></tr><tr><td>Puertos del puente PROFINET</td><td>${ROBOTS.map(r=>8765+r.i).join(', ')}</td></tr></tbody></table>`;
  $('#mT').textContent='Ajustes';$('#modal').classList.add('wide');$('#mB').innerHTML=`<div class="setw"><nav>${Object.entries(T).map(([k,l])=>`<button data-st="${k}" aria-selected="${k===tab}">${l}</button>`).join('')}<span style="flex:1"></span><button data-m0="1">Salir</button></nav><div>${c}</div></div>`;$('#mA').innerHTML='';$('#modal').hidden=false;mOwn=CUR;if(!mRes)new Promise(r=>{mRes=r})}
@@ -1136,9 +1229,9 @@ function drawRobot(){const F=FK.F;LINKS.forEach(o=>{const[a,b]=o.fn(F);placeCyl(
  ring.visible=CUR===UIR&&ROBOTS.length>1;const R0=ROBOTS[CUR.i];R0.heldId=S.held?S.held.id:null;R0.heldM=S.held?K.mul(baseM(R0),K.mul(F[6],S.held.rel)):null}
 function drawParts(){for(const p of SH.parts){const g=partMesh(p),h=ROBOTS.find(r=>r.heldId===p.id&&r.heldM);if(h){g.matrixAutoUpdate=false;g.matrix.set(...h.heldM)}else{g.matrixAutoUpdate=true;g.position.set(p.x,p.y,0);g.rotation.set(0,0,p.a)}}}
 function poly(c,col,w,X=ov,dash){if(!c.every(v=>v.z<1))return;X.strokeStyle=col;X.lineWidth=w;X.setLineDash(dash?[4,3]:[]);X.beginPath();c.forEach((v,i)=>{const x=(v.x+1)*160,y=(1-v.y)*120;i?X.lineTo(x,y):X.moveTo(x,y)});X.closePath();X.stroke();X.setLineDash([])}
-function tag(c,txt,col,X=ov){const[x,y]=ndcC(c);X.font='600 11px Archivo,sans-serif';const w=X.measureText(txt).width+8,px=(x+1)*160-w/2,py=(1-y)*120-8;X.fillStyle='rgba(0,0,0,.6)';X.fillRect(px,py,w,16);X.fillStyle=col;X.fillText(txt,px+4,py+12)}
+function tag(c,txt,col,X=ov){txt=tr(txt);const[x,y]=ndcC(c);X.font='600 11px Archivo,sans-serif';const w=X.measureText(txt).width+8,px=(x+1)*160-w/2,py=(1-y)*120-8;X.fillStyle='rgba(0,0,0,.6)';X.fillRect(px,py,w,16);X.fillStyle=col;X.fillText(txt,px+4,py+12)}
 function cross(X){X.strokeStyle='rgba(255,255,255,.55)';X.lineWidth=1;X.beginPath();X.moveTo(150,120);X.lineTo(170,120);X.moveTo(160,110);X.lineTo(160,130);X.stroke()}
-function banner(X,txt,col){X.fillStyle='rgba(0,0,0,.55)';X.fillRect(0,0,320,24);X.fillStyle=col;X.font='600 12px Archivo,sans-serif';X.fillText(txt.length>48?txt.slice(0,47)+'…':txt,8,16)}
+function banner(X,txt,col){txt=tr(txt);X.fillStyle='rgba(0,0,0,.55)';X.fillRect(0,0,320,24);X.fillStyle=col;X.font='600 12px Archivo,sans-serif';X.fillText(txt.length>48?txt.slice(0,47)+'…':txt,8,16)}
 function drawOverlay(st){ov.clearRect(0,0,320,240);cross(ov);
  if(S.det&&performance.now()-S.det.t<6000){S.det.list.forEach(o=>{if(o.id===S.det.sel)return;const c=corners(o).map(v=>v.project(wc));poly(c,o.ok?'rgba(255,255,255,.75)':'#ff8a80',1,ov,!o.ok);tag(c,Math.round(o.s*100)+' %',o.ok?'#fff':'#ff8a80')});
   if(S.det.pose){const c=corners(S.det.pose).map(v=>v.project(wc));poly(c,'#4cff9a',2);tag(c,Math.round(S.det.score*100)+' %','#4cff9a');banner(ov,'Objeto localizado','#4cff9a')}else banner(ov,'Objeto no localizado','#ff8a80')}
@@ -1239,6 +1332,8 @@ if(!load())demo();
 if(!SH.parts.length&&!localStorage.getItem('ur3sim.v2'))SH.parts=DEF_PARTS.map((p,i)=>({id:i+1,...p}));
 activate(UIR);setQ(S.q||READY,false);renderTree();renderInst();renderRSel();bg();applyCam();setRT('gfx');
 log('Listo. Pulsa ▶ en la barra inferior para ejecutar el ejemplo: Cam Locate coge las tres piezas y las deja en el palé.');
+$('#langSel').value=I18N.lang;$('#langSel').onchange=e=>I18N.set(e.target.value);$('#mB').addEventListener('change',e=>{if(e.target.id==='prefLang')I18N.set(e.target.value)});I18N.start();if(I18N.lang!=='es')I18N.set(I18N.lang);
+window.UR3SIM={I18N,get root(){return root},mk,urpXml,gzipBytes,zipFiles,urscript,renderTree};
 requestAnimationFrame(frame);
 setTimeout(gsDlg,300);
 }
