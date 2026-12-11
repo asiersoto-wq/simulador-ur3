@@ -178,29 +178,38 @@ function detect(thr,refD){thr=(thr==null?75:thr)/100;const g=camGeom(),st=camSta
 
 /* ================= expresiones ================= */
 const truthy=v=>Array.isArray(v)?v.length>0:!!v;
-const num=v=>{if(typeof v==='number')return v;if(typeof v==='boolean')return v?1:0;throw new Error('Se esperaba un número')};
+const num=v=>{if(typeof v==='number')return v;if(typeof v==='boolean')return v?1:0;if(DRY)return 0;throw new Error('Se esperaba un número')};
 const eqv=(a,b)=>JSON.stringify(a)===JSON.stringify(b);
 function lex(s){const T=[];let i=0;while(i<s.length){const c=s[i];if(/\s/.test(c)){i++;continue}
  if(/[0-9.]/.test(c)){let j=i;while(j<s.length&&/[0-9.eE]/.test(s[j]))j++;T.push({t:'n',v:parseFloat(s.slice(i,j))});i=j;continue}
  if(/[A-Za-z_]/.test(c)){let j=i;while(j<s.length&&/\w/.test(s[j]))j++;T.push({t:'id',v:s.slice(i,j)});i=j;continue}
  if(c==='"'||c==="'"){let j=i+1;while(j<s.length&&s[j]!==c)j++;T.push({t:'s',v:s.slice(i+1,j)});i=j+1;continue}
- const two=s.substr(i,2);if(['==','!=','<=','>='].includes(two)){T.push({t:'op',v:two});i+=2;continue}
+ if(SYM[c]){T.push({t:'op',v:SYM[c]});i++;continue}const two=s.substr(i,2);if(['==','!=','<=','>='].includes(two)){T.push({t:'op',v:two});i+=2;continue}
  if('+-*/%<>()[],'.includes(c)){T.push({t:'op',v:c});i++;continue}throw new Error('Carácter no válido en la expresión: '+c)}return T}
-function getVar(n){if(n==='pieza_en_pinza')return!!S.held;if(n==='piezas_en_mesa')return S.parts.length-(S.held?1:0);if(n in V)return V[n];throw new Error(`Variable «${n}» no definida`)}
-function callFn(f,a){const M1={floor:Math.floor,ceil:Math.ceil,round:Math.round,sqrt:Math.sqrt,abs:Math.abs,sin:Math.sin,cos:Math.cos,tan:Math.tan,d2r:x=>x*d2r,r2d:x=>x*r2d};
+function getVar(n){if(n==='pieza_en_pinza')return!!S.held;if(n==='piezas_en_mesa')return S.parts.length-(S.held?1:0);if(PINB[n])return{__pin:n};{const al=aliasMap()[n];if(al)return pinGet(al)}if(n in V)return V[n];if(DRY&&okName(n))return 0;throw new Error(`Variable «${n}» no definida`)}
+function callFn(f,a){if(DRY)return 0;const M1={floor:Math.floor,ceil:Math.ceil,round:Math.round,sqrt:Math.sqrt,abs:Math.abs,sin:Math.sin,cos:Math.cos,tan:Math.tan,d2r:x=>x*d2r,r2d:x=>x*r2d};
  if(M1[f])return M1[f](num(a[0]));if(f==='str'||f==='to_str')return fmtV(a[0]);if(f==='get_standard_digital_out')return S.DO[num(a[0])]||false;if(f==='get_standard_digital_in')return!!(S.DI[num(a[0])]||S.DIw[num(a[0])]);if(f==='get_configurable_digital_in')return!!(S.CI[num(a[0])]||S.CIw[num(a[0])]);if(f==='get_configurable_digital_out')return S.CO[num(a[0])]||false;if(f==='get_tool_digital_out')return S.TDO[num(a[0])]||false;if(f==='get_tool_digital_in')return num(a[0])===0?S.gw<0.08:!!S.held;if(f==='get_standard_analog_in')return S.AI[num(a[0])]||0;if(REGF[f])return REGF[f](a[0]);
  if(f==='get_actual_tcp_pose'){const T=FK.tool;return[T[3],T[7],T[11],...K.q2rv(K.m2q(T))]}if(f==='get_actual_joint_positions')return S.q.slice();
  if(f==='pose_add'){const[p,q]=a;return[p[0]+q[0],p[1]+q[1],p[2]+q[2],...K.q2rv(K.qmul(K.rv2q(q.slice(3)),K.rv2q(p.slice(3))))]}
  if(f==='norm')return Array.isArray(a[0])?Math.hypot(...a[0].slice(0,3)):Math.abs(num(a[0]));
+ {const pm=p=>{if(!Array.isArray(p)||p.length!==6)throw new Error(f+': se esperaba una pose');return K.q2m(K.rv2q(p.slice(3)),p.slice(0,3))},mp=T=>[T[3],T[7],T[11],...K.q2rv(K.m2q(T))],qc=q=>[q[0],-q[1],-q[2],-q[3]];
+  if(f==='pose_trans')return mp(K.mul(pm(a[0]),pm(a[1])));if(f==='pose_inv')return mp(K.inv(pm(a[0])));
+  if(f==='pose_sub'){const[p,q]=a;pm(p);pm(q);return[p[0]-q[0],p[1]-q[1],p[2]-q[2],...K.q2rv(K.qmul(K.rv2q(p.slice(3)),qc(K.rv2q(q.slice(3)))))]}
+  if(f==='pose_dist'){const[p,q]=a;pm(p);pm(q);return Math.hypot(p[0]-q[0],p[1]-q[1],p[2]-q[2])}
+  if(f==='interpolate_pose'){const[p,q,t]=a;pm(p);pm(q);const u=num(t);return[0,1,2].map(i=>p[i]+(q[i]-p[i])*u).concat(K.q2rv(K.slerp(K.rv2q(p.slice(3)),K.rv2q(q.slice(3)),u)))}
+  if(f==='get_target_tcp_pose'){const T=FK.tool;return mp(T)}if(f==='get_target_joint_positions')return S.q.slice();if(f==='get_target_tcp_speed'||f==='get_target_joint_speeds'||f==='get_tcp_force')return[0,0,0,0,0,0];if(f==='force')return 0;
+  if(f==='get_inverse_kin'){const r=K.ik(pm(a[0]),S.q,tcpM(),80);if(!r.ok)throw new Error('get_inverse_kin: pose no alcanzable');return r.q}
+  if(f==='integer_to_binary_list'){const n=Math.round(num(a[0]));return[...Array(32).keys()].map(i=>!!(n>>>i&1))}if(f==='binary_list_to_integer'){if(!Array.isArray(a[0]))throw new Error('binary_list_to_integer: se esperaba una lista');return a[0].reduce((s,b,i)=>s|(truthy(b)?1<<i:0),0)}
+  if(f==='get_standard_analog_out')return S.AO[num(a[0])]||0;if(f==='get_tool_analog_in')return S.TAI[num(a[0])]||0}
  throw new Error(`Función no disponible en el simulador: ${f}()`)}
 function evalExpr(src){const T=lex(String(src));let k=0;const is=v=>T[k]&&(T[k].t==='op'||T[k].t==='id')&&T[k].v===v,ex=v=>{if(!is(v))throw new Error(`Se esperaba «${v}» en la expresión`);k++};
- const or=()=>{let a=and();while(is('or')){k++;const b=and();a=truthy(a)||truthy(b)}return a},and=()=>{let a=not();while(is('and')){k++;const b=not();a=truthy(a)&&truthy(b)}return a},
+ const or=()=>{let a=and();while(is('or')||is('xor')){const o=T[k++].v,b=and();a=o==='or'?truthy(a)||truthy(b):truthy(a)!==truthy(b)}return a},and=()=>{let a=not();while(is('and')){k++;const b=not();a=truthy(a)&&truthy(b)}return a},
  not=()=>{if(is('not')){k++;return!truthy(not())}return cmp()},
  cmp=()=>{let a=add();while(T[k]&&T[k].t==='op'&&['==','!=','<','>','<=','>='].includes(T[k].v)){const o=T[k++].v,b=add();a=o==='=='?eqv(a,b):o==='!='?!eqv(a,b):o==='<'?num(a)<num(b):o==='>'?num(a)>num(b):o==='<='?num(a)<=num(b):num(a)>=num(b)}return a},
  add=()=>{let a=mul();while(is('+')||is('-')){const o=T[k++].v,b=mul();a=o==='+'?(typeof a==='string'||typeof b==='string'?fmtV(a)+fmtV(b):num(a)+num(b)):num(a)-num(b)}return a},
  mul=()=>{let a=un();while(is('*')||is('/')||is('%')){const o=T[k++].v,b=un();a=o==='*'?num(a)*num(b):o==='/'?num(a)/num(b):num(a)%num(b)}return a},
  un=()=>{if(is('-')){k++;return-num(un())}return post()},
- post=()=>{let a=prim();while(is('[')){k++;const i=num(or());ex(']');if(!Array.isArray(a))throw new Error('Índice sobre algo que no es una lista');a=a[i]}return a},
+ post=()=>{let a=prim();while(is('[')){k++;const i=num(or());ex(']');if(a&&a.__pin){const id=`${a.__pin}[${Math.round(i)}]`;if(!pinP(id))throw new Error('Señal fuera de rango: '+id);a=pinGet(id);continue}if(!Array.isArray(a)){if(DRY){a=0;continue}throw new Error('Índice sobre algo que no es una lista')}a=a[i]}if(a&&a.__pin)throw new Error(`Falta el número de la señal: ${a.__pin}[n]`);return a},
  list=()=>{const L=[];if(!is(']')){L.push(or());while(is(',')){k++;L.push(or())}}ex(']');return L},
  prim=()=>{const t=T[k++];if(!t)throw new Error('Expresión incompleta');if(t.t==='n'||t.t==='s')return t.v;
   if(t.t==='op'&&t.v==='('){const v=or();ex(')');return v}if(t.t==='op'&&t.v==='[')return list();
@@ -209,7 +218,202 @@ function evalExpr(src){const T=lex(String(src));let k=0;const is=v=>T[k]&&(T[k].
   throw new Error('Expresión no válida')};
  const v=or();if(k<T.length)throw new Error('Sobra texto al final de la expresión');return v}
 function fmtV(v){if(Array.isArray(v))return'['+v.map(x=>typeof x==='number'?+x.toFixed(4):fmtV(x)).join(', ')+']';if(typeof v==='boolean')return v?'True':'False';if(typeof v==='number')return String(+v.toFixed(4));return String(v)}
-const okName=s=>/^[A-Za-z_]\w*$/.test(s)&&!['True','False','and','or','not','p'].includes(s);
+const okName=s=>/^[A-Za-z_]\w*$/.test(s)&&!['True','False','and','or','not','xor','p'].includes(s);
+/* ================= E/S como en PolyScope 5: señales, nombres, acciones ================= */
+// Cada señal se identifica por su nombre por defecto de PolyScope (digital_in[0], config_out[3], GP_bool_in[7]…), igual que
+// en los .urp (<pin referencedName="digital_in[1]"/>). La instalación guarda los nombres del usuario (S.inst.ioN), las acciones
+// (S.inst.ioAct, mismos códigos que default.installation) y el control desde la pestaña E/S (S.inst.ioTab).
+// Las expresiones se guardan con los nombres por defecto y se muestran con los nombres del usuario.
+const PING=[{g:'DI',b:'digital_in',n:8,io:'in',k:'d',v:'dig'},{g:'TI',b:'tool_in',n:2,io:'in',k:'d',v:'tool'},{g:'CI',b:'config_in',n:8,io:'in',k:'d',v:'conf'},{g:'AI',b:'analog_in',n:4,io:'in',k:'a',v:'an'},
+ {g:'GPbi',b:'GP_bool_in',n:128,io:'in',k:'b',v:'bool'},{g:'GPii',b:'GP_int_in',n:48,io:'in',k:'i',v:'int'},{g:'GPfi',b:'GP_float_in',n:48,io:'in',k:'f',v:'float'},
+ {g:'DO',b:'digital_out',n:8,io:'out',k:'d',v:'dig'},{g:'TO',b:'tool_out',n:2,io:'out',k:'d',v:'tool'},{g:'CO',b:'config_out',n:8,io:'out',k:'d',v:'conf'},{g:'AO',b:'analog_out',n:2,io:'out',k:'a',v:'an'},
+ {g:'GPbo',b:'GP_bool_out',n:128,io:'out',k:'b',v:'bool'},{g:'GPio',b:'GP_int_out',n:48,io:'out',k:'i',v:'int'},{g:'GPfo',b:'GP_float_out',n:48,io:'out',k:'f',v:'float'}];
+const PINB=Object.fromEntries(PING.map(g=>[g.b,g])),PING_G=Object.fromEntries(PING.map(g=>[g.g,g]));
+const PIN_RE=new RegExp(`\\b(${PING.map(g=>g.b).join('|')})\\[(\\d+)\\]`,'g');
+const pinP=id=>{const m=/^(\w+)\[(\d+)\]$/.exec(id||'');if(!m||!PINB[m[1]])return null;const g=PINB[m[1]],i=+m[2];return i<g.n?{g,i,id:`${g.b}[${i}]`}:null};
+const pinsG=(gg,f)=>{const g=PING_G[gg];return[...Array(g.n).keys()].filter(i=>!f||f(i)).map(i=>`${g.b}[${i}]`)};
+// funciones de seguridad de las entradas/salidas configurables (por defecto en URSim: CI0 y CI1 = reinicio de salvaguarda)
+const ciSafe=i=>i<2?'Safeguard Reset':'';
+const ACT_IN=[['NONE','Ninguna',''],['START','Iniciar programa','Start-Prog'],['STOP','Detener programa','Stop-Prog'],['PAUSE','Pausar programa','Pause-Prog'],['FREEDRIVE','Freedrive','Freedrive']];
+const ACT_OUT=[['NONE','Ninguna',''],['LOW_WHEN_PROGRAM_STOPPED','Bajo si no está en marcha','Prog-Stop-LO'],['HIGH_WHEN_PROGRAM_STOPPED','Alto si no está en marcha','Prog-Stop-HI'],['PROGRAM_RUNNING','Alto en marcha, bajo detenido','Prog-Running'],
+ ['LOW_WHEN_PROGRAM_ABORTED','Bajo en parada imprevista','Prog-abort-LO'],['LOW_WHEN_PROGRAM_ABORTED_HIGH_WHEN_NOT','Bajo en parada imprevista; si no, alto','Prog-abort'],['CONTINUOUS_PULSE','Pulso continuo en marcha','Cont-Pulse'],
+ ['DRIVE_POWER_INDICATOR','Alto con alimentación de los motores; si no, bajo','Drive-Power-HI'],['DRIVE_POWER_INDICATOR_HIGH_WHEN_NOT','Bajo con alimentación de los motores; si no, alto','Drive-Power-LO']];
+const actShort=a=>{const x=[...ACT_IN,...ACT_OUT].find(o=>o[0]===a);return x?x[2]:''};
+const pinHasAct=p=>p.g.io==='in'?['DI','TI','CI','GPbi'].includes(p.g.g)&&!(p.g.g==='CI'&&ciSafe(p.i)):['DO','TO','CO','AO','GPbo'].includes(p.g.g);
+function ioInst(){const I=S.inst;if(!I.ioV2){const o=I.ioN||{},n={};for(const k in o){const m=/^(DI|DO)(\d)$/.exec(k);if(m&&o[k])n[`${m[1]==='DI'?'digital_in':'digital_out'}[${m[2]}]`]=o[k];else if(pinP(k)&&o[k])n[k]=o[k]}
+  I.ioN=n;I.ioAct=I.ioAct||{};const RA={start:'START',stop:'STOP',pause:'PAUSE',fd:'FREEDRIVE'};for(const i in I.regAct||{})if(RA[I.regAct[i]])I.ioAct[`GP_bool_in[${i}]`]=RA[I.regAct[i]];delete I.regAct;I.ioTab=I.ioTab||{};I.ioV2=1}
+ return I}
+const pinAlias=id=>ioInst().ioN[id]||'';
+const pinName=id=>pinAlias(id)||id;
+const pinCode=id=>{const p=pinP(id);return p?`${p.g.g}[${p.i}]`:id};
+const pinLbl=id=>pinAlias(id)||pinCode(id);
+const pinAct=id=>ioInst().ioAct[id]||'NONE';
+// la pestaña E/S no puede cambiar una salida con acción o con el control deshabilitado
+const pinTabOff=id=>{const p=pinP(id);if(!p||p.g.io!=='out')return false;return pinAct(id)!=='NONE'||ioInst().ioTab[id]===false};
+function aliasMap(){const o={},N=ioInst().ioN;for(const k in N)if(N[k])o[N[k]]=k;return o}
+function pinGet(id){const p=pinP(id);if(!p)throw new Error('Señal desconocida: '+id);const{g,i}=p;switch(g.g){
+ case'DI':return!!(S.DI[i]||S.DIw[i]);case'TI':return i===0?S.gw<0.08:!!S.held;case'CI':return!!(S.CI[i]||S.CIw[i]);case'AI':return i<2?+S.AI[i]:+S.TAI[i-2];
+ case'GPbi':return!!PN.bi[i];case'GPii':return PN.ii[i]|0;case'GPfi':return+PN.fi[i];
+ case'DO':return!!S.DO[i];case'TO':return!!S.TDO[i];case'CO':return!!S.CO[i];case'AO':return+S.AO[i];case'GPbo':return!!PN.bo[i];case'GPio':return PN.io[i]|0;case'GPfo':return+PN.fo[i]}}
+function pinSet(id,v){const p=pinP(id);if(!p||p.g.io!=='out')throw new Error(`«${id}» no es una salida`);const{g,i}=p;switch(g.g){
+ case'DO':S.DO[i]=truthy(v);break;case'TO':S.TDO[i]=truthy(v);break;case'CO':S.CO[i]=truthy(v);break;
+ case'AO':{const x=num(v);S.AO[i]=S.AOm[i]==='I'?Math.max(4,Math.min(20,x)):Math.max(0,Math.min(10,x));break}
+ case'GPbo':PN.bo[i]=truthy(v);break;case'GPio':PN.io[i]=Math.max(-2147483648,Math.min(2147483647,Math.round(num(v))));break;case'GPfo':PN.fo[i]=num(v);break}lastIO=''}
+const anU=id=>{const p=pinP(id);if(!p||p.g.k!=='a')return'';if(p.g.g==='AO')return S.AOm[p.i]==='I'?'mA':'V';return p.i<2?(S.AIm[p.i]==='I'?'mA':'V'):((S.inst.tioA||'V')==='I'?'mA':'V')};
+/* expresiones: nombres por defecto ⇄ nombres del usuario ⇄ URScript */
+const splitQ=s=>String(s==null?'':s).split(/("[^"]*"|'[^']*')/);
+const exprShow=s=>splitQ(s).map((x,j)=>j%2?x:x.replace(PIN_RE,m=>pinAlias(m)||m)).join('');
+function exprStore(s){const A=aliasMap();if(!Object.keys(A).length)return String(s==null?'':s);return splitQ(s).map((x,j)=>j%2?x:x.replace(/[A-Za-z_]\w*/g,(w,o,str)=>A[w]&&str[o+w.length]!=='['&&str[o+w.length]!=='('&&str[o-1]!=='.'?A[w]:w)).join('')}
+const PSCR={DI:'get_standard_digital_in',TI:'get_tool_digital_in',CI:'get_configurable_digital_in',DO:'get_standard_digital_out',TO:'get_tool_digital_out',CO:'get_configurable_digital_out',GPbi:'read_input_boolean_register',GPii:'read_input_integer_register',GPfi:'read_input_float_register',GPbo:'read_output_boolean_register',GPio:'read_output_integer_register',GPfo:'read_output_float_register'};
+const pinScr=id=>{const{g,i}=pinP(id);if(g.g==='AI')return i<2?`get_standard_analog_in(${i})`:`get_tool_analog_in(${i-2})`;if(g.g==='AO')return`get_standard_analog_out(${i})`;return`${PSCR[g.g]}(${i})`};
+const SYM={'≟':'==','≠':'!=','≤':'<=','≥':'>='};
+const exprScr=s=>splitQ(exprStore(s)).map((x,j)=>j%2?x:x.replace(PIN_RE,m=>pinScr(m)).replace(/[≟≠≤≥]/g,c=>SYM[c])).join('');
+const LEGF={get_standard_digital_in:'digital_in',get_standard_digital_out:'digital_out',get_configurable_digital_in:'config_in',get_configurable_digital_out:'config_out',get_tool_digital_in:'tool_in',get_tool_digital_out:'tool_out',get_standard_analog_in:'analog_in',
+ read_input_boolean_register:'GP_bool_in',read_input_integer_register:'GP_int_in',read_input_float_register:'GP_float_in',read_output_boolean_register:'GP_bool_out',read_output_integer_register:'GP_int_out',read_output_float_register:'GP_float_out'};
+const LEG_RE=new RegExp(`\\b(${Object.keys(LEGF).join('|')})\\(\\s*(\\d+)\\s*\\)`,'g');
+const exprLegacy=s=>typeof s!=='string'?s:splitQ(s).map((x,j)=>j%2?x:x.replace(LEG_RE,(m,f,i)=>{const p=pinP(`${LEGF[f]}[${i}]`);return p&&!(f==='get_standard_analog_in'&&+i>1)?p.id:m})).join('');
+let DRY=false;
+function exprErr(s){if(!String(s==null?'':s).trim())return'Expresión vacía';try{DRY=true;evalExpr(exprStore(s));return''}catch(e){return e.message}finally{DRY=false}}
+/* migración de nodos antiguos (Ajustar con k/ch, expresiones con get_standard_digital_in(n)…) */
+function migIO(n){if(typeof n.expr==='string')n.expr=exprLegacy(n.expr);if(typeof n.val==='string'&&n.t==='case')n.val=exprLegacy(n.val);
+ if(n.t==='set'&&n.sk===undefined){const k=n.k||'do',ch=+n.ch||0;if(k==='do')Object.assign(n,{sk:'do',pin:`digital_out[${ch}]`});else{const b={bo:'GP_bool_out',io:'GP_int_out',fo:'GP_float_out'}[k];Object.assign(n,{sk:'expr',pin:`${b}[${ch}]`,expr:k==='bo'?(n.on?'True':'False'):String(n.expr||'0')})}delete n.k;delete n.ch}
+ if(n.t==='until'&&n.ut==='io'&&!n.pin)n.pin=`digital_out[${+n.ch||0}]`}
+/* acciones de las entradas y salidas (Instalación › Configuración de E/S): se evalúan cada 40 ms en cada robot */
+function ioTick(){const I=ioInst(),A=I.ioAct,rn=S.running,now=performance.now(),P=S.ioPrev||(S.ioPrev={});
+ for(const id in A){const a=A[id],p=pinP(id);if(!p||a==='NONE')continue;
+  if(p.g.io==='in'){if(!pinHasAct(p))continue;const v=!!pinGet(id),pv=P[id];P[id]=v;if(pv===undefined||v===pv)continue;const nm=pinName(id);
+   if(a==='FREEDRIVE'){if(v)log(`${nm}: Freedrive por entrada (en el simulador, usa el botón Freedrive de Mover)`,'w');continue}
+   if(!v)continue;
+   if(a==='START'){if(!S.running||S.paused){log(`${nm}: iniciar programa`,'o');run(false,null,true)}}
+   else if(a==='STOP'){if(S.running){stopRun();log(`${nm}: detener programa`,'w')}}
+   else if(a==='PAUSE'){if(S.running&&!S.paused){S.paused=true;log(`${nm}: pausar programa`,'w')}}}
+  else{let v=null;switch(a){case'LOW_WHEN_PROGRAM_STOPPED':if(!rn)v=false;break;case'HIGH_WHEN_PROGRAM_STOPPED':if(!rn)v=true;break;case'PROGRAM_RUNNING':v=rn;break;
+    case'LOW_WHEN_PROGRAM_ABORTED':if(S.abortEdge)v=false;break;case'LOW_WHEN_PROGRAM_ABORTED_HIGH_WHEN_NOT':v=!S.aborted;break;
+    case'CONTINUOUS_PULSE':if(rn)v=Math.floor((now-S.t0)/500)%2===0;else if(P[id+'#'])v=false;P[id+'#']=rn;break;
+    case'DRIVE_POWER_INDICATOR':v=!!S.power;break;case'DRIVE_POWER_INDICATOR_HIGH_WHEN_NOT':v=!S.power}
+   if(v===null)continue;if(p.g.k==='a')v=v?(S.AOm[p.i]==='I'?20:10):(S.AOm[p.i]==='I'?4:0);if(pinGet(id)!==v)pinSet(id,v)}}
+ S.abortEdge=false}
+/* ================= nodos Esperar / Ajustar y editor de expresiones f(x) como en PolyScope ================= */
+const DIW=()=>[...pinsG('DI'),...pinsG('TI'),...pinsG('CI',i=>!ciSafe(i))];
+const DOW=()=>[...pinsG('DO'),...pinsG('TO'),...pinsG('CO')];
+const REGO=()=>[...pinsG('GPbo'),...pinsG('GPio'),...pinsG('GPfo')],REGI=()=>[...pinsG('GPbi'),...pinsG('GPii'),...pinsG('GPfi')];
+const pinOpt=(id,v)=>`<option class="notr" value="${id}"${id===v?' selected':''}>${esc(pinName(id))}</option>`;
+const pinOpts=(L,v,ph,regs)=>`<option value="">${esc(ph)}</option>${L.map(id=>pinOpt(id,v)).join('')}${regs&&regs.length?`<optgroup label="Registros (PROFINET)">${regs.map(id=>pinOpt(id,v)).join('')}</optgroup>`:''}`;
+const fxBtn=(k,v,dis)=>{const s=String(v==null?'':v).trim();return`<button type="button" class="fx${s?'':' emp'}" data-fx="${k}"${dis?' disabled':''}><span class="notr">${s?esc(exprShow(s)):'f(x)'}</span></button>`};
+const exprF=(lb,k,v)=>`<label class="f fxr"><span>${lb}</span>${fxBtn(k,v)}</label>`;
+const f1v=v=>(+v||0).toFixed(1);
+function ioWaitLbl(n){switch(n.wt){case'none':return'Esperar: 0';case'time':return`Esperar: ${+n.sec}`;case'di':return n.pin?`Esperar ${pinLbl(n.pin)}=${n.on?'HI':'LO'}`:'Esperar';
+ case'ai':return n.pin?`Esperar ${pinLbl(n.pin)}${n.cmp==='<'?'<':'>'}${f1v(n.val)}`:'Esperar';case'expr':return String(n.expr||'').trim()?`Esperar ${exprShow(n.expr)}`:'Esperar'}return'Esperar'}
+function ioSetLbl(n){if(!n.pin&&n.sk!=='inc')return'Ajustar';const l=n.pin?pinLbl(n.pin):'';switch(n.sk){case'do':return`Ajustar ${l}=${n.on?'On':'Off'}`;case'ao':return`Ajustar ${l}=${f1v(n.val)}`;
+ case'expr':return`Ajustar ${l}= ${exprShow(n.expr)}`;case'pulse':return`Ajustar ${l}=HI:Pulso ${+n.pw}`;case'inc':return n.ivar?`Ajustar ${n.ivar}+=1`:'Ajustar'}return'Ajustar'}
+// nodos sin definir (amarillos en el árbol): no se puede ejecutar el programa
+function ioUndef(n){const e=x=>!String(x==null?'':x).trim();switch(n.t){
+ case'wait':return!n.wt||(n.wt==='di'||n.wt==='ai')&&!pinP(n.pin)||n.wt==='expr'&&e(n.expr);
+ case'set':return!n.sk||['do','ao','expr','pulse'].includes(n.sk)&&!pinP(n.pin)||n.sk==='expr'&&e(n.expr)||n.sk==='inc'&&!n.ivar;
+ case'if':case'elif':return e(n.expr);case'loop':return n.mode==='expr'&&e(n.expr);case'until':return n.ut==='expr'&&e(n.expr)}return false}
+function waitPanel(n){const r=(v,t)=>`<label class="chk"><input type="radio" name="wt" data-k="wt" value="${v}"${n.wt===v?' checked':''}> ${t}</label>`,ai=n.wt==='ai'&&pinP(n.pin);
+ return`<p>Elige qué tiene que pasar para que el robot siga con la siguiente acción:</p><div class="iow">
+ <div>${r('none','Sin espera')}</div>
+ <div>${r('time','Esperar')}<input type="number" class="sm" data-k="sec" value="${n.sec}" min="0" step="0.01" aria-label="Segundos"><span>segundos</span></div>
+ <div>${r('di','Esperar entrada digital')}<select data-k="pin" data-w="di" aria-label="Entrada digital">${pinOpts(DIW(),n.wt==='di'?n.pin:'','<Ent. digital>')}</select><select data-k="on" aria-label="Valor"${n.wt==='di'&&n.pin?'':' disabled'}><option value="0"${n.on?'':' selected'}>Bajo</option><option value="1"${n.on?' selected':''}>Alto</option></select></div>
+ <div>${r('ai','Esperar')}<select data-k="pin" data-w="ai" aria-label="Entrada analógica">${pinOpts(pinsG('AI'),n.wt==='ai'?n.pin:'','<Ent. analógica>')}</select><select data-k="cmp" class="sm" aria-label="Comparación"${ai?'':' disabled'}><option value="&gt;"${n.cmp!=='<'?' selected':''}>&gt;</option><option value="&lt;"${n.cmp==='<'?' selected':''}>&lt;</option></select><input type="number" class="sm" data-k="val" value="${f1v(n.val)}" step="0.1" aria-label="Valor"${ai?'':' disabled'}><span>${ai?(anU(n.pin)==='mA'?'mA':'voltios'):'mA'}</span></div>
+ <div>${r('expr','Esperar')}${fxBtn('expr',n.wt==='expr'?n.expr:'')}</div></div>
+ <p class="mut">Las entradas y su nombre se configuran en Instalación › Configuración de E/S. Esperar entrada digital solo ofrece las entradas que no tienen función de seguridad (como en PolyScope).</p>`}
+function setPanel(n){const r=(v,t)=>`<label class="chk"><input type="radio" name="sk" data-k="sk" value="${v}"${n.sk===v?' checked':''}> ${t}</label>`,is=k=>n.sk===k&&pinP(n.pin),ao=is('ao');
+ return`<p>Elige la acción que hace el robot en este punto del programa.</p><div class="iow">
+ <div>${r('none','Sin acción')}</div>
+ <div>${r('do','Ajustar salida digital')}<select data-k="pin" data-s="do" aria-label="Salida digital">${pinOpts(DOW(),n.sk==='do'?n.pin:'','<Sal. digital>')}</select><select data-k="on" aria-label="Valor"${is('do')?'':' disabled'}><option value="0"${n.on?'':' selected'}>Bajo</option><option value="1"${n.on?' selected':''}>Alto</option></select></div>
+ <div>${r('ao','Ajustar salida analógica')}<select data-k="pin" data-s="ao" aria-label="Salida analógica">${pinOpts(pinsG('AO'),n.sk==='ao'?n.pin:'','<Sal. analógica>')}</select><input type="number" class="sm" data-k="val" value="${f1v(n.val)}" step="0.1" aria-label="Valor"${ao?'':' disabled'}><span>${ao?anU(n.pin):'mA'}</span></div>
+ <div>${r('expr','Ajustar')}<select data-k="pin" data-s="expr" aria-label="Salida">${pinOpts([...DOW(),...pinsG('AO')],n.sk==='expr'?n.pin:'','<Salida>',REGO())}</select>${fxBtn('expr',n.sk==='expr'?n.expr:'')}</div>
+ <div>${r('pulse','Ajustar pulso único')}<select data-k="pin" data-s="pulse" aria-label="Salida digital">${pinOpts(DOW(),n.sk==='pulse'?n.pin:'','<Sal. digital>')}</select><input type="number" class="sm" data-k="pw" value="${n.pw}" min="0.01" step="0.1" aria-label="Duración"${is('pulse')?'':' disabled'}><span>s</span></div>
+ <div>${r('inc','Incrementar en uno la variable de instalación:')}<select data-k="ivar" data-s="inc" aria-label="Variable de instalación"><option value="">&lt;Variable&gt;</option>${S.ivars.map(v=>`<option class="notr" value="${esc(v.name)}"${v.name===n.ivar?' selected':''}>${esc(v.name)}</option>`).join('')}</select></div></div>
+ <div class="row end">${btn('setTest','Probar','',ioUndef(n)||n.sk==='none'?'disabled':'')}</div>
+ <p class="mut">Las salidas que tienen una acción en Instalación › Configuración de E/S las controla el robot; los registros GP_*_out los lee el PLC por PROFINET.</p>`}
+async function execWait(n,ctx){switch(n.wt){case'none':break;case'time':await waitSec(+n.sec);break;
+ case'di':while(pinGet(n.pin)!==!!n.on){await nextFrame();await gate(ctx)}break;
+ case'ai':{const ok=()=>{const v=pinGet(n.pin);return n.cmp==='<'?v<+n.val:v>+n.val};while(!ok()){await nextFrame();await gate(ctx)}break}
+ default:while(!truthy(evalExpr(n.expr))){await nextFrame();await gate(ctx)}}leaf(ctx)}
+function doSet(n){switch(n.sk){case'none':return;case'do':pinSet(n.pin,!!n.on);log(`${pinLbl(n.pin)} = ${n.on?'On':'Off'}`);break;
+ case'ao':pinSet(n.pin,+n.val);log(`${pinLbl(n.pin)} = ${f1v(n.val)} ${anU(n.pin)}`);break;
+ case'expr':{const v=evalExpr(n.expr);pinSet(n.pin,v);log(`${pinLbl(n.pin)} = ${fmtV(v)}`);break}
+ case'pulse':{const id=n.pin,me=CUR,ms=Math.max(10,(+n.pw||0.5)*1000);pinSet(id,true);log(`${pinLbl(id)}: pulso de ${+n.pw} s`);setTimeout(()=>{const was=CUR;activate(me);try{pinSet(id,false)}finally{activate(was)}},ms);break}
+ case'inc':{const k=n.ivar,x=S.ivars.find(v=>v.name===k);V[k]=num(V[k]??(x?evalExpr(x.expr):0))+1;if(x){x.expr=fmtV(V[k]);save()}log(`${k} = ${fmtV(V[k])}`);break}}}
+/* URScript */
+const SETF={DO:'set_standard_digital_out',TO:'set_tool_digital_out',CO:'set_configurable_digital_out',AO:'set_standard_analog_out',GPbo:'write_output_boolean_register',GPio:'write_output_integer_register',GPfo:'write_output_float_register'};
+const setScr=(id,val)=>{const p=pinP(id);return`${SETF[p.g.g]}(${p.i}, ${val})`};
+const aoRatio=(id,v)=>{const p=pinP(id);return+(S.AOm[p.i]==='I'?(v-4)/16:v/10).toFixed(4)};
+function waitScr(n,ind,J,L){switch(n.wt){case'none':return;case'time':L.push(`${ind}sleep(${+n.sec})`);return;
+ case'di':L.push(`${ind}while (${pinScr(n.pin)} == ${n.on?'False':'True'}):`,`${J}sync()`,`${ind}end`);return;
+ case'ai':{const v=anU(n.pin)==='mA'?+n.val/1000:+n.val;L.push(`${ind}while not (${pinScr(n.pin)} ${n.cmp==='<'?'<':'>'} ${v}):`,`${J}sync()`,`${ind}end`);return}
+ default:L.push(`${ind}while not (${exprScr(n.expr)}):`,`${J}sync()`,`${ind}end`)}}
+function setScrL(n,ind,L){switch(n.sk){case'do':L.push(ind+setScr(n.pin,n.on?'True':'False'));break;case'ao':L.push(ind+setScr(n.pin,aoRatio(n.pin,+n.val)));break;
+ case'expr':L.push(ind+setScr(n.pin,exprScr(n.expr)));break;
+ case'pulse':L.push(ind+setScr(n.pin,'True'),`${ind}sleep(${+n.pw})  # pulso único (en PolyScope no bloquea el programa)`,ind+setScr(n.pin,'False'));break;
+ case'inc':L.push(`${ind}${n.ivar} = ${n.ivar} + 1`);break}}
+/* editor de expresiones (teclado de PolyScope) */
+const FXFN=['pose_add(<pose1>,<pose2>)','pose_sub(<pose_to>,<pose_from>)','pose_trans(<pose_from>,<pose_to>)','pose_inv(<pose>)','interpolate_pose(<pose_from>,<pose_to>,<alpha>)','pose_dist(<pose_from>,<pose_to>)',0,
+ 'get_actual_tcp_pose()','get_actual_joint_positions()','get_inverse_kin(<pose>)','get_target_tcp_pose()','get_target_tcp_speed()','get_target_joint_positions()','get_target_joint_speeds()',0,'force()','get_tcp_force()',0,
+ 'integer_to_binary_list(<integer>)','binary_list_to_integer(<list>)','d2r(<deg>)','r2d(<rad>)',0,'read_port_bit(<address>)','read_port_register(<address>)'];
+function fxVars(){const s=new Set(['pieza_en_pinza','piezas_en_mesa']);root.vars.forEach(v=>s.add(v.name));S.ivars.forEach(v=>s.add(v.name));
+ const w=n=>{if(n.t==='assign'&&n.var)s.add(n.var);if(n.t==='loop'&&n.mode==='n')s.add('bucle_'+n.id);if(n.t==='timer'&&n.var)s.add(n.var);if(n.t==='pal'&&n.cnt)s.add(n.cnt);(n.kids||[]).forEach(w)};w(root);if(root.pre)w(root.pre);return[...s].filter(x=>okName(x))}
+let FX=null;
+function fxOpen(k){const f=sel==='n0'?{n:root}:selNode();if(!f)return;FX={id:f.n.id,k};let d=$('#fxEd');
+ if(!d){d=document.createElement('div');d.id='fxEd';d.className='fxed';d.setAttribute('role','dialog');d.setAttribute('aria-label','Editor de expresiones');document.body.appendChild(d);
+  d.addEventListener('click',fxClick);d.addEventListener('change',fxPick);d.addEventListener('input',e=>{if(e.target.id==='fxIn')fxCheck()});
+  d.addEventListener('keydown',e=>{if(e.key==='Enter'&&e.target.id==='fxIn'){e.preventDefault();fxOk()}if(e.key==='Escape'){e.preventDefault();fxClose()}})}
+ const sel1=(lb,key,opts)=>`<label><span>${lb}</span><select data-fxs="${key}"><option value="">&lt;${lb}&gt;</option>${opts}</select></label>`,po=L=>L.map(id=>`<option class="notr" value="${esc(pinName(id))}">${esc(pinName(id))}</option>`).join('');
+ const og=(lb,L)=>L.length?`<optgroup label="${lb}">${po(L)}</optgroup>`:'';
+ const B=(v,t,c='')=>`<button type="button" class="${c}" data-fxk="${esc(v)}">${t||esc(v)}</button>`;
+ d.innerHTML=`<input id="fxIn" class="notr" spellcheck="false" autocomplete="off" aria-label="Expresión"><p id="fxErr" class="fxerr"></p><div class="fxb">
+  <div class="fxl">${sel1('Entrada','in',po([...pinsG('DI'),...pinsG('TI'),...pinsG('CI'),...pinsG('AI')])+og('Registros (PROFINET)',REGI()))}${sel1('Salida','out',po([...DOW(),...pinsG('AO')])+og('Registros (PROFINET)',REGO()))}
+   ${sel1('Variable','var',fxVars().map(v=>`<option class="notr">${esc(v)}</option>`).join(''))}${sel1('Pose','pose',[...camFvs(),...palNames()].map(v=>`<option class="notr">${esc(v)}</option>`).join(''))}
+   ${sel1('Función','fn',FXFN.map(x=>x?`<option class="notr">${esc(x)}</option>`:'<option disabled>──────────</option>').join(''))}</div>
+  <div class="fxm">${B(' True ','True (HI)','w2')}${B(' False ','False (LO)','w2')}${B(' and ','and')}${B(' or ','or')}${B(' xor ','xor')}${B(' not ','not')}
+   ${['≟','≠','(',')','<','>','/','*','_','"','[',']','≤','≥',',','+'].map(c=>B(c,'','ch')).join('')}${B('ABC','ABC ⌨','w1')}${B(' ','␣','ch sp')}${B('◀','◀','ch')}${B('▶','▶','ch')}</div>
+  <div class="fxk">${B('ESC','✕ Esc','esc')}${B('BS','⟵ Retroceso','w3 bs')}${['7','8','9','-','4','5','6'].map(c=>B(c,'','ch n')).join('')}${B('OK','✔ Aceptar','ok')}${['1','2','3','0','.'].map(c=>B(c,'','ch n'+(c==='0'?' w2':''))).join('')}</div></div>`;
+ d.hidden=false;document.body.classList.add('fxon');const inp=$('#fxIn');inp.value=exprShow(f.n[k]||'');inp.focus();inp.setSelectionRange(inp.value.length,inp.value.length);fxCheck()}
+function fxClose(){const d=$('#fxEd');if(d)d.hidden=true;document.body.classList.remove('fxon');FX=null}
+function fxIns(t){const i=$('#fxIn'),a=i.selectionStart??i.value.length,b=i.selectionEnd??a;i.value=i.value.slice(0,a)+t+i.value.slice(b);const c=a+t.length;i.focus();i.setSelectionRange(c,c);fxCheck()}
+function fxCheck(){const i=$('#fxIn'),er=fxErrOf(i.value);i.classList.toggle('bad',!!er&&!!i.value.trim());$('#fxErr').textContent=i.value.trim()?er:'';const ok=$('#fxEd [data-fxk="OK"]');if(ok)ok.disabled=!!er}
+const fxErrOf=s=>exprErr(s);
+function fxClick(e){const b=e.target.closest('[data-fxk]');if(!b)return;const v=b.dataset.fxk,i=$('#fxIn');
+ if(v==='ESC')return fxClose();if(v==='OK')return fxOk();if(v==='ABC'){i.focus();return}
+ if(v==='BS'){const a=i.selectionStart,z=i.selectionEnd;if(a!==z)fxIns('');else if(a>0){i.value=i.value.slice(0,a-1)+i.value.slice(a);i.focus();i.setSelectionRange(a-1,a-1);fxCheck()}return}
+ if(v==='◀'||v==='▶'){const c=Math.max(0,Math.min(i.value.length,(i.selectionStart||0)+(v==='◀'?-1:1)));i.focus();i.setSelectionRange(c,c);return}
+ fxIns(v)}
+function fxPick(e){const s=e.target.closest('[data-fxs]');if(!s||!s.value)return;fxIns(s.value);s.value=''}
+function fxOk(){if(!FX)return;const i=$('#fxIn'),v=i.value.trim();if(exprErr(v))return;const{id,k}=FX;const g=id===0?{n:root}:find(id);fxClose();if(!g)return;
+ mutate(()=>{const n=g.n;n[k]=exprStore(v);if(n.t==='wait')n.wt='expr';if(n.t==='set'&&n.sk!=='expr'){n.sk='expr';if(!pinP(n.pin)||!['DO','TO','CO','AO','GPbo','GPio','GPfo'].includes(pinP(n.pin).g.g))n.pin=''}if(n.t==='loop')n.mode='expr';if(n.t==='until')n.ut='expr'})}
+document.addEventListener('click',e=>{const b=e.target.closest('[data-fx]');if(b&&!b.disabled&&b.closest('#cmd')){if(S.running){log('Detén el programa antes de editarlo','e');return}fxOpen(b.dataset.fx)}});
+/* Instalación › Configuración de E/S (como en PolyScope 5.26) */
+let ioSel='';
+const IOVIEWS=[['all','Todo'],['dig','Digital'],['an','Analógica'],['tool','Herramienta'],['conf','Configurable'],['bool','Registro booleano'],['int','Registro entero'],['float','Registro flotante']];
+function iosPanel(){const I=ioInst(),vw=I.iosV2||'all',grp=io=>PING.filter(g=>g.io===io&&(vw==='all'||g.v===vw));
+ const rows=io=>grp(io).map(g=>`<div class="iogg">${[...Array(g.n).keys()].map(i=>{const id=`${g.b}[${i}]`,a=pinAct(id),sf=g.g==='CI'&&ciSafe(i);
+   return`<button type="button" class="ior${ioSel===id?' sel':''}" data-ios="${id}"><span class="iopc">${io==='out'&&a!=='NONE'?'%':''}</span><span class="iocd notr">${pinCode(id)}</span><span class="ionm notr">${esc(pinName(id))}</span><span class="ioac${sf?'':' notr'}">${sf?'Reinicio de salvaguarda':actShort(a)}</span></button>`}).join('')}</div>`).join('');
+ let sp='<p class="iosh">Elige una E/S para configurarla</p>';const p=pinP(ioSel);
+ if(p){const out=p.g.io==='out',sf=p.g.g==='CI'&&ciSafe(p.i),a=pinAct(ioSel),can=pinHasAct(p),A=out?ACT_OUT:ACT_IN,off=pinTabOff(ioSel);
+  sp=`<div class="iosd"><div><p class="iosel"><span>E/S seleccionada:</span><b class="notr">${ioSel}</b></p>
+   <label class="f"><span>Cambiar nombre</span><span class="fu"><input data-ion="1" value="${esc(pinAlias(ioSel))}" maxlength="40" spellcheck="false" aria-label="Nombre"><button type="button" class="btn" data-ia="ionClr">Borrar</button></span></label><p class="ioerr" id="ionErr"></p>
+   <label class="f"><span>${out?'Acción en el programa':'Acción'}</span><select data-ioa="1"${can?'':' disabled'}>${sf?'<option>Reinicio de salvaguarda</option>':can?A.map(([v,t])=>`<option value="${v}"${v===a?' selected':''}>${t}</option>`).join(''):'<option>Ninguna</option>'}</select></label></div>
+   ${out?`<div><label class="f"><span>Control desde la pestaña E/S</span><select data-iot="1"${a!=='NONE'||!can?' disabled':''}><option value="1"${off?'':' selected'}>Habilitado</option><option value="0"${off?' selected':''}>Deshabilitado</option></select></label></div>`:''}</div>`}
+ return`<h2>Configuración de E/S</h2><label class="f" style="max-width:340px"><span>Vista</span><select data-iosv2="1">${IOVIEWS.map(([v,t])=>`<option value="${v}"${v===vw?' selected':''}>${t}</option>`).join('')}</select></label>
+  <div class="iosw"><div><h3>Entrada</h3><div class="iol" data-iol="in">${rows('in')||'<p class="mut">—</p>'}</div></div><div><h3>Salida</h3><div class="iol" data-iol="out">${rows('out')||'<p class="mut">—</p>'}</div></div></div>${sp}
+  <p class="mut">El nombre sustituye al número en la pestaña E/S, en los nodos y en el editor de expresiones. Las acciones de entrada se disparan con el flanco de subida (los registros GP_bool_in los escribe el PLC por PROFINET).</p>`}
+function ioRenderKeep(){const sc=$$('#icont .iol').map(x=>x.scrollTop);renderInst();$$('#icont .iol').forEach((x,i)=>{x.scrollTop=sc[i]||0})}
+function ioRename(id,name){name=String(name||'').trim();const I=ioInst();if(!name){delete I.ioN[id];return''}
+ if(!okName(name)||name.length>40)return'Nombre no válido: usa letras, números y _ y empieza por una letra';
+ if(PINB[name]||pinP(name)||LEGF[name]||PSCR[name])return'Ese nombre está reservado';
+ for(const k in I.ioN)if(k!==id&&I.ioN[k]===name)return'Ya existe una E/S con ese nombre';
+ if(root.vars.some(v=>v.name===name)||S.ivars.some(v=>v.name===name))return'Ya existe una variable con ese nombre';
+ I.ioN[id]=name;return''}
+$('#icont').addEventListener('click',e=>{const r=e.target.closest('[data-ios]');if(r){ioSel=r.dataset.ios;ioRenderKeep();return}
+ const b=e.target.closest('[data-ia="ionClr"]');if(b&&pinP(ioSel)){ioRename(ioSel,'');save();lastIO='';ioRenderKeep();renderTree()}});
+$('#icont').addEventListener('change',e=>{const t=e.target,I=ioInst();
+ if(t.dataset.iosv2){I.iosV2=t.value;save();renderInst();return}if(!pinP(ioSel))return;
+ if(t.dataset.ion){const er=ioRename(ioSel,t.value);if(er){$('#ionErr').textContent=er;return}save();lastIO='';ioRenderKeep();renderTree();return}
+ if(t.dataset.ioa){if(t.value==='NONE')delete I.ioAct[ioSel];else{I.ioAct[ioSel]=t.value;delete I.ioTab[ioSel]}if(S.ioPrev)delete S.ioPrev[ioSel];save();lastIO='';ioRenderKeep();return}
+ if(t.dataset.iot){if(t.value==='0')I.ioTab[ioSel]=false;else delete I.ioTab[ioSel];save();lastIO='';ioRenderKeep()}});
 
 /* ================= programa: modelo ================= */
 let nid=1,clip=null;
@@ -217,10 +421,10 @@ const DEF={root:{name:'sin_nombre',loop:false,preOn:false,pre:null,vars:[],kids:
  move:{mt:'J',feat:'base',tcp:'active',vj:60,aj:80,vl:250,al:1200,br:20,useJ:false,kids:[]},
  wp:{name:'',wt:'fixed',q:null,rel:null,vname:'',stop:true,r:10,par:'shared',v:60,a:80,kids:[]},
  dir:{fr:'base',ax:2,sg:-1,kids:[]},until:{ut:'dist',dist:50,expr:'True',ch:0,on:true,kids:[]},
- wait:{wt:'time',sec:1,expr:'True'},set:{ch:0,on:true},popup:{text:'Revisa la célula',kind:'msg'},halt:{},comment:{text:'Comentario'},folder:{name:'Carpeta',kids:[]},payload:{kg:0.3},
+ wait:{wt:'',sec:1,expr:'',pin:'',on:false,cmp:'>',val:4},set:{sk:'',pin:'',on:true,val:4,expr:'',pw:0.5,ivar:''},popup:{text:'Revisa la célula',kind:'msg'},halt:{},comment:{text:'Comentario'},folder:{name:'Carpeta',kids:[]},payload:{kg:0.3},
  loop:{mode:'n',n:3,expr:'True',kids:[]},sub:{name:'SubProg',kids:[]},call:{sub:''},assign:{var:'var_1',expr:'0'},
- if:{expr:'pieza_en_pinza',kids:[]},elif:{expr:'False',kids:[]},else:{kids:[]},script:{code:'textmsg("Hola")'},
- event:{expr:'get_standard_digital_out(0)',kids:[]},thread:{name:'Hilo',kids:[]},switch:{expr:'var_1',kids:[]},case:{val:'1',kids:[]},default:{kids:[]},
+ if:{expr:'',kids:[]},elif:{expr:'',kids:[]},else:{kids:[]},script:{code:'textmsg("Hola")'},
+ event:{expr:'digital_out[0]',kids:[]},thread:{name:'Hilo',kids:[]},switch:{expr:'var_1',kids:[]},case:{val:'1',kids:[]},default:{kids:[]},
  timer:{act:'start',var:'temporizador_1'},home:{},seek:{fr:'base',ax:2,sg:-1,max:200,v:50,kids:[]},force:{fz:10,kids:[]},conveyor:{vel:50,kids:[]},screw:{torque:1.0,sec:1.5},
  pallet:{rows:2,cols:3,dx:70,dy:50,ox:PAL0.x,oy:PAL0.y,kids:[]},pal:{name:'Pallet_1',depal:false,h:0,cnt:'Pallet_1_cnt',rem:false,bef:false,aft:false,uid:'',kids:[]},palbef:{kids:[]},palaft:{kids:[]},palpats:{sep:false,sepH:1,kids:[]},palpat:{pt:'grid',name:'',rows:4,cols:3,n:3,uid:'',kids:[]},palitem:{name:'',q:null,role:'item'},pallay:{layers:[]},paleach:{wz:null,done:false,ref:null,kids:[]},palgen:{kids:[]},palsep:{wz:null,done:false,ref:null,kids:[]},cam:{snap:null,ref:null,thr:75,kids:[]},grip:{close:true},pre:{kids:[]}};
 function fill(n){const d=DEF[n.t]||{};for(const k in d)if(!(k in n))n[k]=Array.isArray(d[k])?[]:d[k];(n.kids||[]).forEach(fill);if(n.pre)fill(n.pre);return n}
@@ -278,11 +482,11 @@ $('#search').oninput=()=>renderTree();
 /* etiquetas */
 const AX='XYZ',dirTxt=n=>`${n.fr==='base'?'Base':'Herramienta'} ${AX[n.ax]}${n.sg>0?'+':'−'}`;
 function label(n){switch(n.t){case'pal':case'palpat':case'palitem':return n.name;case'palbef':return'Acción antes de paletizar';case'palaft':return'Acción después de paletizar';case'palsep':return'Acción del separador';case'palpats':return'Patrones';case'pallay':return'Capas';case'paleach':return'En cada elemento';case'palgen':return'Movimientos generados';case'root':return'Programa del robot';case'pre':return'Secuencia previa al inicio';case'move':return'Move'+n.mt;case'wp':return n.name;case'dir':return'Dirección: '+dirTxt(n);
- case'until':return'Hasta: '+(n.ut==='dist'?`distancia ${n.dist} mm`:n.ut==='contact'?'contacto de la herramienta':n.ut==='io'?`DO[${n.ch}] = ${n.on?'On':'Off'}`:n.expr);
- case'wait':return n.wt==='time'?`Esperar: ${f1(+n.sec)} s`:'Esperar hasta: '+n.expr;case'set':return n.k==='bo'?`Ajustar: GP_bool_out[${n.ch}] = ${n.on?'True':'False'}`:n.k==='io'?`Ajustar: GP_int_out[${n.ch}] = ${n.expr||0}`:n.k==='fo'?`Ajustar: GP_float_out[${n.ch}] = ${n.expr||0}`:`Ajustar: DO[${n.ch}] = ${n.on?'On':'Off'}`;case'popup':return'Mensaje: '+n.text;case'halt':return'Detener';case'comment':return'# '+n.text;case'folder':return n.name;case'payload':return`Ajustar carga: ${n.kg} kg`;
- case'loop':return n.mode==='always'?'Bucle siempre':n.mode==='n'?`Bucle ${n.n} veces`:'Bucle mientras '+n.expr;case'sub':return'SubProg: '+n.name;case'call':return'Llamar '+(n.sub||'?');case'assign':return`${n.var} ≔ ${n.expr}`;
- case'if':return'Si '+n.expr;case'elif':return'Sino si '+n.expr;case'else':return'Sino';case'script':return'Script: '+String(n.code).split('\n')[0];case'event':return'Evento: '+n.expr;case'thread':return n.name;
- case'switch':return'Switch '+n.expr;case'case':return'Caso '+n.val;case'default':return'Por defecto';case'timer':return`Temporizador: ${{start:'iniciar',stop:'parar',reset:'reiniciar'}[n.act]} ${n.var}`;case'home':return'Home';
+ case'until':return'Hasta: '+(n.ut==='dist'?`distancia ${n.dist} mm`:n.ut==='contact'?'contacto de la herramienta':n.ut==='io'?`${pinLbl(`digital_out[${n.ch}]`)} = ${n.on?'On':'Off'}`:exprShow(n.expr));
+ case'wait':return ioWaitLbl(n);case'set':return ioSetLbl(n);case'popup':return'Mensaje: '+n.text;case'halt':return'Detener';case'comment':return'# '+n.text;case'folder':return n.name;case'payload':return`Ajustar carga: ${n.kg} kg`;
+ case'loop':return n.mode==='always'?'Bucle siempre':n.mode==='n'?`Bucle ${n.n} veces`:'Bucle mientras '+exprShow(n.expr);case'sub':return'SubProg: '+n.name;case'call':return'Llamar '+(n.sub||'?');case'assign':return`${n.var} ≔ ${exprShow(n.expr)}`;
+ case'if':return'Si '+exprShow(n.expr);case'elif':return'Sino si '+exprShow(n.expr);case'else':return'Sino';case'script':return'Script: '+String(n.code).split('\n')[0];case'event':return'Evento: '+exprShow(n.expr);case'thread':return n.name;
+ case'switch':return'Switch '+exprShow(n.expr);case'case':return'Caso '+n.val;case'default':return'Por defecto';case'timer':return`Temporizador: ${{start:'iniciar',stop:'parar',reset:'reiniciar'}[n.act]} ${n.var}`;case'home':return'Home';
  case'seek':return`Buscar: ${dirTxt(n)} hasta contacto`;case'force':return`Fuerza: ${n.fz} N (no simulada)`;case'conveyor':return'Seguimiento de cinta (no simulado)';case'screw':return'Atornillado (no simulado)';
  case'pallet':return`Paletizado (versión anterior) ${n.cols} × ${n.rows}`;case'cam':return'Cam Locate';case'grip':return'Pinza: '+(n.close?'cerrar':'abrir')}return n.t}
 const ICON={pal:'t-pallet',palbef:'t-root',palaft:'t-root',palsep:'t-root',palpats:'t-folder',palpat:'t-pat',palitem:'t-item',pallay:'t-layers',paleach:'t-each',palgen:'t-folder',root:'t-root',pre:'t-root',move:'t-move',wp:'t-wp',dir:'t-dir',until:'t-until',wait:'t-wait',set:'t-set',popup:'t-popup',halt:'t-halt',comment:'t-comment',folder:'t-folder',payload:'t-payload',loop:'t-loop',sub:'t-sub',call:'t-call',assign:'t-assign',if:'t-if',elif:'t-if',else:'t-if',script:'t-script',event:'t-event',thread:'t-thread',switch:'t-switch',case:'t-case',default:'t-case',timer:'t-timer',home:'t-home',seek:'t-seek',force:'t-force',conveyor:'t-conv',screw:'t-screw',pallet:'t-pallet',cam:'t-cam',grip:'t-grip'};
@@ -290,7 +494,7 @@ const NOEMPTY=new Set(['wp','dir','switch']);
 function renderTree(){if(CUR!==UIR)return withRobot(UIR,renderTree);if((sel[0]==='n'||sel[0]==='e')&&!find(+sel.slice(1)))sel='n0';const q=$('#search').value.trim().toLowerCase();const out=[];let ln=1;
  const row=(k,d,ic,lb,cls)=>out.push(`<div class="tr ${cls}" data-k="${k}" role="treeitem"><span class="ln">${ln++}</span><span class="in" style="--d:${d}"></span><svg class="ic${ic==='t-root'||ic==='t-emp'?' y':''}"><use href="#${ic}"/></svg><span class="lb">${lb&&lb.h!=null?lb.h:esc(lb)}</span></div>`);
  row('vars',0,'t-vars','Configuración de variables',sel==='vars'?'sel':'');
- const walk=(n,d)=>{const k='n'+n.id,lb0=label(n),lb=(n.t==='wp'||n.t==='pal'||n.t==='palpat'||n.t==='palitem')?{h:`<span class="notr">${esc(n.name)}</span>`,toLowerCase:()=>lb0.toLowerCase()}:lb0;row(k,d,ICON[n.t],lb,[sel===k&&'sel',cur===n.id&&'cur',n.off&&'off',(n.t==='wp'&&n.wt==='fixed'&&!n.q||n.t==='palitem'&&!n.q||n.t==='pallay'&&n.layers.some(L=>!L.pat)||(n.t==='paleach'||n.t==='palsep')&&!n.done)&&'und',(n.t==='root'||n.t==='pre')&&'root',q&&lb.toLowerCase().includes(q)&&'hit'].filter(Boolean).join(' '));
+ const walk=(n,d)=>{const k='n'+n.id,lb0=label(n),lb=(n.t==='wp'||n.t==='pal'||n.t==='palpat'||n.t==='palitem')?{h:`<span class="notr">${esc(n.name)}</span>`,toLowerCase:()=>lb0.toLowerCase()}:lb0;row(k,d,ICON[n.t],lb,[sel===k&&'sel',cur===n.id&&'cur',n.off&&'off',(n.t==='wp'&&n.wt==='fixed'&&!n.q||n.t==='palitem'&&!n.q||ioUndef(n)||n.t==='pallay'&&n.layers.some(L=>!L.pat)||(n.t==='paleach'||n.t==='palsep')&&!n.done)&&'und',(n.t==='root'||n.t==='pre')&&'root',q&&lb.toLowerCase().includes(q)&&'hit'].filter(Boolean).join(' '));
   if(n.kids){n.kids.forEach(c=>walk(c,d+1));if(!n.kids.length&&!NOEMPTY.has(n.t))row('e'+n.id,d+1,'t-emp','<vacío>',(sel==='e'+n.id?'sel ':'')+'emp')}};
  if(root.preOn&&root.pre)walk(root.pre,0);walk(root,0);$('#rows').innerHTML=out.join('');$('#pname').textContent=root.name;
  const f=selNode();['bUp','bDn','bCut','bCopy','bDel','bSup'].forEach(id=>$('#'+id).disabled=!f||!f.par||!!f.n.lk);$('#bPaste').disabled=!clip;$('#bUndo').disabled=!undoS.length;$('#bRedo').disabled=!redoS.length;
@@ -300,8 +504,6 @@ $('#rows').addEventListener('click',e=>{const r=e.target.closest('.tr');if(!r)re
 const fld=(lb,k,v,type='text',x='',u='')=>`<label class="f"><span>${lb}</span><span class="fu"><input type="${type}" data-k="${k}" value="${esc(v)}" ${x}>${u?`<em>${u}</em>`:''}</span></label>`;
 const sl=(lb,k,v,opts,x='')=>`<label class="f"><span>${lb}</span><select data-k="${k}" ${x}>${opts.map(([a,b])=>`<option value="${esc(a)}"${String(a)===String(v)?' selected':''}>${esc(b)}</option>`).join('')}</select></label>`;
 const btn=(a,t,c='',x='')=>`<button class="btn ${c}" data-act="${a}" ${x}>${t}</button>`;
-const CHIPS=['pieza_en_pinza','piezas_en_mesa','cam_encontrada','get_standard_digital_out(0)','read_input_boolean_register(0)','read_input_integer_register(0)','True','False','==','>','and','not'];
-const exprF=(lb,k,v)=>`${fld(lb,k,v)}<div class="chips">${CHIPS.map(c=>`<button data-chip="${esc(c)}" data-ck="${k}">${esc(c)}</button>`).join('')}</div>`;
 const ph=(t,sel2='')=>`<div class="ph"><h2>${t}</h2>${sel2}</div>`;
 function poseTxt(q,tcp){const T=toolOf(q,tcp),r=K.q2rv(K.m2q(T));return`X ${mm(T[3])} · Y ${mm(T[7])} · Z ${mm(T[11])} mm<br>RX ${r[0].toFixed(3)} · RY ${r[1].toFixed(3)} · RZ ${r[2].toFixed(3)} rad`}
 const featOpts=v=>{const o=[['base','Base'],['tool','Herramienta'],...camFvs().map(x=>[x,x+' (Cam Locate)']),...palNames().map(x=>[x,x+' (Paletizado)'])];if(!o.some(x=>x[0]===v))o.push([v,v+' (no existe)']);return o};
@@ -329,8 +531,8 @@ function renderCmd(){const C=$('#cmd');if(sel==='vars'){C.innerHTML=`${ph('Confi
    <div class="row">${btn('addUntil','+ Añadir Hasta')}</div>${f.par&&camOf(f)?(()=>{const m=moveOf(f),c=camOf(f);return m&&m.feat===c.fv?`<p class="mut">Relativo al objeto (${esc(c.fv)}): se desplaza y gira con la pieza localizada.</p>`:'<p class="mut">Dentro de Cam Locate, pero su Move usa Base: no sigue a la pieza.</p>'})():''}${f.par&&parentOf(f,'pallet')?'<p class="mut">Está dentro de Paletizado: enséñalo en la primera posición del palé.</p>':''}`;break}
  case'dir':h+=`<p>Mueve el TCP en línea recta en esta dirección hasta que se cumpla uno de sus nodos «Hasta» (como máximo 400 mm).</p>${sl('Sistema','fr',n.fr,[['base','Base'],['tool','Herramienta']])}${sl('Eje','ax',n.ax,[[0,'X'],[1,'Y'],[2,'Z']])}${sl('Sentido','sg',n.sg,[[1,'+'],[-1,'−']])}<p class="mut">Velocidad y aceleración del nodo Mover que la contiene.</p><div class="row">${btn('addUntil','+ Añadir Hasta')}</div>`;break;
  case'until':h+=`<p>Condición que para el movimiento del nodo padre. Al cumplirse, el robot se detiene y ejecuta lo que haya dentro de este nodo.</p>${sl('Tipo','ut',n.ut,[['dist','Distancia'],['contact','Contacto de la herramienta'],['expr','Expresión'],['io','Salida digital']])}${n.ut==='dist'?fld('Distancia','dist',n.dist,'number','min="0"','mm'):n.ut==='expr'?exprF('Expresión','expr',n.expr):n.ut==='io'?sl('Salida','ch',n.ch,[0,1,2,3,4,5,6,7].map(i=>[i,'DO['+i+']']))+sl('Valor','on',n.on?1:0,[[1,'On'],[0,'Off']]):'<p class="mut">Contacto: la punta de la herramienta toca la mesa o la cara superior de una pieza.</p>'}`;break;
- case'wait':h+=sl('Esperar','wt',n.wt,[['time','Un tiempo'],['expr','Hasta que se cumpla una expresión']])+(n.wt==='time'?fld('Tiempo','sec',n.sec,'number','min="0" step="0.1"','s'):exprF('Expresión','expr',n.expr));break;
- case'set':{const k=n.k||'do';h+=sl('Tipo de salida','k',k,[['do','Salida digital'],['bo','Registro booleano de salida (GP_bool_out)'],['io','Registro entero de salida (GP_int_out)'],['fo','Registro flotante de salida (GP_float_out)']])+sl('Salida','ch',n.ch,(k==='do'?[0,1,2,3,4,5,6,7]:[...Array(k==='bo'?64:24).keys()]).map(i=>[i,(k==='do'?'DO':k==='bo'?'GP_bool_out':k==='io'?'GP_int_out':'GP_float_out')+'['+i+']']))+(k==='io'||k==='fo'?exprF('Valor (expresión)','expr',n.expr||'0'):sl('Valor','on',n.on?1:0,[[1,k==='do'?'On':'True'],[0,k==='do'?'Off':'False']]));break}
+ case'wait':h+=waitPanel(n);break;
+ case'set':h+=setPanel(n);break;
  case'popup':h+=sl('Tipo','kind',n.kind,[['msg','Mensaje'],['warn','Advertencia'],['err','Error (detiene)']])+fld('Texto','text',n.text);break;
  case'halt':h+='<p>Detiene el programa al llegar a esta línea.</p>';break;
  case'comment':h+=fld('Comentario','text',n.text);break;
@@ -365,17 +567,19 @@ function renderCmd(){const C=$('#cmd');if(sel==='vars'){C.innerHTML=`${ph('Confi
  if(f.par&&!n.lk&&!(PALT.has(n.t)&&n.t!=='pal'))h+=`<div class="row" style="margin-top:18px">${btn('sup',n.off?'Activar línea':'Suprimir línea')}</div>`;C.innerHTML=h}
 const parentOf=(f,t)=>{let p=f.par;while(p){if(p.t===t)return true;if(p.t==='cam'&&t==='pallet')return false;const g=find(p.id);p=g&&g.par}return false};
 function relTxt(r){const a=K.pos(toolOf(r.from)),b=K.pos(toolOf(r.to));return`ΔX ${mm(b[0]-a[0])} · ΔY ${mm(b[1]-a[1])} · ΔZ ${mm(b[2]-a[2])} mm`}
-const NUMK=['vj','aj','vl','al','br','r','v','a','sec','kg','n','rows','cols','dx','dy','dist','max','fz','vel','torque'];
+const NUMK=['vj','aj','vl','al','br','r','v','a','sec','kg','n','rows','cols','dx','dy','dist','max','fz','vel','torque','val','pw'];
 $('#cmd').addEventListener('change',e=>{const t=e.target;
  if(t.dataset.vk){const i=+t.dataset.vi,k=t.dataset.vk,v=t.type==='checkbox'?t.checked:t.value.trim();if(k==='name'&&!okName(v)){log('Nombre de variable no válido: usa letras, números y _','e');renderCmd();return}mutate(()=>{root.vars[i][k]=v});return}
  const k=t.dataset.k;if(!k)return;const f=sel==='n0'?{n:root}:selNode();if(!f)return;if(PALT.has(f.n.t)&&palChange(f,k,t))return;let v=t.type==='checkbox'?t.checked:t.value;
  if(NUMK.includes(k))v=Math.max(0,+v||0);if(['rows','cols','n'].includes(k))v=Math.max(1,Math.round(v));if(['ax','sg','ch'].includes(k))v=+v;if(k==='on'||k==='close'||k==='stop')v=v==='1';
+ if((f.n.t==='wait'||f.n.t==='set')&&(t.dataset.w||t.dataset.s||k==='wt'||k==='sk')){mutate(()=>{const n=f.n;if(t.dataset.w)n.wt=t.dataset.w;if(t.dataset.s)n.sk=t.dataset.s;n[k]=v;const ok=n.t==='wait'?{di:DIW(),ai:pinsG('AI')}[n.wt]:{do:DOW(),ao:pinsG('AO'),pulse:DOW(),expr:[...DOW(),...pinsG('AO'),...REGO()]}[n.sk];if(ok&&n.pin&&!ok.includes(n.pin))n.pin='';if(k==='pin'&&n.t==='wait'&&n.wt==='ai'&&n.pin)n.val=anU(n.pin)==='mA'?4:+n.val||0});return}
  if(k==='lnk'){linkPick=null;if(!v||(v===f.n.name&&isLinked(f.n))){renderCmd();return}if(v===f.n.name){renderCmd();return}linkWp(f.n,v);return}
  if(k==='var'&&!okName(v)){log('Nombre de variable no válido','e');renderCmd();return}
  if(k==='fv'){v=v.trim();if(!okName(v)||(v!==f.n.fv&&camFvs().includes(v))){log('Nombre de característica no válido o repetido','e');renderCmd();return}const o=f.n.fv;mutate(()=>{f.n.fv=v;const w=x=>{if(x.t==='move'&&x.feat===o)x.feat=v;(x.kids||[]).forEach(w)};w(root);if(root.pre)w(root.pre)});return}
  mutate(()=>{const n=f.n;if(k==='name'&&n.t==='sub'){const old=n.name;const w=x=>{if(x.t==='call'&&x.sub===old)x.sub=v;(x.kids||[]).forEach(w)};w(root)}n[k]=v;if(k==='name'&&n.t==='wp'){const o=allWps().find(x=>x!==n&&x.name===v&&x.wt==='fixed'&&x.q);if(o){n.wt='fixed';n.q=o.q.slice()}}if(k==='preOn'&&v&&!root.pre)root.pre=mk('pre');if(k==='par'&&v==='own'){const m=moveOf(f);if(m){n.v=m.mt==='J'?m.vj:m.vl;n.a=m.mt==='J'?m.aj:m.al}}})});
 $('#cmd').addEventListener('click',e=>{const ch=e.target.closest('[data-chip]');if(ch){const inp=$(`#cmd [data-k="${ch.dataset.ck}"]`);if(inp){const s=inp.value.trim(),c=ch.dataset.chip;inp.value=s?s+' '+c:c;inp.dispatchEvent(new Event('change',{bubbles:true}))}return}
  const b=e.target.closest('[data-act]');if(!b)return;const a=b.dataset.act;
+ if(a==='setTest'){const f=selNode();if(f&&f.n.t==='set'){if(S.running){log('Detén el programa para probar','e');return}try{doSet(f.n)}catch(er){log(er.message,'e')}lastIO='';renderIO()}return}
  if(a==='expUR'){exportUR();return}if(a==='unlink'||a==='link'||a==='ren'){const f=selNode();if(!f||f.n.t!=='wp')return;const n=f.n;
   if(a==='ren'){renameWp(n);return}
   if(a==='unlink'||isLinked(n)){linkPick=null;mutate(()=>{n.name=freeWpName(n.id)});return}
@@ -637,8 +841,8 @@ async function execNode(n,ctx){await gate(ctx);mark(n,ctx);if(ctx.thread&&MOTION
  case'move':await execMove(n,ctx);break;
  case'wp':await execWp(n,ctx);break;
  case'dir':await execDir(n,ctx);break;
- case'wait':if(n.wt==='time')await waitSec(n.sec);else while(!truthy(evalExpr(n.expr))){await nextFrame();await gate(ctx)}leaf(ctx);break;
- case'set':if(n.k==='bo')PN.bo[n.ch]=!!n.on;else if(n.k==='io')regWrite('write_output_integer_register',n.ch,evalExpr(n.expr||'0'));else if(n.k==='fo')regWrite('write_output_float_register',n.ch,evalExpr(n.expr||'0'));else{S.DO[n.ch]=n.on;log(`DO[${n.ch}] = ${n.on?'On':'Off'}`)}leaf(ctx);break;
+ case'wait':await execWait(n,ctx);break;
+ case'set':doSet(n);leaf(ctx);break;
  case'popup':{const ok=await popup(n.kind==='err'?'Error':n.kind==='warn'?'Advertencia':'Mensaje',n.text,n.kind);if(!ok)throw new Error(STOP);break}
  case'halt':{const e=new Error('Programa detenido por el nodo Detener');e.halt=true;throw e}
  case'payload':S.payload=+n.kg;log(`Carga útil: ${n.kg} kg`);break;
@@ -664,21 +868,21 @@ async function execNode(n,ctx){await gate(ctx);mark(n,ctx);if(ctx.thread&&MOTION
   log(`Cam Locate: pieza ${r.id} en X ${mm(r.pose.x)}, Y ${mm(r.pose.y)} mm, ${(r.pose.a*r2d).toFixed(1)}°, puntuación ${Math.round(r.score*100)} % (${r.count} a la vista)`,'o');leaf(ctx);
   await execList(n.kids,ctx);break}
  case'grip':await gripper(n.close);leaf(ctx);break}}
-function validate(){let bad=null;const w=n=>{if(bad||n.off)return;if(n.t==='wp'&&n.wt==='fixed'&&!n.q||n.t==='palitem'&&!n.q)bad=n;(n.kids||[]).forEach(w)};w(root);if(root.preOn&&root.pre)w(root.pre);return bad}
+function validate(){let bad=null;const w=n=>{if(bad||n.off)return;if(n.t==='wp'&&n.wt==='fixed'&&!n.q||n.t==='palitem'&&!n.q||ioUndef(n))bad=n;(n.kids||[]).forEach(w)};w(root);if(root.preOn&&root.pre)w(root.pre);return bad}
 function runThread(th){(async()=>{try{while(S.running){await nextFrame();await execList(th.kids,{thread:true})}}catch(e){if(e.message!==STOP&&S.running){S.err='Hilo '+th.name+': '+e.message;log(S.err,'e');stopRun();popup('Parada',S.err+'.','err',true)}}})()}
 async function run(step,fs,remote){if(S.estop||S.sgStop||!S.power&&!S.running){if(remote)log('Arranque remoto rechazado: el robot no está en Normal','e');else cantProceed();return}if(S.running){S.step=!!step;S.paused=false;return}
  if(mo)return;if(!root.kids.some(k=>!['sub','thread','event','comment'].includes(k.t))){log('El programa está vacío','e');return}
- const bad=validate();if(bad){sel='n'+bad.id;renderTree();popup('No se puede ejecutar',bad.t==='palitem'?`El elemento «${bad.name}» del palé no está definido.`:`El punto de paso «${bad.name}» no está definido.`,'err',true);return}
+ const bad=validate();if(bad){sel='n'+bad.id;renderTree();popup('No se puede ejecutar',bad.t==='palitem'?`El elemento «${bad.name}» del palé no está definido.`:bad.t==='wp'?`El punto de paso «${bad.name}» no está definido.`:`El nodo «${label(bad)}» no está definido.`,'err',true);return}
  if(S.recov){popup('Modo de recuperación','No se pueden ejecutar programas en modo de recuperación. Mueve el brazo dentro de los límites de seguridad desde Mover o con Freedrive.','err',true);return}
  if(!fs&&!remote&&!await moveIntoPos(firstQ()))return;if(S.running||mo)return;
  for(const k in V)delete V[k];for(const k in CAMX)delete CAMX[k];timers={};
  try{for(const v of S.ivars)V[v.name]=evalExpr(v.expr)}catch(e){popup('Variables de instalación',`Error en ${e.message}.`,'err',true);return}
  try{for(const v of root.vars)V[v.name]=evalExpr(v.expr)}catch(e){popup('Variables',`Error en el valor inicial: ${e.message}.`,'err',true);return}
- syncHome();S.running=true;S.paused=false;S.step=!!step;S.err='';S.t0=performance.now();clearTrail();log('Programa iniciado');
+ syncHome();S.running=true;S.paused=false;S.step=!!step;S.err='';S.aborted=false;S.t0=performance.now();clearTrail();log('Programa iniciado');
  events=root.kids.filter(k=>k.t==='event'&&!k.off);evPrev=new Map();pendEv=[];root.kids.filter(k=>k.t==='thread'&&!k.off).forEach(runThread);
  if(CUR===UIR&&!$('#pg-program').hidden&&!$('#cmd').hidden)setRT('gfx');
  try{if(fs){log('Ejecución desde la selección: '+label(fs.at(-1)));await nextFrame();await execFrom(root.kids,fs,0)}else{if(root.preOn&&root.pre&&!root.pre.off)await execList(root.pre.kids,{});do{await nextFrame();await execList(root.kids,{})}while(root.loop&&S.running)}log('Programa terminado','o')}
- catch(e){if(e.message===STOP)log('Programa detenido');else if(e.halt)log(e.message);else if(e instanceof NoPart&&root.loop)log('Programa terminado: '+e.message,'o');else{S.err=e.message;log(e.message,'e');popup(e instanceof NoPart?'Cam Locate':'Parada',e.message+'.','err',true)}}
+ catch(e){if(e.message===STOP)log('Programa detenido');else if(e.halt)log(e.message);else if(e instanceof NoPart&&root.loop)log('Programa terminado: '+e.message,'o');else{S.err=e.message;S.aborted=true;S.abortEdge=true;log(e.message,'e');popup(e instanceof NoPart?'Cam Locate':'Parada',e.message+'.','err',true)}}
  S.running=false;S.paused=false;S.step=false;cur=null;renderTree()}
 function stopRun(){S.running=false;S.paused=false;S.step=false;stopMotion(STOP);waits.forEach(w=>w.rej(new Error(STOP)));waits=[];closePopup(false)}
 $('#play').onclick=()=>{if(S.running&&!S.paused&&!S.step){S.paused=true;return}run(false)};$('#stepB').onclick=()=>run(true);$('#stop').onclick=stopRun;
@@ -695,15 +899,15 @@ function urscript(sub,sm){const f4=v=>v.toFixed(4),L=['def '+root.name.replace(/
    L.push(mt==='J'?`${ind}movej(${tgt.startsWith('[')?tgt:`get_inverse_kin(${tgt})`}, ${tail}`:`${ind}move${mt==='P'?'p':'l'}(${tgt}, ${tail}`);kids(n,ind,m,rel);break}
   case'dir':L.push(`${ind}# Dirección ${dirTxt(n)} hasta: ${n.kids.map(label).join(' / ')}`,`${ind}movel(${n.fr==='base'?'pose_add':'pose_trans'}(get_actual_tcp_pose(), p[${[0,1,2].map(i=>i===n.ax?f4((n.fr==='base'&&i<2?-1:1)*n.sg*0.4):'0').join(', ')}, 0, 0, 0]))`);kids(n,ind,m,rel);break;
   case'until':kids(n,ind,m,rel);break;
-  case'wait':L.push(n.wt==='time'?`${ind}sleep(${n.sec})`:`${ind}while not (${n.expr}):`,...(n.wt==='time'?[]:[`${J}sync()`,`${ind}end`]));break;
-  case'set':L.push(n.k==='bo'?`${ind}write_output_boolean_register(${n.ch}, ${n.on?'True':'False'})`:n.k==='io'?`${ind}write_output_integer_register(${n.ch}, ${n.expr||0})`:n.k==='fo'?`${ind}write_output_float_register(${n.ch}, ${n.expr||0})`:`${ind}set_standard_digital_out(${n.ch}, ${n.on?'True':'False'})`);break;
+  case'wait':waitScr(n,ind,J,L);break;
+  case'set':setScrL(n,ind,L);break;
   case'popup':L.push(`${ind}popup("${n.text.replace(/"/g,"'")}", ${n.kind==='err'?'error=True, ':n.kind==='warn'?'warning=True, ':''}blocking=True)`);break;case'halt':L.push(`${ind}halt`);break;case'comment':L.push(`${ind}# ${n.text}`);break;
   case'payload':L.push(`${ind}set_payload(${n.kg})`);break;case'folder':case'pre':L.push(`${ind}# ${label(n)}`);kids(n,ind,m,rel);break;
-  case'loop':if(n.mode==='n'){L.push(`${ind}${'bucle_'+n.id} = 0`,`${ind}while ${'bucle_'+n.id} < ${n.n}:`);kids(n,J,m,rel);L.push(`${J}${'bucle_'+n.id} = ${'bucle_'+n.id} + 1`,`${ind}end`)}else{L.push(`${ind}while ${n.mode==='always'?'True':n.expr}:`);kids(n,J,m,rel);L.push(`${ind}end`)}break;
-  case'sub':break;case'call':L.push(`${ind}${n.sub}()`);break;case'assign':L.push(`${ind}${n.var} = ${n.expr}`);break;
-  case'if':case'elif':case'else':{const go=NX&&(NX.t==='elif'||NX.t==='else')&&n.t!=='else';L.push(n.t==='else'?`${ind}else:`:`${ind}${n.t==='if'?'if':'elif'} ${n.expr}:`);kids(n,J,m,rel);if(!go)L.push(`${ind}end`);break}
+  case'loop':if(n.mode==='n'){L.push(`${ind}${'bucle_'+n.id} = 0`,`${ind}while ${'bucle_'+n.id} < ${n.n}:`);kids(n,J,m,rel);L.push(`${J}${'bucle_'+n.id} = ${'bucle_'+n.id} + 1`,`${ind}end`)}else{L.push(`${ind}while ${n.mode==='always'?'True':exprScr(n.expr)}:`);kids(n,J,m,rel);L.push(`${ind}end`)}break;
+  case'sub':break;case'call':L.push(`${ind}${n.sub}()`);break;case'assign':L.push(`${ind}${n.var} = ${exprScr(n.expr)}`);break;
+  case'if':case'elif':case'else':{const go=NX&&(NX.t==='elif'||NX.t==='else')&&n.t!=='else';L.push(n.t==='else'?`${ind}else:`:`${ind}${n.t==='if'?'if':'elif'} ${exprScr(n.expr)}:`);kids(n,J,m,rel);if(!go)L.push(`${ind}end`);break}
   case'script':String(n.code).split('\n').forEach(x=>L.push(ind+x));break;case'event':case'thread':break;
-  case'switch':L.push(`${ind}sw_${n.id} = ${n.expr}`);n.kids.forEach((c,i)=>{if(c.t==='case'){L.push(`${ind}${i?'elif':'if'} sw_${n.id} == ${c.val}:`);kids(c,J,m,rel)}else{L.push(`${ind}else:`);kids(c,J,m,rel)}});L.push(`${ind}end`);break;
+  case'switch':L.push(`${ind}sw_${n.id} = ${exprScr(n.expr)}`);n.kids.forEach((c,i)=>{if(c.t==='case'){L.push(`${ind}${i?'elif':'if'} sw_${n.id} == ${c.val}:`);kids(c,J,m,rel)}else{L.push(`${ind}else:`);kids(c,J,m,rel)}});L.push(`${ind}end`);break;
   case'timer':L.push(`${ind}# Temporizador ${n.var}: ${n.act}`);break;case'home':L.push(`${ind}movej([${(S.home||HOME).map(f4).join(', ')}], a=1.396, v=1.047)  # Home`);break;
   case'seek':L.push(`${ind}# Buscar ${dirTxt(n)} hasta contacto (máx. ${n.max} mm)`);kids(n,ind,m,rel);break;case'force':L.push(`${ind}force_mode(tool_pose(), [0, 0, 1, 0, 0, 0], [0, 0, ${n.fz}, 0, 0, 0], 2, [0.1, 0.1, 0.15, 0.35, 0.35, 0.35])`);kids(n,ind,m,rel);L.push(`${ind}end_force_mode()`);break;
   case'conveyor':L.push(`${ind}# Seguimiento de cinta`);kids(n,ind,m,rel);break;case'screw':L.push(`${ind}# Atornillado ${n.torque} N·m`);break;
@@ -713,7 +917,7 @@ function urscript(sub,sm){const f4=v=>v.toFixed(4),L=['def '+root.name.replace(/
  if(sub){const L0=L.length;seq(sub,'',sm||null,null);return L.slice(L0)}
  root.kids.filter(k=>k.t==='sub'&&!k.off).forEach(s=>{L.push(`  def ${s.name}():`);seq(s.kids,'    ',null,null);L.push('  end')});
  root.kids.filter(k=>k.t==='thread'&&!k.off).forEach(t=>{L.push(`  thread ${t.name}():`,'    while True:');seq(t.kids,'      ',null,null);L.push('      sync()','    end','  end',`  run ${t.name}()`)});
- root.kids.filter(k=>k.t==='event'&&!k.off).forEach(e=>{L.push(`  thread Evento_${e.id}():`,'    while True:',`      if ${e.expr}:`);seq(e.kids,'        ',null,null);L.push('      end','      sync()','    end','  end',`  run Evento_${e.id}()`)});
+ root.kids.filter(k=>k.t==='event'&&!k.off).forEach(e=>{L.push(`  thread Evento_${e.id}():`,'    while True:',`      if ${exprScr(e.expr)}:`);seq(e.kids,'        ',null,null);L.push('      end','      sync()','    end','  end',`  run Evento_${e.id}()`)});
  if(root.preOn&&root.pre)w(root.pre,'  ',null,null);
  const start=L.length;seq(root.kids,root.loop?'    ':'  ',null,null);if(root.loop){L.splice(start,0,'  while True:');L.push('  end')}
  L.push('end');return L.join('\n')}
@@ -723,7 +927,9 @@ function urscript(sub,sm){const f4=v=>v.toFixed(4),L=['def '+root.name.replace(/
 // Lo que PolyScope no tiene sin URCaps (Cam Locate, pinza, paletizado simulado…) se exporta como Script con su URScript.
 function urpXml(){
  const f=v=>String(+(+v).toFixed(10)),E=(tag,a={},kids=[],text=null)=>({tag,a,kids,text,par:null}),xe=s=>String(s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;');
- const exprE=s=>E('expression',{},[...String(s==null?'':s)].map(c=>E('ExpressionChar',{character:c})));
+ const exprE=s=>{const o=[],str=exprStore(s==null?'':s),chs=t=>{for(const c of t)o.push(E('ExpressionChar',{character:c}))};let last=0;
+  str.replace(PIN_RE,(m,b,i,off)=>{chs(str.slice(last,off));const p=pinP(m);if(!p||/^GP/.test(p.g.g))chs(p?pinScr(m):m);else o.push(E('ExpressionIO',{},[E('pin',{referencedName:p.id})]));last=off+m.length;return m});chs(str.slice(last));return E('expression',{},o)};
+ const pinE=id=>E('pin',{referencedName:id});
  const R=new Map(),ref=(key,make)=>{if(R.has(key)){const e=E(make().tag);e.ref=R.get(key);return e}const e=make();R.set(key,e);return e};
  const ident=s=>{let x=String(s||'').normalize('NFD').replace(/[̀-ͯ]/g,'').replace(/\W/g,'_');if(!/^[A-Za-z]/.test(x))x='n_'+x;return x.slice(0,40)};
  const used=new Set(),uniq=b=>{let x=ident(b),i=2;while(used.has(x))x=ident(b)+'_'+i++;used.add(x);return x};
@@ -748,8 +954,11 @@ function urpXml(){
    return moveE(n.mt,n.mt==='J'?n.vj*d2r:n.vl/1000,n.mt==='J'?n.aj*d2r:n.al/1000,kids)}
   case'wp':return n.wt==='fixed'&&n.q?moveE('J',1.0471975511965976,1.3962634015954636,[wpE(n,null)]):scrOf(n,m);
   case'home':return moveE('J',1.0471975511965976,1.3962634015954636,[wpE({name:'Home',q:S.home||HOME,par:'shared'},null)]);
-  case'wait':return n.wt==='time'?E('Wait',{type:'Sleep'},[E('waitTime',{},[],f(n.sec))]):E('Wait',{type:'Condition'},[exprE(n.expr)]);
-  case'set':return n.k&&n.k!=='do'?scrOf(n,m):E('Set',{type:'DigitalOutput'},[E('pin',{referencedName:`digital_out[${n.ch}]`}),E('digitalValue',{},[],n.on?'1':'0')]);
+  case'wait':return n.wt==='none'?E('Wait',{type:'NoWait'}):n.wt==='time'?E('Wait',{type:'Sleep'},[E('waitTime',{},[],f(n.sec))]):n.wt==='di'&&pinP(n.pin)?E('Wait',{type:'DigitalInput'},[pinE(n.pin),E('digitalValue',{},[],n.on?'1':'0')])
+   :n.wt==='ai'&&pinP(n.pin)?E('Wait',{type:'AnalogInput'},[pinE(n.pin),E('analogComparison',{},[],n.cmp==='<'?'1':'0'),E('analogValue',{},[],f(n.val))]):E('Wait',{type:'Condition'},[exprE(n.expr)]);
+  case'set':{const p=pinP(n.pin);if(n.sk==='none'||!n.sk)return E('Set',{type:'NoAction'});if(n.sk==='inc'||!p||/^GP/.test(p.g.g))return scrOf(n,m);
+   if(n.sk==='do')return E('Set',{type:'DigitalOutput'},[pinE(p.id),E('digitalValue',{},[],n.on?'1':'0')]);if(n.sk==='ao')return E('Set',{type:'AnalogOutput'},[pinE(p.id),E('analogValue',{},[],f(n.val))]);
+   if(n.sk==='pulse')return E('Set',{type:'SingleDigitalPulseActionState'},[E('SingleDigitalPulseActionState',{hiPulseInSeconds:f(n.pw)},[pinE(p.id)])]);return E('Set',{type:'ExpressionOutput'},[pinE(p.id),exprE(n.expr)])}
   case'popup':return E('Popup',{type:n.kind==='err'?'Error':n.kind==='warn'?'Warning':'Message',haltProgram:n.kind==='err'?'true':'false',message:n.text,inputType:'Text'});
   case'halt':return E('Halt');case'comment':return E('Comment',{comment:n.text});
   case'folder':return E('Folder',{name:n.name,keepHidden:'false'},[ch(n.kids,m)]);
@@ -845,7 +1054,9 @@ function urpImport(xmlText){
  if(!R||R.nodeName!=='URProgram')throw new Error('El archivo no es un programa de PolyScope (.urp)');
  const kidsOf=e=>e?[...e.children]:[],ch=(e,t)=>kidsOf(e).find(c=>c.nodeName===t),chs=e=>kidsOf(ch(e,'children'));
  const deref=e=>{if(!e||!e.hasAttribute('reference'))return e;let x=e;for(const s of e.getAttribute('reference').split('/')){if(s==='..'){x=x.parentElement;continue}const m=/^(.+?)(?:\[(\d+)\])?$/.exec(s);x=kidsOf(x).filter(c=>c.nodeName===m[1])[(+m[2]||1)-1];if(!x)return null}return deref(x)};
- const expr=e=>{const x=ch(e,'expression');return x?kidsOf(x).map(c=>c.getAttribute('character')||'').join(''):''};
+ const expr=e=>{const x=ch(e,'expression');return x?exprLegacy(kidsOf(x).map(c=>{if(c.nodeName==='ExpressionChar')return c.getAttribute('character')||'';if(c.nodeName==='ExpressionToken')return c.getAttribute('token')||'';
+   const y=deref(c.firstElementChild);return y?(y.getAttribute('referencedName')||y.getAttribute('name')||''):''}).join('').trim()):''};
+ const pinOf=e=>{const p=deref(ch(e,'pin'));const r=p&&p.getAttribute('referencedName');return pinP(r)?pinP(r).id:''};
  const num=(v,d=0)=>{const x=parseFloat(v);return isFinite(x)?x:d};
  const skipped={},subs=new Map(),warn=n=>{skipped[n]=(skipped[n]||0)+1};
  const subOf=e=>{e=deref(e);if(!e)return null;let s=subs.get(e);if(!s){s=mk('sub',{name:e.getAttribute('name')||'SubProgram'});subs.set(e,s);s.kids=list(chs(e),null)}return s};
@@ -886,12 +1097,17 @@ function urpImport(xmlText){
    if(mp){if(mp.hasAttribute('blendRadius')){const r=num(mp.getAttribute('blendRadius'))*1000;if(r>0){o.stop=false;o.r=+r.toFixed(1)}}
     if(mp.hasAttribute('jointSpeed')&&m){o.par='own';if(m.mt==='J'){o.v=+(num(mp.getAttribute('jointSpeed'))*r2d).toFixed(1);o.a=+(num(mp.getAttribute('jointAcceleration'))*r2d).toFixed(1)}else{o.v=+(num(mp.getAttribute('cartesianSpeed'))*1000).toFixed(0);o.a=+(num(mp.getAttribute('cartesianAcceleration'))*1000).toFixed(0)}}}
    const n=mk('wp',o);if(!m)return Object.assign(mk('move',{mt:'J'}),{kids:[n]});return n}
-  case'Wait':{const ty=e.getAttribute('type');if(ty==='Sleep'){const w=ch(e,'waitTime');return mk('wait',{wt:'time',sec:num(w&&w.textContent,1)})}
+  case'Wait':{const ty=e.getAttribute('type'),pn=pinOf(e),dv=ch(e,'digitalValue'),av=ch(e,'analogValue'),ac=ch(e,'analogComparison');
+   if(ty==='Sleep'){const w=ch(e,'waitTime');return mk('wait',{wt:'time',sec:num(w&&w.textContent,1)})}if(ty==='NoWait')return mk('wait',{wt:'none'});
    if(ty==='Condition')return mk('wait',{wt:'expr',expr:expr(e)||'True'});
-   if(ty==='DigitalInput'){const p=ch(e,'pin'),r=p&&/digital_in\[(\d+)\]/.exec(p.getAttribute('referencedName')||'');const v=ch(e,'digitalValue');if(r)return mk('wait',{wt:'expr',expr:`get_standard_digital_in(${r[1]}) == ${v&&v.textContent==='0'?'False':'True'}`})}
+   if(ty==='DigitalInput'&&pn)return mk('wait',{wt:'di',pin:pn,on:!(dv&&dv.textContent.trim()==='0')});
+   if(ty==='AnalogInput'&&pn)return mk('wait',{wt:'ai',pin:pn,cmp:ac&&ac.textContent.trim()==='1'?'<':'>',val:num(av&&av.textContent,4)});
    warn('Wait '+ty);return mk('comment',{text:'Esperar ('+ty+'): no importado'})}
-  case'Set':{const ty=e.getAttribute('type'),p=ch(e,'pin'),r=p&&/digital_out\[(\d+)\]/.exec(p.getAttribute('referencedName')||''),v=ch(e,'digitalValue');
-   if(ty==='DigitalOutput'&&r)return mk('set',{ch:+r[1],on:!(v&&v.textContent.trim()==='0')});warn('Set '+ty);return mk('comment',{text:'Ajustar ('+ty+'): no importado'})}
+  case'Set':{const ty=e.getAttribute('type'),pn=pinOf(e),dv=ch(e,'digitalValue'),av=ch(e,'analogValue');
+   if(ty==='NoAction')return mk('set',{sk:'none',pin:''});if(ty==='DigitalOutput'&&pn)return mk('set',{sk:'do',pin:pn,on:!(dv&&dv.textContent.trim()==='0')});
+   if(ty==='AnalogOutput'&&pn)return mk('set',{sk:'ao',pin:pn,val:num(av&&av.textContent,4)});if(ty==='ExpressionOutput'&&pn)return mk('set',{sk:'expr',pin:pn,expr:expr(e)||'True'});
+   if(ty==='SingleDigitalPulseActionState'){const x=ch(e,'SingleDigitalPulseActionState'),pp=x&&pinOf(x);if(pp)return mk('set',{sk:'pulse',pin:pp,pw:num(x.getAttribute('hiPulseInSeconds'),0.5)})}
+   warn('Set '+ty);return mk('comment',{text:'Ajustar ('+ty+'): no importado'})}
   case'Popup':{const ty=e.getAttribute('type');return mk('popup',{text:e.getAttribute('message')||'',kind:ty==='Error'?'err':ty==='Warning'?'warn':'msg'})}
   case'Halt':return mk('halt');
   case'Comment':return mk('comment',{text:e.getAttribute('comment')||''});
@@ -957,7 +1173,7 @@ let DL=null;if(window.claude&&window.claude.use)window.claude.use('downloads').t
 function rData(r){return withRobot(r,()=>({root,tcpZ:S.tcpZ,grip:S.grip,tilt:S.tilt,payload:S.payload,home:S.home,ivars:S.ivars,inst:S.inst,base:r.base,q:S.q}))}
 function save(){if(!ROBOTS.length)return;try{localStorage.setItem('ur3sim.v2',JSON.stringify({v:3,robots:ROBOTS.map(rData),parts:SH.parts,pid:SH.pid,wires:WIRE}))}catch{}}
 function fixIds(){let mx=0;const w=n=>{mx=Math.max(mx,n.id);(n.kids||[]).forEach(w)};w(root);if(root.pre)w(root.pre);nid=mx+1}
-function migrate(n){if(n.t==='cam'&&!n.fv){n.fv=uniqueFv();setFeat(n,'base',n.fv)}if(n.t==='cam'&&n.thr==null)n.thr=75;if(n.t==='if'&&n.cond){n.expr={held:'pieza_en_pinza',free:'not pieza_en_pinza',don:`get_standard_digital_out(${n.ch})`,doff:`not get_standard_digital_out(${n.ch})`}[n.cond]||'True';delete n.cond}
+function migrate(n){migIO(n);if(n.t==='cam'&&!n.fv){n.fv=uniqueFv();setFeat(n,'base',n.fv)}if(n.t==='cam'&&n.thr==null)n.thr=75;if(n.t==='if'&&n.cond){n.expr={held:'pieza_en_pinza',free:'not pieza_en_pinza',don:`get_standard_digital_out(${n.ch})`,doff:`not get_standard_digital_out(${n.ch})`}[n.cond]||'True';delete n.cond}
  if(n.t==='move'&&n.v!==undefined&&n.vj===undefined)n.vj=n.v;if(n.t==='dir'&&n.dist!==undefined&&!(n.kids&&n.kids.length))n.kids=[{id:nid++,t:'until',ut:'dist',dist:n.dist}];(n.kids||[]).forEach(migrate)}
 function adopt(r){root=r;fixIds();migrate(root);fill(root)}
 function applyR(d){adopt(d.root);S.tcpZ=+d.tcpZ||0.15;S.grip=d.grip!==false;setTilt(+d.tilt||0);S.payload=+d.payload||0.3;S.home=Array.isArray(d.home)?d.home:null;S.ivars=Array.isArray(d.ivars)?d.ivars:[];S.inst=d.inst||{}}
@@ -977,8 +1193,6 @@ $$('.rt button').forEach(b=>b.onclick=()=>setRT(b.dataset.rt));
 let im='tcp';
 $$('.acm').forEach(m=>m.addEventListener('click',e=>{const h=e.target.closest('.ah');if(!h)return;const op=h.getAttribute('aria-expanded')!=='true';if(op&&m.id==='imenu')m.querySelectorAll('.ah').forEach(o=>{if(o!==h){o.setAttribute('aria-expanded','false');const gg=m.querySelector(`[data-gg="${o.dataset.g}"]`);if(gg)gg.hidden=true}});h.setAttribute('aria-expanded',op);const g=m.querySelector(`[data-gg="${h.dataset.g}"]`);if(g)g.hidden=!op}));
 $('#imenu').addEventListener('click',e=>{const b=e.target.closest('[data-im]');if(!b)return;im=b.dataset.im;$$('#imenu [data-im]').forEach(x=>x.setAttribute('aria-selected',x===b));renderInst()});
-function iosView(){return`<label class="f" style="max-width:340px"><span>Vista</span><select data-iosv="1"><option value="dig"${S.inst.iosV!=='bi'?' selected':''}>Digital</option><option value="bi"${S.inst.iosV==='bi'?' selected':''}>Registro booleano de entrada</option></select></label>`}
-document.addEventListener('change',e=>{const t=e.target;if(t.dataset.iosv){S.inst.iosV=t.value;save();renderInst()}if(t.dataset.ra!=null){S.inst.regAct=Object.assign({},S.inst.regAct,{[t.dataset.ra]:t.value});if(!t.value)delete S.inst.regAct[t.dataset.ra];save()}});
 function renderInst(){if(CUR!==UIR)return withRobot(UIR,renderInst);const C=$('#icont');let h='';
  const dis=(l,v,u)=>`<span>${l}</span><input type="number" value="${v}" disabled><span>${u}</span>`;
  const H=t=>`<h2>${t}</h2>`;
@@ -989,8 +1203,7 @@ function renderInst(){if(CUR!==UIR)return withRobot(UIR,renderInst);const C=$('#
   <p class="mut">La cámara añade 13,5 mm a la brida; con la pinza simplificada el TCP queda entre los dedos (150 mm). En el simulador solo se cambia Z: X, Y y los giros son 0.</p>`;
  if(im==='payload')h=H('Carga útil')+`${fld('Masa','payload',S.payload,'number','step="0.05" min="0" max="3"','kg')}<h3>Centro de gravedad</h3><div class="tg">${['CX','CY','CZ'].map((l,i)=>`<span>${l}</span><input type="number" data-k="in_cog${i}" value="${S.inst['cog'+i]??(i===2?60:0)}"><span>mm</span>`).join('')}</div><p class="mut">Cámara 160 g + pinza. El simulador no calcula dinámica: la carga solo cambia las corrientes que se ven en Registro.</p>`;
  if(im==='mount')h=H('Montaje')+'<p>Robot sobre mesa, base horizontal. Sistema Base como en la consola: X e Y girados 180° respecto al modelo DH.</p><label class="f"><span>Inclinación</span><input type="range" min="0" max="180" value="0" disabled></label><label class="f"><span>Giro de la base</span><input type="range" min="0" max="360" value="0" disabled></label><table><thead><tr><th>Art.</th><th>d (m)</th><th>a (m)</th><th>α</th></tr></thead><tbody>'+[0,1,2,3,4,5].map(i=>`<tr><td>${i+1}</td><td class="n">${K.D[i]}</td><td class="n">${K.A[i]}</td><td class="n">${['π/2','0','0','π/2','−π/2','0'][i]}</td></tr>`).join('')+'</tbody></table>';
- if(im==='iosetup'&&S.inst.iosV==='bi'){const A=S.inst.regAct||{};h=H('Configuración de E/S')+iosView()+`<p>Registros booleanos de entrada (los escribe el PLC por PROFINET). Una acción se dispara con el flanco de subida.</p><table><thead><tr><th>Registro</th><th>Acción</th></tr></thead><tbody>${[...Array(64).keys()].map(i=>`<tr><td>GPbi[${i}] <span class="mut">GP_bool_in[${i}]</span></td><td><select data-ra="${i}">${[['','Ninguna'],['start','Iniciar programa'],['stop','Detener programa'],['pause','Pausar programa']].map(([v,t])=>`<option value="${v}"${(A[i]||'')===v?' selected':''}>${t}</option>`).join('')}</select></td></tr>`).join('')}</tbody></table>`}
- else if(im==='iosetup'){const nm=S.inst.ioN||{};h=H('Configuración de E/S')+iosView()+`<p>Pon nombre a las señales. El nombre aparece en la pestaña E/S al pasar el ratón.</p><table><thead><tr><th>Señal</th><th>Nombre</th></tr></thead><tbody>${[...[0,1,2,3,4,5,6,7].map(i=>'DI'+i),...[0,1,2,3,4,5,6,7].map(i=>'DO'+i)].map(k=>`<tr><td>${k}</td><td><input data-k="ion_${k}" value="${esc(nm[k]||'')}" aria-label="Nombre de ${k}" style="width:100%"></td></tr>`).join('')}</tbody></table>`}
+ if(im==='iosetup')h=iosPanel();
  if(im==='toolio')h=H('E/S de herramienta')+`${sl('Controlada por','in_tioCtl',S.inst.tioCtl||'urcap',[['user','Usuario'],['urcap','Pinza (URCap)']])}${sl('Tensión de salida','in_tioV',S.inst.tioV||'24',[['0','0 V'],['12','12 V'],['24','24 V']])}${sl('Entradas analógicas','in_tioA',S.inst.tioA||'V',[['V','Tensión'],['I','Corriente']])}<p class="mut">Simulación: la entrada digital de herramienta 0 indica pinza cerrada y la 1, pieza en la pinza.</p>`;
  if(im==='ivars')h=H('Variables de instalación')+`<p>Se guardan con la instalación y están disponibles en todos los programas. Se cargan al pulsar ▶.</p><div class="vlist">${S.ivars.map((v,i)=>`<div class="vi"><input data-iv="${i}" data-ivk="name" value="${esc(v.name)}" aria-label="Nombre"><input data-iv="${i}" data-ivk="expr" value="${esc(v.expr)}" aria-label="Valor"><input data-iv="${i}" data-ivk="desc" value="${esc(v.desc||'')}" maxlength="120" placeholder="Descripción" aria-label="Descripción"><label class="chk"><input type="checkbox" data-iv="${i}" data-ivk="fav"${v.fav?' checked':''}> Variable favorita</label><button class="btn" data-ia="ivdel" data-i="${i}" aria-label="Borrar variable">✕</button></div>`).join('')||'<p class="mut">No hay variables de instalación.</p>'}</div><div class="row"><button class="btn pri" data-ia="ivadd">Añadir variable</button></div>`;
  if(im==='startup')h=H('Inicio')+`<label class="chk"><input type="checkbox" data-k="in_suLoad"${S.inst.suLoad?' checked':''}> Cargar el programa por defecto al arrancar</label><label class="chk"><input type="checkbox" data-k="in_suRun"${S.inst.suRun?' checked':''}> Arrancar el programa automáticamente</label><label class="chk"><input type="checkbox" data-k="in_suInit"${S.inst.suInit?' checked':''}> Inicializar el robot automáticamente</label><p class="mut">Ajustes informativos: en el simulador el programa siempre se arranca con ▶.</p>`;
@@ -1011,7 +1224,7 @@ function renderInst(){if(CUR!==UIR)return withRobot(UIR,renderInst);const C=$('#
  if(im==='parts')h=`<h2>Piezas</h2><p>Piezas de 50 × 30 × 25 mm sobre la mesa. Cam Locate coge la que vea más centrada.</p><div class="row"><button class="btn pri" data-ia="add">Añadir pieza</button><button class="btn" data-ia="shuffle">Repartir al azar</button><button class="btn" data-ia="reset">Restablecer 3 piezas</button></div>
   <div class="plist"><div class="pi mut"><span>Pieza</span><span>X (mm)</span><span>Y (mm)</span><span>Giro (°)</span><span></span></div>${S.parts.map(p=>`<div class="pi" data-p="${p.id}"><b>${p.id}${S.held&&S.held.id===p.id?' ✋':''}</b><input type="number" data-pk="x" value="${Math.round(p.x*1000)}"><input type="number" data-pk="y" value="${Math.round(p.y*1000)}"><input type="number" data-pk="a" value="${Math.round(p.a*r2d)}"><button data-ia="del" aria-label="Quitar pieza ${p.id}">✕</button></div>`).join('')||'<p class="mut">No hay piezas.</p>'}</div><p class="mut">Máximo 10 piezas. Las nuevas se colocan dentro del campo de la cámara en la posición de foto, sin solaparse.</p>`;
  if(im==='robots')h=robotsPanel();if(im==='wires')h=wiresPanel();
- C.innerHTML=h;$('#flange').hidden=im!=='tcp';$('#ivT').textContent=im==='tcp'?'Visualización del TCP':'Vista del robot';const t=$('#tilt');if(t)t.oninput=()=>{setTilt(t.value*d2r);$('#tiltO').textContent=t.value+'°';save()};const gc=$('#gripC');if(gc)gc.onchange=()=>{if(S.held){gc.checked=true;return}S.grip=gc.checked;S.tcpZ=S.grip?0.15:CAM_Z;setQ(S.q,false);save();renderTree()}}
+ C.innerHTML=h;$('#pg-install').classList.toggle('iowide',im==='iosetup');$('#flange').hidden=im!=='tcp';$('#ivT').textContent=im==='tcp'?'Visualización del TCP':'Vista del robot';const t=$('#tilt');if(t)t.oninput=()=>{setTilt(t.value*d2r);$('#tiltO').textContent=t.value+'°';save()};const gc=$('#gripC');if(gc)gc.onchange=()=>{if(S.held){gc.checked=true;return}S.grip=gc.checked;S.tcpZ=S.grip?0.15:CAM_Z;setQ(S.q,false);save();renderTree()}}
 $('#icont').addEventListener('change',e=>{const k=e.target.dataset.k,pk=e.target.dataset.pk,t=e.target;
  if(k&&k.startsWith('in_')){S.inst[k.slice(3)]=t.type==='checkbox'?t.checked:t.type==='range'?+t.value:t.value;if(k==='in_smooth')S.inst.smooth=t.value==='1';if(k==='in_mlimA')S.inst.mlimA=+t.value;save();if(['rotU','lim','mlimOn'].includes(k.slice(3)))renderInst();return}
  if(k&&k.startsWith('ion_')){(S.inst.ioN=S.inst.ioN||{})[k.slice(4)]=t.value.trim();save();lastIO='';return}
@@ -1124,17 +1337,19 @@ function jointStep(dt){if(spdF()<=0){S.warn=stLbl();return}const{i,s}=S.jj,q=S.q
 /* E/S y barra inferior */
 /* E/S */
 let lastIO='';const sigN=k=>(S.inst.ioN||{})[k]||'';
-function dgrid(arr,pre,lbl,dis){const c=i=>`<button class="cb" data-sig="${pre}:${i}" aria-pressed="${!!arr[i]}"${dis?' disabled':''} title="${esc(sigN((pre==='DI'?'DI':pre==='DO'?'DO':pre)+i)||pre+'['+i+']')}" aria-label="${pre}[${i}]"></button>`;
- return`<div class="dg">${[0,1,2,3].map(i=>`<span class="lb">${lbl&&lbl[i]?lbl[i]:i}</span>${c(i)}${c(i+4)}<span>${i+4}</span>`).join('')}</div>`}
+function dgrid(arr,pre,lbl,dis){const B={DI:'digital_in',DO:'digital_out',CI:'config_in',CO:'config_out'}[pre];
+ const L=(i,r)=>{const id=`${B}[${i}]`,al=pinAlias(id),a=pinAct(id),off=pinTabOff(id),t=al?esc(al):lbl&&lbl[i]?lbl[i]:a!=='NONE'?actShort(a):String(i);return`<span class="${r?'lr':'lb'}${off?' off':''}${al||a!=='NONE'&&!(lbl&&lbl[i])?' notr':''}">${t}</span>`};
+ const c=i=>{const id=`${B}[${i}]`;return`<button class="cb" data-sig="${pre}:${i}" aria-pressed="${!!arr[i]}"${dis||pinTabOff(id)?' disabled':''} title="${esc(id)}" aria-label="${esc(pinName(id))}"></button>`};
+ return`<div class="dg">${[0,1,2,3].map(i=>`${L(i)}${c(i)}${c(i+4)}${L(i+4,1)}`).join('')}</div>`}
 const BX=(t,b,c='')=>`<div class="bx ${c}"><h4>${t}</h4><div class="bxc">${b}</div></div>`;
 const bar=(f,t)=>`<div class="bar"><i style="width:${Math.max(0,Math.min(100,f*100)).toFixed(1)}%"></i><span>${t}</span></div>`;
-function anIn(i,arr,m,key){const I=m==='I',v=arr[i];return`<div class="an"><span>analog_in[${key}]</span><input type="range" min="${I?4:0}" max="${I?20:10}" step="0.01" value="${v}" data-an="${key}" aria-label="Entrada analógica ${key}"><select data-anm="${key}" aria-label="Modo de analog_in ${key}"><option value="V"${I?'':' selected'}>Tensión</option><option value="I"${I?' selected':''}>Corriente</option></select><small><span>${I?'4 mA':'0 V'}</span><b>${v.toFixed(2)} ${I?'mA':'V'}</b><span>${I?'20 mA':'10 V'}</span></small></div>`}
+function anIn(i,arr,m,key){const I=m==='I',v=arr[i];return`<div class="an"><span class="notr">${esc(pinName(`analog_in[${key}]`))}</span><input type="range" min="${I?4:0}" max="${I?20:10}" step="0.01" value="${v}" data-an="${key}" aria-label="Entrada analógica ${key}"><select data-anm="${key}" aria-label="Modo de analog_in ${key}"><option value="V"${I?'':' selected'}>Tensión</option><option value="I"${I?' selected':''}>Corriente</option></select><small><span>${I?'4 mA':'0 V'}</span><b>${v.toFixed(2)} ${I?'mA':'V'}</b><span>${I?'20 mA':'10 V'}</span></small></div>`}
 function renderIO(){if($('#pg-io').hidden||lastIO==='ext'||lastIO==='panel')return;const tdi=[S.gw<0.08,!!S.held],cur=S.grip?(mo&&mo.grip?600:40):0;
  const h=BX('Entrada configurable',dgrid(S.CI.map((v,i)=>v||S.CIw[i]),'CI',['Reinicio prot.','Reinicio prot.'],false),'yl')+BX('Salida configurable',dgrid(S.CO,'CO'),'yl')+BX('Entrada digital'+(PN.st==='on'?' (PLC)':''),dgrid(S.DI.map((v,i)=>v||S.DIw[i]),'DI',null,PN.st==='on'))+BX('Salida digital',dgrid(S.DO,'DO'))
   +BX('Entrada analógica',anIn(0,S.AI,S.AIm[0],0)+anIn(1,S.AI,S.AIm[1],1),'s2 gr')+BX('Entrada digital de herramienta',`<div class="dg"><span class="lb">0</span><button class="cb" aria-pressed="${tdi[0]}" disabled aria-label="Entrada de herramienta 0: pinza cerrada"></button><button class="cb" aria-pressed="${tdi[1]}" disabled aria-label="Entrada de herramienta 1: pieza en la pinza"></button><span>1</span></div><p class="mut">0: pinza cerrada · 1: pieza en la pinza</p>`)
-  +BX('Salida digital de herramienta',`<div class="dg"><span class="lb">0</span><button class="cb" data-sig="TDO:0" aria-pressed="${S.TDO[0]}" aria-label="Salida de herramienta 0"></button><button class="cb" data-sig="TDO:1" aria-pressed="${S.TDO[1]}" aria-label="Salida de herramienta 1"></button><span>1</span></div><p>Corriente</p>${bar(cur/600,cur+' mA')}`)
-  +BX('Salida analógica',[0,1].map(i=>{const I=S.AOm[i]==='I';return`<div class="an"><span>analog_out[${i}]</span><input type="range" min="${I?4:0}" max="${I?20:10}" step="0.01" value="${S.AO[i]}" data-ao="${i}" aria-label="Salida analógica ${i}"><select data-aom="${i}" aria-label="Modo de analog_out ${i}"><option value="I"${I?' selected':''}>Corriente</option><option value="V"${I?'':' selected'}>Tensión</option></select><small><span></span><b>${S.AO[i].toFixed(2)} ${I?'mA':'V'}</b><span></span></small></div>`}).join(''),'s2 gr')
-  +BX('Entrada analógica de herramienta',[0,1].map(i=>`<div class="an"><span>analog_in[${i+2}]</span>${bar(S.TAI[i]/10,S.TAI[i].toFixed(2)+' V')}<span>Tensión</span><small><span>0 V</span><span>10 V</span></small></div>`).join(''),'s2');
+  +BX('Salida digital de herramienta',`<div class="dg"><span class="lb">0</span><button class="cb" data-sig="TDO:0" aria-pressed="${S.TDO[0]}" aria-label="Salida de herramienta 0"${pinTabOff('tool_out[0]')?' disabled':''}></button><button class="cb" data-sig="TDO:1" aria-pressed="${S.TDO[1]}" aria-label="Salida de herramienta 1"${pinTabOff('tool_out[1]')?' disabled':''}></button><span>1</span></div><p>Corriente</p>${bar(cur/600,cur+' mA')}`)
+  +BX('Salida analógica',[0,1].map(i=>{const I=S.AOm[i]==='I';return`<div class="an"><span class="notr">${esc(pinName(`analog_out[${i}]`))}</span><input type="range" min="${I?4:0}" max="${I?20:10}" step="0.01" value="${S.AO[i]}" data-ao="${i}" aria-label="Salida analógica ${i}"${pinTabOff(`analog_out[${i}]`)?' disabled':''}><select data-aom="${i}" aria-label="Modo de analog_out ${i}"><option value="I"${I?' selected':''}>Corriente</option><option value="V"${I?'':' selected'}>Tensión</option></select><small><span></span><b>${S.AO[i].toFixed(2)} ${I?'mA':'V'}</b><span></span></small></div>`}).join(''),'s2 gr')
+  +BX('Entrada analógica de herramienta',[0,1].map(i=>`<div class="an"><span class="notr">${esc(pinName(`analog_in[${i+2}]`))}</span>${bar(S.TAI[i]/10,S.TAI[i].toFixed(2)+' V')}<span>Tensión</span><small><span>0 V</span><span>10 V</span></small></div>`).join(''),'s2');
  if(h!==lastIO){lastIO=h;const ae=document.activeElement,ak=ae&&(ae.dataset.an||ae.dataset.ao);if(ak!=null&&ae.type==='range'&&ae.closest('#iog'))return;$('#iog').innerHTML=h}}
 $('#iog').addEventListener('click',e=>{const b=e.target.closest('[data-sig]');if(!b||b.disabled)return;const[k,i]=b.dataset.sig.split(':');S[k][+i]=!S[k][+i];renderIO()});
 $('#iog').addEventListener('input',e=>{const t=e.target;if(t.dataset.an!=null)S.AI[+t.dataset.an]=+t.value;if(t.dataset.ao!=null)S.AO[+t.dataset.ao]=+t.value;const b=t.parentNode.querySelector('small b');if(b)b.textContent=(+t.value).toFixed(2)+' '+((t.dataset.an!=null?S.AIm[+t.dataset.an]:S.AOm[+t.dataset.ao])==='I'?'mA':'V')});
@@ -1173,10 +1388,7 @@ function pnIn(b){PN.inB=b;PN.rx=performance.now();PN.lost=false;const d=DV(b),g=
  for(let i=0;i<12;i++){PN.ii[i]=d.getInt32(28+4*i,false);PN.fi[i]=g(76+4*i);PN.ii[12+i]=d.getInt32(128+4*i,false);PN.fi[12+i]=g(176+4*i)}
  regActions()}
 /* acciones de los registros booleanos de entrada (Instalación > Configuración de E/S) */
-function regActions(){const A=S.inst.regAct||{};for(let i=0;i<64;i++){const v=PN.bi[i],up=v&&!PN.prevBi[i];PN.prevBi[i]=v;const a=A[i];if(!a||!up&&a!=='fd')continue;
- if(a==='start'){if(!S.running||S.paused){log(`GP_bool_in[${i}]: arrancar programa`,'o');run(false,null,true)}}
- if(a==='stop'&&S.running){stopRun();log(`GP_bool_in[${i}]: parar programa`,'w')}
- if(a==='pause'&&S.running&&!S.paused){S.paused=true;log(`GP_bool_in[${i}]: pausa`,'w')}}}
+function regActions(){}
 function pnSet(st,msg){PN.st=st;PN.msg=msg;lastIO='';if(CUR!==UIR)return;if(!$('#pg-install').hidden&&im==='fieldbus')renderInst()}
 function pnDisable(){PN.want=false;if(PN.ws){PN.ws.onclose=null;PN.ws.close();PN.ws=null}PN.plc=false;pnSet('off','Deshabilitado');log('PROFINET deshabilitado')}
 function pnEnable(){PN.want=true;S.inst.pnOn=true;save();const url=($('#pnUrl')&&$('#pnUrl').value.trim())||PN.url;if(!/^wss?:\/\//.test(url)){pnSet('err','La dirección del puente tiene que empezar por ws://');return}PN.url=url;try{localStorage.setItem('ur3sim.pn'+CUR.i,url)}catch{}
@@ -1191,7 +1403,7 @@ function pnEnable(){PN.want=true;S.inst.pnOn=true;save();const url=($('#pnUrl')&
 function pnWatch(force){if(!S.running)return;const W=S.inst.pnWd||{};const acts=[W.io,W.r1,W.r2].filter(a=>a&&a!=='none');if(!acts.length)return;
  const lost=force||PN.st==='on'&&performance.now()-PN.rx>500;if(!lost||PN.lost)return;PN.lost=true;
  if(acts.includes('stop')){stopRun();log('PROFINET: se perdió la entrada del PLC. Programa detenido','e')}else if(!S.paused){S.paused=true;log('PROFINET: se perdió la entrada del PLC. Programa en pausa','w')}}
-setInterval(()=>{for(const r of ROBOTS){activate(r);pnTick();pnWatch(false)}activate(UIR)},40);
+setInterval(()=>{for(const r of ROBOTS){activate(r);pnTick();pnWatch(false);try{ioTick()}catch(e){console.error(e)}}activate(UIR)},40);
 function pnTick(){if(!PN.ws||PN.ws.readyState!==1)return;const b=pnOut(),now=performance.now();
  if(now-PN.lastTx>=40){PN.outB=b;PN.lastTx=now;PN.tx++;PN.ws.send(JSON.stringify({t:'out',b:Array.from(b)}))}}
 /* registros para URScript y los nodos */

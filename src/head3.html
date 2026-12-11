@@ -293,4 +293,23 @@ table.pnt{width:100%;font-size:13px}table.pnt td,table.pnt th{padding:4px 6px;te
 .rctl{flex-wrap:wrap;justify-content:space-around;align-items:center;padding:14px 8px!important}.rctl .rbig{width:96px;height:96px;border-radius:50%;border:0;background:#5aa0d6;color:#fff;display:flex;align-items:center;justify-content:center;cursor:pointer}.rctl .rbig svg{width:46px;height:46px;fill:#fff}.rctl .rbig.st{background:#9a9a9a}.rctl .rbig:disabled{opacity:.5;cursor:default}.rctl .rlab{order:3;flex-basis:100%;text-align:left;padding-left:22px;font-size:13px;color:#555}
 body.pg-run .bb .ctl{visibility:hidden}
 .gs{display:flex;flex-direction:column;gap:12px;align-items:stretch;padding:8px 40px}.gs .btn{min-height:60px;font-size:17px;font-weight:700;background:#5aa0d6;color:#fff;border:0}.gs h3{text-align:center;margin:4px 0 8px}
+/* E/S como PolyScope: nodos Esperar/Ajustar, editor f(x), Configuración de E/S */
+.iow{display:flex;flex-direction:column;gap:6px;margin:8px 0 12px}.iow>div{display:flex;align-items:center;gap:8px;flex-wrap:wrap;min-height:40px}.iow .chk{min-width:0}.iow select{min-height:34px;width:auto;max-width:230px}.iow input{width:auto}.iow input.sm,.iow select.sm{width:84px}.iow .fx{flex:1;min-width:200px;max-width:420px}
+.fx{min-height:34px;border:1px solid #8c9196;background:var(--pan);color:var(--ink);padding:4px 10px;font:15px ui-monospace,Menlo,Consolas,monospace;text-align:center;cursor:pointer;width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.fx.emp{color:#9aa0a6;font-family:inherit}.fx:hover{border-color:var(--blue)}.fx:disabled{opacity:.5;cursor:default}
+.fxr .fx{max-width:520px}
+.fxed{position:fixed;left:0;right:0;bottom:0;z-index:20;background:#e6e6e6;color:#16191c;border-top:2px solid #b9bcbf;padding:10px 14px 12px;box-shadow:0 -6px 24px #0004;font-family:inherit}.fxed[hidden]{display:none}
+.fxed #fxIn{width:100%;box-sizing:border-box;font:20px ui-monospace,Menlo,Consolas,monospace;padding:12px 10px;border:2px solid #e6c84a;background:#fff;color:#111;border-radius:0}.fxed #fxIn.bad{background:#f89b9b;border-color:#c62a2f}
+.fxerr{min-height:18px;margin:3px 0 6px;font-size:13px;color:#a11d22}
+.fxb{display:grid;grid-template-columns:minmax(150px,220px) minmax(0,1fr) minmax(200px,300px);gap:18px;align-items:start}
+.fxl{display:flex;flex-direction:column;gap:6px}.fxl label{display:flex;flex-direction:column;gap:2px;font-size:13px;color:#5f666d}.fxl select{min-height:34px;width:100%;background:#fff;color:#111}
+.fxm{display:grid;grid-template-columns:repeat(4,1fr);gap:6px}.fxk{display:grid;grid-template-columns:repeat(4,1fr);gap:6px}
+.fxm button,.fxk button{min-height:46px;border:1px solid #5aa0d6;background:#b3b3b3;color:#111;font:600 16px inherit;cursor:pointer;border-radius:0}.fxm button.ch,.fxk button.n{background:#fff}.fxm button:hover,.fxk button:hover{filter:brightness(.95)}
+.fxm .w2,.fxk .w2{grid-column:span 2}.fxk .w3{grid-column:span 3}.fxm .w1{grid-column:span 1}.fxk .esc{background:#b3b3b3}.fxk .ok{grid-row:span 2;background:#b3b3b3}.fxk .ok:disabled{opacity:.5;cursor:default}
+body.fxon .bb{visibility:hidden}
+@media (max-width:820px){.fxb{grid-template-columns:1fr}.fxl{display:grid;grid-template-columns:1fr 1fr}}
+#pg-install.iowide{grid-template-columns:200px minmax(0,1fr)}#pg-install.iowide .icol{display:none}.iosw{display:grid;grid-template-columns:1fr 1fr;gap:16px;margin-top:8px}.iosw h3{margin:4px 0}
+.iol{height:236px;overflow:auto;border:1px solid #3a3f44;background:var(--pan)}.iogg+.iogg{border-top:2px solid #b7d6ee;margin-top:6px;padding-top:6px}
+.ior{display:grid;grid-template-columns:16px 64px minmax(80px,1fr) minmax(0,auto);gap:6px;width:100%;text-align:left;border:0;background:none;color:var(--ink);padding:3px 8px;font-size:12.5px;cursor:pointer;align-items:center}.ior:hover{background:var(--soft)}.ior.sel{background:var(--sel)}.ior .ioac{color:var(--ink);padding-right:6px}.ior .ionm{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.iosd{display:grid;grid-template-columns:1fr 1fr;gap:16px;margin-top:12px}.iosd .f{grid-template-columns:1fr;max-width:none}.iosd .fu input{flex:1;min-width:0}.iosd select{width:100%}.iosel{display:flex;flex-wrap:wrap;gap:6px 24px;margin:4px 0 8px}.iosh{margin:18px 4px}.ioerr{color:var(--bad);font-size:13px;margin:0;min-height:16px}
+.dg .lr{text-align:left;font-size:15px}.dg .off{font-style:italic;color:var(--mut)}
 </style>
