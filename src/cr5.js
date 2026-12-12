@@ -72,9 +72,13 @@ end
 const CUBE=0.04,DEFCUBES=()=>[0,1,2].map(i=>({id:i+1,x:-0.42,y:-0.18,z:i*CUBE,a:0}));
 const Z6=()=>[0,0,0,0,0,0],DEFTOOLS=()=>Array.from({length:NT},(_,i)=>i===1?[0,0,145,0,0,0]:Z6()),DEFUSERS=()=>Array.from({length:NT},Z6);
 const DEFMB=()=>({name:'E/S remota (simulada)',ip:'192.168.1.20',port:502,co:Array(16).fill(0),di:Array(16).fill(0),hr:Array(16).fill(0),ir:Array(16).fill(0)});
+const DEFREM=()=>({mode:'online',proj:'',trig:'rise',io:{start:11,pause:0,resume:0,stop:12,clr:0,pwr:0},ioOut:{stop:0,pause:0,alarm:12,run:11,warn:0,pwr:0,remote:0,coll:0},
+ mb:{start:0,pause:1,resume:2,stop:3,clr:4,pwr:5},mbOut:{stop:0,pause:1,alarm:2,run:3,warn:4,pwr:5,remote:6,coll:7}});
+const DEFBUS=()=>({inB:Array(64).fill(0),inI:Array(24).fill(0),inF:Array(24).fill(0),outB:Array(64).fill(0),outI:Array(24).fill(0),outF:Array(24).fill(0)});
 const ST={q:READY.map(v=>v*d2r),en:false,estop:false,alarms:[],spd:30,tool:1,user:0,tools:DEFTOOLS(),users:DEFUSERS(),payload:0.5,points:DEFPTS(),threads:[DEFSCRIPT],tab:0,blocks:null,blocksLua:'',blocksThr:[],prog:'script',
  cubes:DEFCUBES(),held:null,grip:0,gw:0.07,DO:Array(16).fill(false),DI:Array(16).fill(false),DIw:Array(16).fill(false),TDO:[false,false],TDI:[false,false],jogFr:'joint',jogStep:0,vj:100,aj:100,vl:100,al:100,cp:0,
- coll:3,collAct:'stop',soft:LIMD.slice(),projects:null,pj:0,glob:'',gvars:[],home:READY.slice(),mdef:{vj:100,aj:100,vl:100,al:100,cp:0},pcom:[0,0,0],coordFr:'user',jogMode:'jog',stepV:1,AI:[0,0],AO:[0,0],TAI:[0],ip:'192.168.5.1',side:'ctl',sideOn:true,collOn:true,drag:false,hold:false,mb:DEFMB(),mbSelf:{co:Array(16).fill(0),di:Array(16).fill(0),hr:Array(16).fill(0),ir:Array(16).fill(0)},tcpPeer:{ip:'192.168.1.30',port:6001,echo:false}};
+ coll:3,collAct:'stop',soft:LIMD.slice(),projects:null,pj:0,glob:'',gvars:[],home:READY.slice(),mdef:{vj:100,aj:100,vl:100,al:100,cp:0},pcom:[0,0,0],coordFr:'user',jogMode:'jog',stepV:1,AI:[0,0],AO:[0,0],TAI:[0],ip:'192.168.5.1',side:'ctl',sideOn:true,collOn:true,drag:false,hold:false,mb:DEFMB(),mbSelf:{co:Array(16).fill(0),di:Array(16).fill(0),hr:Array(16).fill(0),ir:Array(16).fill(0)},tcpPeer:{ip:'192.168.1.30',port:6001,echo:false},
+ SI:[1,1,1,1,1],siFn:['none','none','none','none','none'],soFn:['none','none'],remote:DEFREM(),trays:[],plug:{grip:false},gpos:1000,gforce:50,gspeed:50,ginit:false,keys:['open','close'],bus:DEFBUS(),sec:{brake:[0,0,0,0,0,0],slope:0,rot:0,sens:[50,50,50,50,50,50],adv:{tm:false,dyn:false,comp:false}},backD:5,mgr:false};
 const RUN={on:false,paused:false,stop:false,dbg:false,line:0,lines:[],cnt:0,ty:0,prog:'script',G:null};
 let jog=null,open=false,page='script',logs=[];
 const toolM=t=>p2m(ST.tools[t]||Z6()),userM=u=>p2m(ST.users[u]||Z6());
@@ -84,11 +88,11 @@ function flangeOf(pt){return K.mul(K.mul(userM(pt.user??0),p2m(pt.pose)),K.inv(t
 const softLim=()=>ST.soft.map((v,i)=>Math.min(LIMD[i],Math.max(1,+v||LIMD[i]))*d2r);
 function fixPoint(p){p.tool=p.tool??1;p.user=p.user??0;if(!p.joint){const q=ik(flangeOf(p),READY.map(v=>v*d2r));p.joint=q?q.map(v=>v*r2d):null}return p}
 /* ---------- guardado ---------- */
-const LS='ur3sim.cr5',KEYS=['q','spd','tool','user','tools','users','payload','points','threads','blocks','blocksLua','blocksThr','prog','cubes','DO','TDO','cp','coll','collAct','soft','mb','mbSelf','tcpPeer','projects','pj','glob','gvars','home','mdef','pcom','coordFr','jogMode','stepV','AO','ip','side','sideOn','collOn'];let svT=0;
+const LS='ur3sim.cr5',KEYS=['q','spd','tool','user','tools','users','payload','points','threads','blocks','blocksLua','blocksThr','prog','cubes','DO','TDO','cp','coll','collAct','soft','mb','mbSelf','tcpPeer','projects','pj','glob','gvars','home','mdef','pcom','coordFr','jogMode','stepV','AO','ip','side','sideOn','collOn','SI','siFn','soFn','remote','trays','plug','gpos','gforce','gspeed','keys','bus','sec','backD'];let svT=0;
 function save(){clearTimeout(svT);svT=setTimeout(()=>{try{const o={v:2,DIm:ST.DI};for(const k of KEYS)o[k]=ST[k];localStorage.setItem(LS,JSON.stringify(o))}catch{}},300)}
 function load(){try{const o=JSON.parse(localStorage.getItem(LS));if(!o)return;for(const k of KEYS)if(o[k]!=null)ST[k]=o[k];if(o.DIm)ST.DI=o.DIm;
   if(!o.threads&&o.script)ST.threads=[o.script];if(o.tz!=null&&!o.tools)ST.tools[1]=[0,0,o.tz*1000,0,0,0];if(o.v<2)ST.points.forEach(p=>{p.user=p.user??0})}catch{}}
-load();ST.points.forEach(fixPoint);ST.grip=ST.TDO[0]?1:0;
+load();ST.remote={...DEFREM(),...ST.remote};ST.bus={...DEFBUS(),...ST.bus};ST.points.forEach(fixPoint);ST.grip=ST.TDO[0]?1:0;
 /* proyectos: como en el software original, cada proyecto (de bloques o de script) guarda su programa y sus puntos */
 const PJK=['threads','blocks','blocksLua','blocksThr','points','glob'];
 function pjStore(){const p=ST.projects&&ST.projects[ST.pj];if(!p)return;for(const k of PJK)p[k]=JSON.parse(JSON.stringify(ST[k]??null));p.type=ST.prog}
@@ -184,7 +188,7 @@ function physics(q){const hard=colMsg(q);if(hard){collide('Colisión: '+hard,tru
  if(c1.pen>lim&&c1.pen>c0.pen+1e-6){collide('Colisión: '+c1.crash,true);return false}
  ST.tauExt=te;
  if(c1.push.length){for(const p of c1.push){p.c.x+=p.dx;p.c.y+=p.dy}settle();save()}return true}
-function collide(m,hard){if(!hard&&ST.collAct==='drag'){alarm(m);ST.alarms=ST.alarms.filter(a=>a!==m);ST.drag=true;log('Después de la colisión el robot pasa a modo arrastre','warn');renderTop();return}if(hard||ST.collAct==='stop'||!RUN.on){alarm(m);return}ST.hold=true;RUN.paused=true;if(!ST.alarms.includes(m))ST.alarms.push(m);log(m+' · programa en pausa','err');renderTop();renderRun()}
+function collide(m,hard){if(!hard&&ST.collAct==='back'){alarm(m);backStart();return}if(!hard&&ST.collAct==='drag'){alarm(m);ST.alarms=ST.alarms.filter(a=>a!==m);ST.drag=true;log('Después de la colisión el robot pasa a modo arrastre','warn');renderTop();return}if(hard||ST.collAct==='stop'||!RUN.on){alarm(m);return}ST.hold=true;RUN.paused=true;if(!ST.alarms.includes(m))ST.alarms.push(m);log(m+' · programa en pausa','err');renderTop();renderRun()}
 /* pinza: DO de herramienta 1. Al cerrar coge el cubo que está entre los dedos; al abrir lo suelta y cae sobre la mesa o sobre otro cubo */
 function gripSet(on){if(!!ST.grip===on)return;ST.grip=on?1:0;const f=fk(ST.q)[6],T=K.mul(f,K.tr(0,0,GRIP)),p=K.pos(T);
  if(on&&!ST.held){const z=K.col(T,2);if(z[2]<-0.9){let best=null;for(const c of ST.cubes){const d=Math.hypot(c.x-p[0],c.y-p[1]),dz=Math.abs(c.z+CUBE/2-p[2]);if(d<0.015&&dz<0.018&&(!best||d<best.d))best={c,d}}
@@ -201,17 +205,17 @@ function alarm(m){if(!ST.alarms.includes(m))ST.alarms.push(m);log(m,'err');stopA
 function trap(D,v,a){if(D<1e-9)return{T:0,f:()=>1};let ta=v/a;const da=0.5*a*ta*ta;let T,f;
  if(2*da>D){ta=Math.sqrt(D/a);T=2*ta;f=t=>t<ta?0.5*a*t*t/D:(D-0.5*a*(T-t)**2)/D}else{const tc=(D-2*da)/v;T=2*ta+tc;f=t=>t<ta?0.5*a*t*t/D:t<ta+tc?(da+v*(t-ta))/D:(D-0.5*a*(T-t)**2)/D}
  return{T,f:t=>Math.max(0,Math.min(1,f(Math.min(t,T))))}}
-const gk=()=>ST.spd/100;
-function canMove(){if(ST.estop)throw new Error('Parada de emergencia pulsada');if(ST.alarms.length)throw new Error('Hay alarmas sin borrar');if(!ST.en)throw new Error('El robot no está habilitado');if(ST.drag)throw new Error('El robot está en modo arrastre')}
+const gk=()=>Math.min(ST.spd,SAF.red?REDSPD:100)/100;
+function canMove(){if(ST.estop)throw new Error('Parada de emergencia pulsada');if(SAF.ues)throw new Error('Parada de emergencia del usuario activa');if(ST.alarms.length)throw new Error('Hay alarmas sin borrar');if(!ST.en)throw new Error('El robot no está habilitado');if(ST.drag)throw new Error('El robot está en modo arrastre')}
 let QU=[],ACT=[],qAnc=null,qPlan=null,syncW=[];
 const busyQ=()=>QU.length>0||ACT.length>0,planQ=()=>(qPlan||ST.q).slice();
 function seg(qs,T,prof,o){const q0=qs[0],n=qs.length-1;qPlan=qs[n].slice();return{kind:'mv',T,prof,cp:Math.max(0,Math.min(100,o.cp??ST.cp)),
  d:u=>{const x=u*n,i=Math.min(n-1,Math.floor(x)),k=x-i;return qs[i].map((v,j)=>v+(qs[i+1][j]-v)*k-q0[j])}}}
-function planJ(qt,o={}){canMove();const q0=planQ(),L=softLim();for(let i=0;i<6;i++)if(Math.abs(qt[i])>L[i]+1e-9)throw new Error(`J${i+1} fuera de su límite (±${(L[i]*r2d).toFixed(0)}°)`);
+function planJ(qt,o={}){canMove();const q0=planQ(),L=softLim();for(let i=0;i<6;i++)if(Math.abs(qt[i])>L[i]+1e-9)throw new Error(`J${i+1} fuera de su límite${qt[i]<0?' negativo':''} (±${(L[i]*r2d).toFixed(0)}°)`);
  const D=Math.max(...qt.map((v,i)=>Math.abs(v-q0[i])));const pr=trap(D,VJ*(o.v??ST.vj)/100*gk(),AJ*(o.a??ST.aj)/100*gk());return seg([q0,qt],pr.T,pr.f,o)}
 function pathPlan(posAt,rotAt,L,ang,o,what){canMove();const N=Math.max(8,Math.min(800,Math.ceil(L/0.002+ang/(0.5*d2r))));const qs=[planQ()];
  for(let k=1;k<=N;k++){const u=k/N,T=K.q2m(rotAt(u),posAt(u)),q=ik(T,qs[k-1]);if(!q)throw new Error(`${what}: el punto o la trayectoria no es alcanzable (cinemática inversa)`);
-  if(q.some((v,i)=>Math.abs(v-qs[k-1][i])>8*d2r))throw new Error(`${what}: la trayectoria pasa por una singularidad`);qs.push(q)}
+  if(q.some((v,i)=>Math.abs(v-qs[k-1][i])>8*d2r)){const qp=qs[k-1];throw new Error(`${what}: la trayectoria pasa por una singularidad de ${Math.abs(Math.sin(qp[4]))<0.2?'muñeca':Math.abs(Math.sin(qp[2]))<0.2?'codo':'hombro'}`)}qs.push(q)}
  let vu=Math.min(L>1e-6?(o.speed?o.speed/1000:VL*(o.v??ST.vl)/100)*gk()/L:1e9,ang>1e-6?VR*(o.v??ST.vl)/100*gk()/ang:1e9),au=Math.min(L>1e-6?AL*(o.a??ST.al)/100*gk()/L:1e9,ang>1e-6?ARR*(o.a??ST.al)/100*gk()/ang:1e9);
  if(vu>1e8){vu=1;au=1}let mx=0;for(let k=1;k<=N;k++)for(let j=0;j<6;j++)mx=Math.max(mx,Math.abs(qs[k][j]-qs[k-1][j])*N);if(mx*vu>VJ){const s=VJ/(mx*vu);vu*=s;au*=s*s}
  const pr=trap(1,vu,au);return seg(qs,pr.T,pr.f,o)}
@@ -227,11 +231,12 @@ function planCircle(T1,T2,n,o={}){const T0=fk(planQ())[6],A=K.pos(T0),B=K.pos(T1
  const ab=sub(B,A),ac=sub(C,A),nv=cr(ab,ac),nn=dot(nv,nv);if(nn<1e-10)throw new Error('Circle: los tres puntos están alineados');
  const ctr=A.map((v,i)=>v+(cr(nv,ab)[i]*dot(ac,ac)+cr(ac,nv)[i]*dot(ab,ab))/(2*nn)),r=Math.hypot(...sub(A,ctr)),e1=sub(A,ctr).map(v=>v/r),nu=nv.map(v=>v/Math.sqrt(nn)),e2=cr(nu,e1),tot=2*PI*Math.max(1,Math.min(999,Math.round(+n)||1)),q0=K.m2q(T0);
  return pathPlan(u=>{const a=tot*u;return ctr.map((v,i)=>v+r*(Math.cos(a)*e1[i]+Math.sin(a)*e2[i]))},()=>q0,r*tot,0,o,'Circle')}
+const tl=t=>{const o=[];for(let i=1;t&&t[i]!==undefined;i++)o.push(t[i]);return o};
 const tickP=()=>new Promise(r=>setTimeout(r,20));
 async function enqueue(it){while(QU.length>=32){await tickP();if(RUN.stop)throw STOP}const p=new Promise((res,rej)=>{it.res=res;it.rej=rej});p.catch(()=>{});QU.push(it);return{done:p}}
 function clearQueue(e=STOP){for(const it of[...QU,...ACT])it.rej&&it.rej(e);QU=[];ACT=[];qPlan=null;qAnc=null;const w=syncW;syncW=[];w.forEach(x=>x.rej(e))}
 function sync(){if(!busyQ())return Promise.resolve();return new Promise((res,rej)=>syncW.push({res,rej}))}
-const qPaused=()=>ST.hold||(RUN.on&&RUN.paused);
+const qPaused=()=>ST.hold||SAF.ps||(RUN.on&&RUN.paused);
 function execTick(dt){if(qPaused())return;const h=dt/4;
  for(let k=0;k<4;k++){
   while(QU.length){const it=QU[0];
@@ -248,7 +253,7 @@ function execTick(dt){if(qPaused())return;const h=dt/4;
 /* ---------- jog y modo arrastre ---------- */
 function frameD(D,fr,Tt){if(fr==='tool')return K.mul(Tt,D);const U0=userM(ST.user),R=[U0[0],U0[1],U0[2],0,U0[4],U0[5],U0[6],0,U0[8],U0[9],U0[10],0,0,0,0,1],Dw=K.mul(R,K.mul(D,K.inv(R))),p=K.pos(Tt);
  return K.mul(K.tr(...p),K.mul(Dw,K.mul(K.tr(-p[0],-p[1],-p[2]),Tt)))}
-function jogTick(dt){if(!jog)return;if(!ST.en||ST.alarms.length||ST.estop||RUN.on||ST.drag||busyQ()){jog=null;return}
+function jogTick(dt){if(!jog)return;if(!ST.en||ST.alarms.length||ST.estop||RUN.on||ST.drag||busyQ()||SAF.ps||BACK){jog=null;return}
  const g=gk(),st=jog.step,ax=jog.ax,dir=jog.dir,L=softLim();let q;
  if(jog.fr==='joint'){q=ST.q.slice();q[ax]+=dir*(st?st*d2r:dt*40*d2r*g);if(Math.abs(q[ax])>L[ax]){jog=null;log(`J${ax+1} en el límite de ±${(L[ax]*r2d).toFixed(0)}°`,'warn');return}}
  else{const Tt=tcpT();let D;if(ax<3){const dv=[0,0,0];dv[ax]=dir*(st?st/1000:dt*0.25*g);D=K.tr(...dv)}else D=[K.rx,Ry,K.rz][ax-3](dir*(st?st*d2r:dt*40*d2r*g));
@@ -304,7 +309,7 @@ function api(ti){const ON=1,OFF=0,idx=(i,n,w)=>{i=Math.round(+i);if(!(i>=1&&i<=n
   ToolDOInstant:(i,v)=>{const k=idx(i,2,'ToolDOInstant'),on=LUA.rt.__T(v)&&v!==0;if(k===0)gripSet(on);else ST.TDO[k]=on},ToolDI:i=>ST.TDI[idx(i,2,'ToolDI')]?ON:OFF,
   GetDO:i=>ST.DO[idx(i,16,'GetDO')]?ON:OFF,GetToolDO:i=>ST.TDO[idx(i,2,'GetToolDO')]?ON:OFF,
   Sleep:ms=>sleep(ms),
-  Wait:async(x,to)=>{if(typeof x==='string'){const f=LUA.compile('return '+x);await sync();const t0=performance.now();for(;;){const r=await f(env0(),{...LUA.rt,__L:async()=>{}});const v=r instanceof LUA.MR?r.v[0]:Array.isArray(r)?r[0]:r;if(LUA.rt.__T(v)&&v!==0)return true;if(to!=null&&performance.now()-t0>=+to)return false;await tickP();if(RUN.stop)throw STOP}}
+  Wait:async(x,to)=>{if(typeof x==='string'){const f=LUA.compile('return '+x);await sync();const t0=performance.now();for(;;){const r=await f(env0(),{...LUA.rt,__L:async()=>{}});const v=LUA.isMR(r)?r.v[0]:Array.isArray(r)?r[0]:r;if(LUA.rt.__T(v)&&v!==0)return true;if(to!=null&&performance.now()-t0>=+to)return false;await tickP();if(RUN.stop)throw STOP}}
    await enqueue({kind:'wait',T:Math.max(0,+x||0)/1000})},Sync:()=>sync(),SyncAll:()=>sync(),
   Circle:async(P1,P2,n,o)=>{mv('Circle');const a=luaPt(P1,'Circle',o),b=luaPt(P2,'Circle',o);await enqueue(planCircle(tgtT(a),tgtT(b),n,opts(o)))},
   RelJointMovJ:async(d,o)=>{mv('RelJointMovJ');const v=arr6(d);if(!v||v.some(isNaN))throw new Error('RelJointMovJ: desplazamiento no válido');const q=planQ().map((x,i)=>x+v[i]*d2r);await enqueue(planJ(q,opts(o)))},
@@ -319,7 +324,7 @@ function api(ti){const ON=1,OFF=0,idx=(i,n,w)=>{i=Math.round(+i);if(!(i>=1&&i<=n
   ResetElapsedTime:async()=>{await sync();RUN.t0=performance.now()},ElapsedTime:async()=>{await sync();return Math.round(performance.now()-(RUN.t0??performance.now()))},
   SetGlobalVariable:(k,v)=>{env0()[k]=v;const g=ST.gvars.find(x=>x.name===k);if(g){g.value=v&&typeof v==='object'?LUA.tostr(v):v;save();renderGV()}},
   SetPayload:(m,x,y,z)=>{if(typeof m==='number'){ST.payload=Math.max(0,Math.min(5,m));ST.pcom=[+x||0,+y||0,+z||0];save()}},
-  SetPostCollisionMode:m=>{ST.collAct=+m===1?'pause':'stop'},SetBackDistance:()=>{},
+  SetPostCollisionMode:m=>{ST.collAct=['stop','pause','drag','back'][+m]||'stop'},SetBackDistance:d=>{ST.backD=Math.max(0,Math.min(50,+d||0))},
   StartDrag:()=>{throw new Error('StartDrag: no se puede usar dentro de un programa')},
   CP:r=>{ST.cp=Math.max(0,Math.min(100,+r||0))},
   SpeedFactor:r=>{ST.spd=Math.max(1,Math.min(100,Math.round(+r)));renderTop()},VelJ:r=>{ST.vj=Math.max(1,Math.min(100,+r))},AccJ:r=>{ST.aj=Math.max(1,Math.min(100,+r))},VelL:r=>{ST.vl=Math.max(1,Math.min(100,+r))},AccL:r=>{ST.al=Math.max(1,Math.min(100,+r))},
@@ -342,6 +347,18 @@ function api(ti){const ON=1,OFF=0,idx=(i,n,w)=>{i=Math.round(+i);if(!(i>=1&&i<=n
   TCPRead:async(s,to,type)=>{const c=COM.tcp.get(+s);if(!c||!c.on)return MR([1,'']);const t0=performance.now();while(!c.rx.length){await tickP();if(RUN.stop)throw STOP;if(+to>0&&performance.now()-t0>+to*1000)return MR([1,''])}
    const m=c.rx.shift();return MR([0,String(type).toLowerCase()==='string'?m:LUA.rt.__tab([...m].map(ch=>ch.charCodeAt(0)),[])])},
   TCPDestroy:s=>{const c=COM.tcp.get(+s);if(c&&c.on)log('TCP: conexión cerrada');COM.tcp.delete(+s);COM.peerConn=[...COM.tcp.values()].some(x=>x.on);renderCom();return 0},
+  /* bandejas */
+  CreateTray:(name,dims,pts)=>{const P=tl(pts).map(x=>{const p=luaPt(x,'CreateTray');return{pose:p.pose||m2p(K.mul(K.inv(userM(p.user)),K.mul(fk(p.joint.map(v=>v*d2r))[6],toolM(p.tool)))),tool:p.tool,user:p.user}});trayMake(name,tl(dims),P);return 0},
+  GetTrayPoint:(name,k)=>{const t=TRAYS.get(String(name));if(!t)throw new Error(`GetTrayPoint: no existe la bandeja «${name}»`);return pt2lua({pose:trayPt(t,k),tool:t.tool,user:t.user},'')},
+  GetTrayTotal:name=>{const t=TRAYS.get(String(name));if(!t)throw new Error(`GetTrayTotal: no existe la bandeja «${name}»`);return trayN(t)},
+  /* bus de campo */
+  GetInputBool:a=>busG('inB',a,'GetInputBool'),GetInputInt:a=>busG('inI',a,'GetInputInt'),GetInputFloat:a=>busG('inF',a,'GetInputFloat'),GetOutputBool:a=>busG('outB',a,'GetOutputBool'),GetOutputInt:a=>busG('outI',a,'GetOutputInt'),GetOutputFloat:a=>busG('outF',a,'GetOutputFloat'),
+  SetOutputBool:(a,v)=>busS('outB',a,LUA.rt.__T(v)&&v!==0?1:0,'SetOutputBool'),SetOutputInt:(a,v)=>busS('outI',a,Math.max(-2147483648,Math.min(2147483647,Math.trunc(+v||0))),'SetOutputInt'),SetOutputFloat:(a,v)=>busS('outF',a,+v||0,'SetOutputFloat'),
+  /* complemento de pinza (Dobot+) */
+  GripperInit:async()=>{if(!ST.plug.grip)throw new Error('GripperInit: el complemento de pinza no está instalado (Dobot+)');await sync();await sleep(600);ST.ginit=true;gripMove(1000);renderPlusL()},
+  GripperMove:async(pos,force,speed)=>{if(!ST.plug.grip)throw new Error('GripperMove: el complemento de pinza no está instalado (Dobot+)');if(!ST.ginit)throw new Error('GripperMove: la pinza no está inicializada (GripperInit)');
+   if(force!=null)ST.gforce=Math.max(20,Math.min(100,+force||50));if(speed!=null)ST.gspeed=Math.max(1,Math.min(100,+speed||50));await sync();const d=Math.abs((+pos||0)-ST.gpos);await sleep(150+d*0.8*100/ST.gspeed);gripMove(pos);renderPlusL()},
+  GripperOpen:async()=>A.GripperMove(1000),GripperClose:async()=>A.GripperMove(0),GripperState:()=>!ST.ginit?0:ST.held?2:1,
   HL:async id=>{if(BL.ws)try{BL.ws.highlightBlock(id)}catch{}if(ti===0&&RUN.dbg&&RUN.prog==='blocks'){RUN.paused=true;renderRun();while(RUN.paused&&!RUN.stop)await tickP();if(RUN.stop)throw STOP}}};
  return A}
 const arr=t=>{const o=[];for(let i=1;t[i]!==undefined;i++)o.push(+t[i]&255);return o};
@@ -351,7 +368,7 @@ async function runProg(dbg){if(RUN.on){if(RUN.paused&&!RUN.dbg){if(ST.alarms.len
  for(let i=0;i<srcs.length;i++){try{fs.push(LUA.compile(srcs[i]||''))}catch(e){log(`Error de sintaxis en la línea ${e.line||'?'}${i?` (subhilo ${i})`:''}: ${e.message}`,'err');if(ST.prog==='script'){ST.tab=i;markLine(e.line,true)}return}}
  let fg=null;if(ST.glob&&ST.glob.trim())try{fg=LUA.compile(ST.glob)}catch(e){log(`Error de sintaxis en la línea ${e.line||'?'} (global.lua): ${e.message}`,'err');if(ST.prog==='script'){ST.tab=-1;markLine(e.line,true)}return}
  const shared={...LUA.stdlib(s=>log(s,'print'))};ST.gvars.forEach(g=>{shared[g.name]=g.type==='number'?+g.value:g.type==='bool'?g.value===true||g.value==='true':String(g.value??'')});ST.points.forEach(p=>{const o=pt2lua(p);shared[p.name]=o;if(p.alias&&/^[A-Za-z_]\w*$/.test(p.alias)&&!(p.alias in shared))shared[p.alias]=o});
- Object.assign(RUN,{on:true,paused:false,stop:false,dbg:!!dbg,line:0,lines:srcs.map(()=>0),cnt:0,ty:performance.now(),prog:ST.prog});Object.assign(ST,{vj:ST.mdef.vj,aj:ST.mdef.aj,vl:ST.mdef.vl,al:ST.mdef.al,cp:ST.mdef.cp});ST.hold=false;RUN.t0=performance.now();COM.mb.clear();
+ Object.assign(RUN,{on:true,paused:false,stop:false,dbg:!!dbg,line:0,lines:srcs.map(()=>0),cnt:0,ty:performance.now(),prog:ST.prog});Object.assign(ST,{vj:ST.mdef.vj,aj:ST.mdef.aj,vl:ST.mdef.vl,al:ST.mdef.al,cp:ST.mdef.cp});ST.hold=false;RUN.t0=performance.now();COM.mb.clear();TRAYS.clear();for(const t of ST.trays)try{trayMake(t.name,t.d,t.P.slice(0,t.d.length===1?2:t.d.length===2?4:8).map(p=>({pose:p,tool:t.tool,user:t.user})))}catch(e){log(`Bandeja ${t.name}: ${e.message}`,'warn')}
  renderRun();log(`Programa (${ST.prog==='blocks'?'bloques':'script'}) en marcha${dbg?' en modo depuración':''}`+(fs.length>1?` · ${fs.length-1} subhilo(s)`:''));
  const mkRt=ti=>({...LUA.rt,__L:async ln=>{RUN.lines[ti]=ln;if(ti===0)RUN.line=ln;if(RUN.stop)throw STOP;if(RUN.prog==='script'){if(ti===ST.tab)markLine(ln);if(ti===0&&RUN.dbg){RUN.paused=true;renderRun()}}
    while(RUN.paused&&!RUN.stop)await tickP();if(RUN.stop)throw STOP;
@@ -368,14 +385,118 @@ let last=performance.now(),urChk=0,urPrev=1,pPrev=null,qPrev=null,qdPrev=[0,0,0,
 function tick(now){const dt=Math.min(0.05,(now-last)/1000);last=now;
  if(now-urChk>100){urChk=now;const u=urClear(fk(ST.q));if(ST.en&&u<0&&urPrev>=0&&!busyQ()&&!jog)alarm('Colisión: un robot UR ha chocado con el CR5');urPrev=u}
  if(!qPaused()){for(const w of sleepW)w.left-=dt;for(let i=sleepW.length-1;i>=0;i--)if(sleepW[i].left<=0)sleepW.splice(i,1)[0].res()}
- execTick(dt);jogTick(dt);if(dt>0){const qd=qPrev?ST.q.map((v,i)=>(v-qPrev[i])/dt):[0,0,0,0,0,0];ST.qd=qd;ST.qdd=qd.map((v,i)=>(v-qdPrev[i])/dt);qdPrev=qd;qPrev=ST.q.slice();const pp=K.pos(fk(ST.q)[6]);ST.vtcp=pPrev?0.8*(ST.vtcp||0)+0.2*Math.hypot(pp[0]-pPrev[0],pp[1]-pPrev[1],pp[2]-pPrev[2])*1000/dt:0;pPrev=pp}
+ safeTick();remTick();thermTick(dt);if(BACK)backTick(dt);else{execTick(dt);jogTick(dt)}if(busyQ()||jog)histTick();if(dt>0){const qd=qPrev?ST.q.map((v,i)=>(v-qPrev[i])/dt):[0,0,0,0,0,0];ST.qd=qd;ST.qdd=qd.map((v,i)=>(v-qdPrev[i])/dt);qdPrev=qd;qPrev=ST.q.slice();const pp=K.pos(fk(ST.q)[6]);ST.vtcp=pPrev?0.8*(ST.vtcp||0)+0.2*Math.hypot(pp[0]-pPrev[0],pp[1]-pPrev[1],pp[2]-pPrev[2])*1000/dt:0;pPrev=pp}
  draw();if(open){render3();if(now-tUI>120){tUI=now;liveUI()}}}
 let tUI=0;
 /* ---------- E/S para el cableado de la célula ---------- */
-const src=()=>[...ST.DO.map((_,i)=>['C5.DO'+(i+1),'CR5 · DO'+(i+1)]),['C5.TDO2','CR5 · ToolDO2'],['C5.run','CR5 · programa en marcha'],['C5.alarm','CR5 · alarma']];
-const dst=()=>ST.DI.map((_,i)=>['C5.DI'+(i+1),'CR5 · DI'+(i+1)]);
-function val(id){const m=id.match(/^C5\.([A-Za-z]+)(\d*)$/);if(!m)return false;switch(m[1]){case'DO':return!!ST.DO[m[2]-1];case'TDO':return!!ST.TDO[m[2]-1];case'run':return RUN.on;case'alarm':return ST.alarms.length>0||ST.estop}return false}
-function clearIn(){ST.DIw.fill(false)}function setIn(id){const m=id.match(/^C5\.DI(\d+)$/);if(m)ST.DIw[m[1]-1]=true}
+const src=()=>[...ST.DO.map((_,i)=>['C5.DO'+(i+1),'CR5 · DO'+(i+1)]),...SON.map((n,i)=>['C5.SO'+i,'CR5 · '+n]),['C5.TDO2','CR5 · ToolDO2'],['C5.run','CR5 · programa en marcha'],['C5.alarm','CR5 · alarma']];
+const dst=()=>[...ST.DI.map((_,i)=>['C5.DI'+(i+1),'CR5 · DI'+(i+1)]),...SIN.map((n,i)=>['C5.SI'+i,'CR5 · '+n])];
+function val(id){const m=id.match(/^C5\.([A-Za-z]+)(\d*)$/);if(!m)return false;switch(m[1]){case'DO':return!!ST.DO[m[2]-1];case'TDO':return!!ST.TDO[m[2]-1];case'run':return RUN.on;case'SO':return soVal(+m[2]);case'alarm':return ST.alarms.length>0||ST.estop}return false}
+function clearIn(tg){ST.DIw.fill(false);SAF.wv.clear();if(tg){SAF.wired.clear();for(const t of tg){const m=String(t).match(/^C5\.SI(\d)$/);if(m)SAF.wired.add(+m[1])}}}function setIn(id){{const m=id.match(/^C5\.SI(\d)$/);if(m){SAF.wv.add(+m[1]);return}}const m=id.match(/^C5\.DI(\d+)$/);if(m)ST.DIw[m[1]-1]=true}
+/* ---------- v23: lo que faltaba del software original ---------- */
+/* ---- códigos de alarma: ids y significado de la tabla oficial de alarmas del controlador (el texto, traducido) ---- */
+const ALC={'-2':[1,'Detección de colisión','Se ha detectado una colisión','Elimina la causa de la colisión, borra la alarma y vuelve a ejecutar.'],
+ 16:[5,'Planificación','El punto planificado está cerca de la singularidad de hombro','Elige otros puntos o usa movimientos articulares cerca de la singularidad.'],
+ 17:[5,'Planificación','Error de cinemática inversa: no hay solución','Elige otro punto de destino, lejos de singularidades y de puntos inalcanzables.'],
+ 19:[5,'Planificación','Los puntos de la orden Arc o Circle no son válidos (coinciden o están alineados)','Elige otros puntos que cumplan lo que pide la orden.'],
+ 26:[5,'Planificación','El punto planificado está cerca de la singularidad de muñeca','Elige otros puntos o usa movimientos articulares cerca de la singularidad.'],
+ 27:[5,'Planificación','El punto planificado está cerca de la singularidad de codo','Elige otros puntos o usa movimientos articulares cerca de la singularidad.'],
+ 116:[1,'Parada de emergencia','Se ha pulsado el botón de parada de emergencia','Suelta el botón; después se puede seguir con normalidad.'],
+ 132:[1,'Parada de emergencia','Se ha activado la señal de parada de emergencia del software','Restablece la señal; después se puede seguir con normalidad.'],
+ 133:[1,'Parada de emergencia','Se ha activado la señal de parada de emergencia del usuario','Restablece la señal de parada de emergencia del usuario; después se puede seguir.'],
+ 2050:[0,'Parada de protección','Parada de protección','Elimina la causa y restablece la señal de parada de protección.']};
+for(let j=1;j<=6;j++){ALC[64+2*(j-1)]=[5,'Límite articular',`Alarma de límite positivo de la articulación ${j}`,'Comprueba el ángulo y el límite por software; sal del límite moviendo en sentido contrario o cambia el límite.'];ALC[65+2*(j-1)]=[5,'Límite articular',`Alarma de límite negativo de la articulación ${j}`,'Comprueba el ángulo y el límite por software; sal del límite moviendo en sentido contrario o cambia el límite.']}
+function acode(m){if(/^Parada de emergencia del usuario/.test(m))return 133;if(/^Parada de emergencia/.test(m))return 132;if(/Detección de colisión|Colisión/.test(m))return -2;if(/singularidad de hombro/.test(m))return 16;if(/singularidad de muñeca/.test(m))return 26;if(/singularidad de codo|singularidad/.test(m))return 27;
+ if(/alineados/.test(m))return 19;if(/no es alcanzable|cinemática inversa/.test(m))return 17;const j=m.match(/J(\d) fuera de su límite( negativo)?/);if(j)return 64+2*(j[1]-1)+(j[2]?1:0);if(/^Parada de protección/.test(m))return 2050;return null}
+/* ---- E/S de seguridad ---- */
+const SIN=['SI_02','SI_03','SI_04','SI_05','SI_10'],SON=['SO_03','SO_05'];
+const SIF=[['none','Reservado'],['estop','Parada de emergencia del usuario'],['pstop','Parada de protección'],['prst','Rearme de la parada de protección'],['reduced','Modo reducido']];
+const SOF=[['none','Reservado'],['estop','Estado de parada de emergencia'],['nonstop','Estado sin parada'],['reduced','Estado de modo reducido'],['running','Estado en marcha'],['home','Estado en posición inicial segura'],['pstop','Estado de parada de protección'],['sysestop','Estado de parada de emergencia del sistema'],['uestop','Estado de parada de emergencia del usuario']];
+const SAF={ues:false,ps:false,psLatch:false,red:false,prstPrev:false,wired:new Set(),wv:new Set()},REDSPD=25;
+const siVal=i=>SAF.wired.has(i)?SAF.wv.has(i):!!ST.SI[i];
+const soVal=i=>{switch(ST.soFn[i]){case'estop':return ST.estop||SAF.ues;case'nonstop':return!(ST.estop||SAF.ues||SAF.ps);case'reduced':return SAF.red;case'running':return RUN.on&&!RUN.paused;case'home':return ST.q.every((v,k)=>Math.abs(v*r2d-ST.home[k])<1);case'pstop':return SAF.ps;case'sysestop':return ST.estop;case'uestop':return SAF.ues}return false};
+function safeTick(){let ue=false,ps=false,red=false,rst=false,hasRst=false;
+ ST.siFn.forEach((f,i)=>{const v=siVal(i);if(f==='estop'&&!v)ue=true;if(f==='pstop'&&!v)ps=true;if(f==='reduced'&&v)red=true;if(f==='prst'){hasRst=true;if(v)rst=true}});
+ if(ue&&!SAF.ues){stopAll(true);ST.en=false;ST.drag=false;const m='Parada de emergencia del usuario (entrada de seguridad)';if(!ST.alarms.includes(m))ST.alarms.push(m);log(m,'err');renderTop();renderRun()}SAF.ues=ue;
+ if(ps&&!SAF.psLatch){SAF.psLatch=true;jog=null;log('Parada de protección: el robot se detiene (entrada de seguridad)','err')}
+ if(SAF.psLatch&&!ps&&(!hasRst||rst&&!SAF.prstPrev)){SAF.psLatch=false;log('Parada de protección rearmada: el robot sigue','ok')}
+ SAF.prstPrev=rst;SAF.ps=SAF.psLatch;if(red!==SAF.red){SAF.red=red;log(red?`Modo reducido: velocidad limitada al ${REDSPD} %`:'Fin del modo reducido')}}
+/* ---- control remoto: E/S remota, Modbus remoto y TCP/IP ---- */
+const RDI=[['start','Inicio'],['pause','Pausa'],['resume','Reanudar'],['stop','Parada'],['clr','Borrar alarma'],['pwr','Encender']],
+ RDO=[['stop','Estado de parada'],['pause','Estado de pausa'],['alarm','Estado de alarma'],['run','Estado en marcha'],['warn','Estado de aviso'],['pwr','Estado de alimentación'],['remote','Estado remoto'],['coll','Estado de colisión']];
+const REM=()=>ST.remote.mode!=='online';let remPrev={};
+function remAct(k){const R=ST.remote;
+ if(k==='start'&&!RUN.on){const i=ST.projects.findIndex(p=>p.name===R.proj);if(i<0){log('Control remoto: no hay proyecto elegido','warn');return}if(i!==ST.pj){pjStore();pjLoad(i);if(ST.prog==='blocks')BL.reload()}log(`Control remoto: inicio del proyecto ${R.proj}`);runProg()}
+ if(k==='pause'&&RUN.on&&!RUN.paused){RUN.paused=true;log('Control remoto: pausa');renderRun()}
+ if(k==='resume'&&RUN.on&&RUN.paused){log('Control remoto: reanudar');runProg()}
+ if(k==='stop'){if(RUN.on||busyQ())stopAll();ST.en=false;log('Control remoto: parada (robot deshabilitado)');renderTop();renderRun()}
+ if(k==='clr'&&ST.alarms.length){ST.alarms=[];log('Control remoto: alarmas borradas');renderTop()}
+ if(k==='pwr'&&!ST.en&&!ST.estop&&!SAF.ues&&!ST.alarms.length){ST.en=true;log('Control remoto: robot habilitado','ok');renderTop()}}
+function remTick(){const R=ST.remote;if(R.mode!=='io'&&R.mode!=='modbus'){remPrev={};return}
+ const io=R.mode==='io',map=io?R.io:R.mb,get=a=>io?(a>0&&(ST.DI[a-1]||ST.DIw[a-1])):(a>=0&&a<16&&!!ST.mbSelf.co[a]);
+ for(const[k]of RDI){const v=get(map[k]),p=!!remPrev[k];remPrev[k]=v;if(R.trig==='fall'?(!v&&p):(v&&!p))remAct(k)}
+ const st={stop:!RUN.on,pause:RUN.on&&RUN.paused,alarm:ST.alarms.length>0||ST.estop,run:RUN.on&&!RUN.paused,warn:SAF.red||SAF.ps,pwr:true,remote:true,coll:ST.alarms.some(a=>acode(a)===-2)};
+ const out=io?R.ioOut:R.mbOut;for(const[k]of RDO){const a=out[k];if(io){if(a>0)ST.DO[a-1]=st[k]}else if(a>=0&&a<16)ST.mbSelf.di[a]=st[k]?1:0}}
+/* Dashboard (puerto 29999 del controlador real): órdenes de texto como las que manda un PC o un PLC por TCP/IP */
+const DASH=[];
+function robotMode(){if(ST.alarms.length||ST.estop||SAF.ues)return 9;if(!ST.en)return 4;if(ST.drag)return 6;if(ST.hold||SAF.ps)return 11;if(RUN.on)return RUN.paused?10:7;if(busyQ()||jog)return 8;return 5}
+function splitTop(s){const o=[];let d=0,q=null,c='';for(const ch of s){if(q){c+=ch;if(ch===q)q=null;continue}if(ch==='"'||ch==="'"){q=ch;c+=ch;continue}if('({['.includes(ch))d++;if(')}]'.includes(ch))d--;if(ch===','&&d===0){o.push(c);c='';continue}c+=ch}if(c.trim())o.push(c);return o.map(x=>x.trim())}
+async function dashRun(line){const m=line.trim().match(/^([A-Za-z]\w*)\s*\(([\s\S]*)\)\s*;?$/);if(!m)return`-10000,{},${line};`;const name=m[1],echo=`${name}(${m[2]});`;
+ const A=api(0),fmt=v=>v==null?'':Array.isArray(v)?v.map(x=>+(+x).toFixed(4)).join(','):typeof v==='object'?LUA.tostr(v):String(v),pose=()=>curPose().map(v=>+v.toFixed(4)),ang=()=>ST.q.map(v=>+(v*r2d).toFixed(4));
+ const D={EnableRobot:()=>{if(ST.estop||SAF.ues)throw new Error('parada de emergencia');if(ST.alarms.length)throw new Error('alarmas sin borrar');ST.en=true;log('Dashboard: robot habilitado','ok');renderTop()},
+  DisableRobot:()=>{stopAll();ST.en=false;log('Dashboard: robot deshabilitado');renderTop()},ClearError:()=>{ST.alarms=[];renderTop()},ResetRobot:()=>{stopAll()},Stop:()=>{stopAll()},PowerOn:()=>{},
+  RunScript:n=>{const i=ST.projects.findIndex(p=>p.name===String(n));if(i<0)throw new Error('no existe el proyecto');if(RUN.on)throw new Error('ya hay un programa en marcha');pjStore();pjLoad(i);if(ST.prog==='blocks')BL.reload();runProg()},
+  Pause:()=>{if(RUN.on){RUN.paused=true;renderRun()}},Continue:()=>{if(RUN.on&&RUN.paused)runProg()},EmergencyStop:v=>{const on=v==null||+v===1;if(on!==ST.estop)$('#crEs').click()},
+  RobotMode:()=>robotMode(),GetPose:()=>pose(),GetAngle:()=>ang(),GetErrorID:()=>`[[${ST.alarms.map(acode).filter(x=>x!=null).join(',')}],[],[],[],[],[],[]]`,
+  StartDrag:()=>setDrag(true),StopDrag:()=>setDrag(false),SpeedFactor:r=>A.SpeedFactor(r),User:i=>A.User(i),Tool:i=>A.Tool(i),SetPayload:(m,x,y,z)=>A.SetPayload(m,x,y,z),
+  AccJ:r=>A.AccJ(r),AccL:r=>A.AccL(r),VelJ:r=>A.VelJ(r),VelL:r=>A.VelL(r),SpeedJ:r=>A.VelJ(r),SpeedL:r=>A.VelL(r),CP:r=>A.CP(r),SetCollisionLevel:l=>A.SetCollisionLevel(l),
+  DO:(i,v)=>{A.DOInstant(i,v)},DOInstant:(i,v)=>A.DOInstant(i,v),DOExecute:(i,v)=>A.DOInstant(i,v),GetDO:i=>A.GetDO(i),ToolDO:(i,v)=>A.ToolDOInstant(i,v),ToolDOInstant:(i,v)=>A.ToolDOInstant(i,v),ToolDOExecute:(i,v)=>A.ToolDOInstant(i,v),GetToolDO:i=>A.GetToolDO(i),
+  AO:(i,v)=>A.AOInstant(i,v),AOInstant:(i,v)=>A.AOInstant(i,v),AOExecute:(i,v)=>A.AOInstant(i,v),GetAO:i=>A.GetAO(i),DI:i=>A.DI(i),ToolDI:i=>A.ToolDI(i),AI:i=>A.AI(i),ToolAI:i=>A.ToolAI(i),
+  PositiveKin:(J,o)=>arr6(A.PositiveKin(J,o).pose),InverseKin:(P,o)=>arr6(A.InverseKin(P,o).joint),Sync:async()=>{await sync()},
+  GetInputBool:a=>A.GetInputBool(a),GetInputInt:a=>A.GetInputInt(a),GetInputFloat:a=>A.GetInputFloat(a),GetOutputBool:a=>A.GetOutputBool(a),GetOutputInt:a=>A.GetOutputInt(a),GetOutputFloat:a=>A.GetOutputFloat(a)};
+ const MOV=['MovJ','MovL','JointMovJ','Arc','Circle','RelMovJUser','RelMovLUser','RelMovJTool','RelMovLTool','RelJointMovJ'];
+ for(const k of MOV)D[k]=(...a)=>{if(RUN.on)throw new Error('hay un programa en marcha');return A[k](...a).then(()=>undefined)};
+ if(!D[name])return`-10000,{},${echo}`;
+ try{let src=m[2].trim();if(src){const parts=splitTop(src),pos=[],opt=[];let pt=null;for(const a of parts){const kv=a.match(/^([A-Za-z_]\w*)\s*=\s*([\s\S]+)$/);if(kv){if(kv[1]==='pose'||kv[1]==='joint')pt=`{${kv[1]}=${kv[2]}}`;else opt.push(`${kv[1]}=${kv[2]}`)}else pos.push(a)}
+   if(MOV.includes(name)&&!pt&&pos.length>=6&&!/^Rel|Circle|Arc/.test(name)){pt=`{pose={${pos.splice(0,6).join(',')}}}`}src=[...(pt?[pt]:[]),...pos,...(opt.length?[`{${opt.join(',')}}`]:[])].join(',')}
+  const f=LUA.compile(`return __D(${src})`),env=new Proxy({},{get:(t,k)=>k==='__D'?D[name]:(k in D?D[k]:undefined),has:()=>true});
+  const r=await f(env,{...LUA.rt,__L:async()=>{}});const v=LUA.isMR(r)?r.v[0]:r;return`0,{${fmt(v)}},${echo}`}
+ catch(e){log('Dashboard: '+name+': '+e.message,'warn');return`-1,{},${echo}`}}
+/* ---- bandejas (Tray): puntos de una matriz de 1, 2 o 3 dimensiones ---- */
+const TRAYS=new Map();
+function trayMake(name,dims,pts,fn='CreateTray'){name=String(name);const d=dims.map(v=>Math.round(+v));const need=d.length===1?2:d.length===2?4:d.length===3?8:0;
+ if(!need)throw new Error(`${fn}: las dimensiones deben ser {n}, {filas, columnas} o {filas, columnas, capas}`);if(d.some(v=>!(v>=2&&v<=50)))throw new Error(`${fn}: cada dimensión debe estar entre 2 y 50`);
+ if(pts.length!==need)throw new Error(`${fn}: hacen falta ${need} puntos para ${d.length} dimensión(es)`);if(/^\s*$|^\d+$/.test(name))throw new Error(`${fn}: nombre de bandeja no válido`);if(!TRAYS.has(name)&&TRAYS.size>=20)throw new Error(`${fn}: como máximo 20 bandejas`);
+ TRAYS.set(name,{d,P:pts.map(p=>p.pose.slice()),tool:pts[0].tool??ST.tool,user:pts[0].user??ST.user})}
+function trayN(t){return t.d.reduce((a,b)=>a*b,1)}
+function trayPt(t,k){const n=trayN(t);k=Math.round(+k);if(!(k>=1&&k<=n))throw new Error(`GetTrayPoint: índice fuera de rango (1–${n})`);const d=t.d,P=t.P,i=k-1,lp=(a,b,u)=>a.map((v,j)=>v+(b[j]-v)*u);let p;
+ if(d.length===1)p=lp(P[0],P[1],i/(d[0]-1));else{const r=d[0],c=d[1],u=(i%r)/(r-1),v=(Math.floor(i/r)%c)/(c-1),bil=(a,b,cc,dd)=>lp(lp(a,b,u),lp(dd,cc,u),v);p=bil(P[0],P[1],P[2],P[3]);if(d.length===3){const w=Math.floor(i/(r*c))/(d[2]-1);p=lp(p,bil(P[4],P[5],P[6],P[7]),w)}}
+ return[...p.slice(0,3),...P[0].slice(3)]}
+/* ---- bus de campo (registros que intercambia un PLC por PROFINET o EtherNet/IP) ---- */
+/* ---- complemento de pinza eléctrica (Dobot+) ---- */
+const GRW=0.07;
+function gripMove(pos){pos=Math.max(0,Math.min(1000,Math.round(+pos)));ST.gpos=pos;const w=GRW*pos/1000;if(w<CUBE+0.002)gripSet(true);else{gripSet(false);ST.gw=w}ST.TDO[0]=!!ST.grip;save()}
+/* ---- estado de la máquina: tensión, corriente y temperatura (estimadas) ---- */
+const KT=[10,10,10,6,6,6],TH={T:[25,25,25,25,25,25],I:[0,0,0,0,0,0],V:48,t:0};
+function thermTick(dt){let tau=[0,0,0,0,0,0];if(ST.en){try{tau=dyn(ST.q,ST.qd||[0,0,0,0,0,0],(ST.qdd||[0,0,0,0,0,0]).map(v=>Math.max(-50,Math.min(50,v))))}catch{}}
+ TH.I=tau.map((t,i)=>ST.en?Math.abs(t)/KT[i]+0.25:0);TH.V=48-0.04*TH.I.reduce((a,b)=>a+b,0);TH.T=TH.T.map((T,i)=>T+dt*(TH.I[i]**2*0.35-(T-25)*0.02)/8)}
+/* ---- retroceso después de una colisión ---- */
+const QH=[];let BACK=null;
+function histTick(){const p=K.pos(fk(ST.q)[6]);const l=QH[QH.length-1];if(!l||Math.hypot(p[0]-l.p[0],p[1]-l.p[1],p[2]-l.p[2])>0.0005){QH.push({q:ST.q.slice(),p});if(QH.length>400)QH.shift()}}
+function backStart(){const d=Math.max(0,Math.min(50,+ST.backD||0))/1000;if(d<=0)return;const p=K.pos(fk(ST.q)[6]);let tgt=null;for(let i=QH.length-1;i>=0;i--){const h=QH[i];if(Math.hypot(h.p[0]-p[0],h.p[1]-p[1],h.p[2]-p[2])>=d){tgt=h.q;break}}
+ if(!tgt&&QH.length)tgt=QH[0].q;if(!tgt)return;BACK={q0:ST.q.slice(),q1:tgt.slice(),t:0,T:Math.max(0.3,d/0.05)};log(`Retroceso de ${(d*1000).toFixed(0)} mm por la trayectoria anterior`,'warn')}
+function backTick(dt){if(!BACK)return;BACK.t=Math.min(BACK.T,BACK.t+dt);const u=BACK.t/BACK.T,s=u*u*(3-2*u);ST.q=BACK.q0.map((v,i)=>v+(BACK.q1[i]-v)*s);if(BACK.t>=BACK.T){BACK=null;QH.length=0}}
+/* ---- identificación automática de la carga ---- */
+let AUTOID=null;
+function realLoad(){let m=0.35,cz=50;if(ST.held){m+=0.05;cz=(0.35*50+0.05*(GRIP*1000))/0.4}return{m:+m.toFixed(2),c:[0,0,+cz.toFixed(1)]}}
+async function autoIdent(){if(AUTOID&&AUTOID.run)return;try{canMove();if(RUN.on||busyQ())throw new Error('El robot se está moviendo')}catch(e){log(e.message,'warn');return}
+ AUTOID={run:true,res:null};renderSetPg();log('Identificación automática de la carga en marcha: J5 y J6 se mueven ±30°');const q0=ST.q.slice(),o={v:100,a:100};
+ try{for(const dq of[[0,0,0,0,30,0],[0,0,0,0,-30,60],[0,0,0,0,0,-60],[0,0,0,0,0,0]]){const q=q0.map((v,i)=>v+dq[i]*d2r);const it=planJ(q,o);await enqueue(it);}await sync();AUTOID.res=realLoad();log(`Carga identificada: ${AUTOID.res.m} kg, centro de masas Z ${AUTOID.res.c[2]} mm`,'ok')}
+ catch(e){log('Identificación automática interrumpida'+(e&&e.message&&e!==STOP?': '+e.message:''),'warn')}AUTOID.run=false;renderSetPg()}
+
+const busG=(k,a,fn)=>{const A=ST.bus[k];a=Math.round(+a);if(!(a>=0&&a<A.length))throw new Error(`${fn}: dirección fuera de rango (0–${A.length-1})`);return A[a]};
+const busS=(k,a,v,fn)=>{busG(k,a,fn);ST.bus[k][Math.round(+a)]=v;return 0};
+const renderPlusL=()=>{try{renderPlus()}catch{}};
 /* ---------- interfaz (sigue la organización del software de programación de estos cobots, sin logotipos) ---------- */
 const CSS=`
 .cr{position:fixed;inset:0;z-index:60;display:flex;flex-direction:column;background:#f2f4f7;color:#1f2733;font:13px/1.35 "Segoe UI",Archivo,system-ui,sans-serif;color-scheme:light}
@@ -498,7 +619,7 @@ const IC={menu:'<path d="M4 7h16M4 12h16M4 17h16"/>',home:'<path d="M4 11l8-7 8 
  blkC:'<rect x="14" y="10" width="52" height="64" rx="6" fill="#4b9cf5"/><path d="M24 24h32M24 34h32M24 44h20" stroke="#fff" stroke-width="4"/><rect x="30" y="50" width="26" height="14" rx="3" fill="#a9d1ff"/><path d="M4 44h14M11 37v14" stroke="#4b9cf5" stroke-width="5"/>',
  scrC:'<path d="M18 8h34l14 14v50H18z" fill="#4b9cf5"/><path d="M32 40l-7 7 7 7M48 40l7 7-7 7M43 36l-6 22" stroke="#fff" stroke-width="4" fill="none"/><path d="M64 10l10 10-26 26-12 3 3-12z" fill="#2d6fd0"/>',
  setC:'<circle cx="40" cy="40" r="26" fill="#2d86f0"/><circle cx="40" cy="40" r="11" fill="#fff"/><path d="M40 6v12M40 62v12M6 40h12M62 40h12M16 16l8 8M56 56l8 8M16 64l8-8M56 24l8-8" stroke="#2d86f0" stroke-width="9" stroke-linecap="round"/>',
- prcC:'<rect x="8" y="58" width="64" height="5" fill="#4b9cf5"/><rect x="14" y="44" width="14" height="14" rx="2" fill="#7ab6f8"/><path d="M21 44V26l24-10 14 8" stroke="#4b9cf5" stroke-width="7" fill="none" stroke-linecap="round"/><rect x="56" y="22" width="8" height="14" rx="2" fill="#2d6fd0"/>'};
+ plus:'<circle cx="12" cy="12" r="8"/><circle cx="12" cy="12" r="3.5"/><path d="M12 4v4.5M12 15.5V20M4 12h4.5M15.5 12H20"/>',prcC:'<rect x="8" y="58" width="64" height="5" fill="#4b9cf5"/><rect x="14" y="44" width="14" height="14" rx="2" fill="#7ab6f8"/><path d="M21 44V26l24-10 14 8" stroke="#4b9cf5" stroke-width="7" fill="none" stroke-linecap="round"/><rect x="56" y="22" width="8" height="14" rx="2" fill="#2d6fd0"/>'};
 const API=[['Movimiento',['MovJ(P1)','MovL(P1)','MovJ(P1, {user = 0, tool = 1, a = 20, v = 50, cp = 100})','MovL(P1, {speed = 500, r = 5})','Arc(P1, P2)','Circle(P1, P2, 1)','JointMovJ(P1)','GetPose()','GetAngle()','PositiveKin({joint = {0, 0, 90, 0, -90, 0}})','InverseKin({pose = {-400, 0, 250, 180, 0, 90}})']],
  ['Movimiento relativo',['RelMovJUser({0, 0, 50, 0, 0, 0})','RelMovLUser({0, 0, 50, 0, 0, 0})','RelMovJTool({0, 0, 50, 0, 0, 0})','RelMovLTool({0, 0, 50, 0, 0, 0})','RelJointMovJ({10, 0, 0, 0, 0, 0})','RelPointUser(P1, {0, 0, 50, 0, 0, 0})','RelPointTool(P1, {0, 0, 50, 0, 0, 0})','RelJoint(P1, {10, 0, 0, 0, 0, 0})']],
  ['Parámetros de movimiento',['SpeedFactor(50)','VelJ(50)','AccJ(50)','VelL(50)','AccL(50)','CP(50)','User(1)','Tool(1)','SetPayload(0.5, 0, 0, 50)','SetCollisionLevel(3)','SetPostCollisionMode(1)']],
@@ -506,7 +627,11 @@ const API=[['Movimiento',['MovJ(P1)','MovL(P1)','MovJ(P1, {user = 0, tool = 1, a
  ['Herramienta',['ToolDO(1, ON)','ToolDOInstant(1, OFF)','GetToolDO(1)','ToolDI(1)','ToolAI(1)']],
  ['TCP',['local err, s = TCPCreate(false, "192.168.1.30", 6001)','TCPStart(s, 0)','TCPWrite(s, "hola")','local err, msg = TCPRead(s, 0, "string")','TCPDestroy(s)']],
  ['Modbus',['local err, id = ModbusCreate("192.168.1.20", 502, 1)','GetHoldRegs(id, 0, 1)','SetHoldRegs(id, 0, 1, {123})','GetCoils(id, 0, 4)','SetCoils(id, 0, 1, {1})','GetInBits(id, 0, 4)','GetInRegs(id, 0, 1)','ModbusClose(id)']],
- ['Control del programa',['print("texto")','Log("texto")','Wait(500)','Wait("DI(1) == ON", 5000)','Sleep(1000)','Sync()','Pause()','ResetElapsedTime()','ElapsedTime()','Systime()','SetGlobalVariable("nombre", 1)']],
+ ['Bandeja',['CreateTray("t1", {3, 2}, {P1, P2, P3, P4})','GetTrayPoint("t1", 1)','GetTrayTotal("t1")']],
+ ['Bus',['GetInputBool(0)','GetInputInt(0)','GetInputFloat(0)','SetOutputBool(0, 1)','SetOutputInt(0, 100)','SetOutputFloat(0, 1.5)','GetOutputBool(0)']],
+ ['Pinza (Dobot+)',['GripperInit()','GripperMove(500, 50, 50)','GripperOpen()','GripperClose()','GripperState()']],
+ ['Control del programa',['print("texto")','Log("texto")','Wait(500)','Wait("DI(1) == ON", 5000)','Sleep(1000)','Sync()','Pause()','ResetElapsedTime()','ElapsedTime()','Systime()','SetGlobalVariable("nombre", 1)','SetPostCollisionMode(3)','SetBackDistance(10)']],
+ ['Cadenas y tablas',['string.format("%.2f", 3.14159)','string.find(s, "abc")','string.sub(s, 1, 3)','string.gsub(s, "a", "b")','for w in string.gmatch(s, "%a+") do\n  \nend','table.insert(t, 1)','table.remove(t)','table.sort(t)','table.concat(t, ",")','local ok, err = pcall(f)']],
  ['Sintaxis básica',['if DI(1) == ON then\n  \nend','while true do\n  \nend','for i = 1, 10 do\n  \nend','repeat\n  \nuntil DI(1) == ON','local x = 0','function nombre()\n  \nend']]];
 const root=document.createElement('div');root.className='cr';root.id='crEnv';root.hidden=true;root.setAttribute('role','dialog');root.setAttribute('aria-label','Entorno de programación del CR5');
 const PB=(id,cls,ic,lab,t)=>`<button class="cr-rb ${cls}" id="${id}" title="${t}">${svg(ic,'fill="currentColor"')}${lab?`<span>${lab}</span>`:''}</button>`;
@@ -524,12 +649,13 @@ root.innerHTML=`<style>${CSS}</style>
   <section class="cr-pg cr-home" data-pg="home" hidden><div class="cr-recent"><div class="cr-wel"><h2>Bienvenido al entorno <span>CR</span></h2><p>- Programación por bloques y por script Lua</p><p>- Puntos, E/S, Modbus y variables globales</p><p>- Controlador simulado dentro del simulador de la célula</p></div>
    <h3>Proyectos recientes</h3><div id="crRecent"></div></div>
    <div class="cr-cards"><button class="cr-card" data-card="blocks"><svg viewBox="0 0 80 80">${IC.blkC}</svg>Programación por bloques</button><button class="cr-card" data-card="script"><svg viewBox="0 0 80 80">${IC.scrC}</svg>Script</button>
-    <button class="cr-card" data-card="set"><svg viewBox="0 0 80 80">${IC.setC}</svg>Ajustes</button><button class="cr-card" disabled title="No se simula"><svg viewBox="0 0 80 80">${IC.prcC}</svg>Procesos</button></div></section>
+    <button class="cr-card" data-card="set"><svg viewBox="0 0 80 80">${IC.setC}</svg>Ajustes</button><button class="cr-card" data-card="proc"><svg viewBox="0 0 80 80">${IC.prcC}</svg>Procesos</button></div></section>
+  <section class="cr-pg" data-pg="proc" hidden><div class="cr-proc"><nav class="cr-prn"><h3>Procesos</h3><button aria-selected="true">Paletizado</button><button disabled title="No se simula">Seguimiento de cinta</button><button disabled title="No se simula">Soldadura</button><button disabled title="No se simula">Pulido</button><button disabled title="No se simula">Control de fuerza</button></nav><div class="cr-prc" id="crProc"></div></div></section>
   <section class="cr-pg" data-pg="prog" hidden style="flex-direction:column">
    <div class="cr-ph"><span class="pt" id="crPT"></span><span class="pn notr" id="crPN"></span><button class="cr-b" id="crFile">${svg(IC.file)}Archivo ▾</button><button class="cr-b" id="crPtsB">${svg(IC.pts)}Puntos</button><span class="sp"></span>
     ${PB('crGo','go','<path d="M7 4l13 8-13 8z"/>','Ejecutar','Ejecutar el proyecto')}${PB('crPs','ps','<path d="M6 4h4v16H6zM14 4h4v16h-4z"/>','','Pausa')}${PB('crSp','stp','<rect x="5" y="5" width="14" height="14"/>','','Detener')}
     <button class="cr-rb db" id="crDb" title="Depurar: ejecuta línea a línea">${svg('<path d="M9 7h6M8 10h8v5a4 4 0 0 1-8 0zM12 15v5M5 12h3M16 12h3M6 8l2 2M18 8l-2 2" fill="none" stroke="currentColor" stroke-width="2"/>')}<span>Depurar</span></button>
-    <button class="cr-rb" id="crStep" title="Ejecutar la siguiente línea" disabled>Paso</button><span class="crst" id="crRunSt">Detenido</span></div>
+    <button class="cr-rb" id="crStep" title="Ejecutar la siguiente línea" disabled>Paso</button><span class="crst" id="crRunSt">Detenido</span><span class="cr-remb" id="crRemB" hidden></span></div>
    <div class="cr-pop2" id="crFileM" hidden></div>
    <div class="cr-work">
     <div class="cr-blk notr" id="crBlk"><div class="msg" id="crBlkMsg">Cargando el editor de bloques…</div></div>
@@ -548,8 +674,9 @@ root.innerHTML=`<style>${CSS}</style>
    <div class="cr-spb" data-sp="io" hidden id="crIO"></div>
    <div class="cr-spb" data-sp="mb" hidden id="crMB"></div>
    <div class="cr-spb" data-sp="gv" hidden id="crGV"></div>
+   <div class="cr-spb" data-sp="plus" hidden id="crPlus"></div>
   </div>
-  <nav class="cr-rail" aria-label="Paneles">${[['ctl','ctl','Control'],['io','io','E/S'],['mb','mb','Modbus'],['gv','gv','Variable global']].map(([k,i,l])=>`<button data-side="${k}" aria-selected="false">${svg(IC[i])}${l}</button>`).join('')}</nav></aside>
+  <nav class="cr-rail" aria-label="Paneles">${[['ctl','ctl','Control'],['io','io','E/S'],['mb','mb','Modbus'],['gv','gv','Variable global'],['plus','plus','Dobot+']].map(([k,i,l])=>`<button data-side="${k}" aria-selected="false">${svg(IC[i])}${l}</button>`).join('')}</nav></aside>
 </div>
 <div class="cr-dlg" id="crDlg" hidden><div class="cr-dw" id="crDw"></div></div>`;
 document.body.appendChild(root);
@@ -581,9 +708,9 @@ function render3(){if(view3.clientWidth&&ST.sideOn&&ST.side==='ctl')R3.render(U.
 function renderTop(){$('#crSpd').value=ST.spd;$('#crSpdV').textContent=ST.spd;const en=$('#crEn');en.classList.toggle('on',ST.en&&!ST.drag);en.classList.toggle('drag',ST.drag);
  en.title=tr(ST.drag?'Modo arrastre (pulsa para salir)':ST.en?'Robot habilitado (pulsa para deshabilitar)':'Habilitar el robot');
  $('#crAlN').textContent=(ST.alarms.length+(ST.estop?1:0))||'';$('#crEs').classList.toggle('on',ST.estop);$('#crEs').setAttribute('aria-pressed',ST.estop);
- const d=$('#crDragB');if(d){d.classList.toggle('on',ST.drag);d.setAttribute('aria-pressed',ST.drag)}if(dlgK==='alarm')renderAlarm()}
+ const d=$('#crDragB');if(d){d.classList.toggle('on',ST.drag);d.setAttribute('aria-pressed',ST.drag)}if(dlgK==='alarm')renderAlarm();renderHdr()}
 $('#crSpd').oninput=e=>{ST.spd=+e.target.value;renderTop();save()};
-$('#crEn').onclick=()=>{if(ST.drag){setDrag(false);renderTop();return}if(ST.en){ST.en=false;stopAll();log('Robot deshabilitado');}else{if(ST.estop){log('Suelta antes la parada de emergencia','warn');return}if(ST.alarms.length){log('Borra antes las alarmas','warn');return}ST.en=true;log('Robot habilitado','ok')}renderTop();renderRun()};
+$('#crEn').onclick=()=>{if(ST.drag){setDrag(false);renderTop();return}if(ST.en){ST.en=false;stopAll();log('Robot deshabilitado');}else{if(ST.estop){log('Suelta antes la parada de emergencia','warn');return}if(ST.alarms.length){log('Borra antes las alarmas','warn');return}ST.en=true;ST.sec.brake.fill(0);log('Robot habilitado','ok')}renderTop();renderRun()};
 $('#crEs').onclick=()=>{ST.estop=!ST.estop;if(ST.estop){stopAll(true);ST.en=false;ST.drag=false;log('Parada de emergencia pulsada','err')}else log('Parada de emergencia liberada. Borra las alarmas y habilita el robot.');renderTop();renderRun()};
 $('#crBack').onclick=()=>close();$('#crHome').onclick=()=>show('home');
 /* menú principal */
@@ -596,7 +723,7 @@ document.addEventListener('click',e=>{if(!open)return;if(!e.target.closest('#crM
 /* ---- navegación: página principal / proyecto ---- */
 function show(pg){if(pg==='blocks'||pg==='script'){if(ST.prog!==pg&&!RUN.on){const i=ST.projects.map((p,k)=>[p,k]).filter(([p])=>p.type===pg).sort((a,b)=>b[0].time-a[0].time)[0];if(i){pjStore();pjLoad(i[1])}else{newProject(pg);return}}pg='prog'}
  if(pg==='set'){openSet();return}page=pg==='prog'?(ST.prog==='blocks'?'blocks':'script'):pg;$$('.cr-pg').forEach(d=>d.hidden=d.dataset.pg!==pg);
- if(pg==='home')renderHome();if(pg==='prog')renderProg();renderRun()}
+ if(pg==='home')renderHome();if(pg==='prog')renderProg();if(pg==='proc')renderProc();else trMarkers();renderRun()}
 function renderHome(){pjStore();$('#crRecent').innerHTML=ST.projects.map((p,i)=>[p,i]).sort((a,b)=>b[0].time-a[0].time).map(([p,i])=>`<button class="cr-rp" data-pj="${i}">${svg(IC.file)}<b class="notr">${esc(p.name)}</b><time class="notr">${new Date(p.time).toLocaleString()}</time><small>${p.type==='blocks'?'bloques':'script'}</small></button>`).join('')}
 $('#crRecent').onclick=e=>{const b=e.target.closest('[data-pj]');if(!b||RUN.on)return;pjStore();pjLoad(+b.dataset.pj);save();show('prog')};
 $$('[data-card]').forEach(b=>b.onclick=()=>show(b.dataset.card));
@@ -680,11 +807,11 @@ $('#crPtsP').addEventListener('change',e=>{const t=e.target,i=+t.dataset.i,p=ST.
  else{if(f==='tool')p.tool=+t.value;else if(f==='user')p.user=+t.value;else p.pose[+f]=+t.value||0;p.joint=null;const q=ik(flangeOf(p),ST.q);p.joint=q?q.map(v=>+(v*r2d).toFixed(4)):null;if(!q)log(`${p.name}: la posición no es alcanzable`,'warn')}
  pjStore();save();renderPts()});
 /* ---- panel lateral ---- */
-const SIDE={ctl:'Control',io:'E/S',mb:'Modbus',gv:'Variable global'};
+const SIDE={ctl:'Control',io:'E/S',mb:'Modbus',gv:'Variable global',plus:'Dobot+'};
 function renderSide(){$('#crSideP').hidden=!ST.sideOn;$$('[data-side]').forEach(b=>b.setAttribute('aria-selected',ST.sideOn&&b.dataset.side===ST.side));$$('[data-sp]').forEach(d=>d.hidden=d.dataset.sp!==ST.side);
  $('#crSideT').textContent='› '+tr(SIDE[ST.side]);
  $('#crSideI').innerHTML=ST.side==='ctl'?`<button class="cr-ib" id="crDragB" title="${tr('Modo arrastre: mueve el brazo con el ratón en la vista 3D')}">${svg(IC.hand)}</button><button class="cr-ib" id="crIniB" title="${tr('Mantén pulsado para ir a la posición inicial')}">${svg(IC.ini)}</button><button class="cr-ib" id="crSetB" title="${tr('Ajustes')}">${svg(IC.gear)}</button>`:ST.side==='mb'?`<button class="cr-b pri" id="crMbC">${tr(mbView.on?'Desconectar':'Conectar')}</button>`:'';
- if(ST.side==='io')renderIO();if(ST.side==='mb')renderMB();if(ST.side==='gv')renderGV();renderTop()}
+ if(ST.side==='io')renderIO();if(ST.side==='mb')renderMB();if(ST.side==='gv')renderGV();if(ST.side==='plus')renderPlus();renderTop()}
 $('.cr-rail').onclick=e=>{const b=e.target.closest('[data-side]');if(!b)return;if(ST.sideOn&&ST.side===b.dataset.side)ST.sideOn=false;else{ST.side=b.dataset.side;ST.sideOn=true}save();renderSide()};
 $('#crSideH').onclick=$('#crSideT').onclick=()=>{ST.sideOn=false;save();renderSide()};
 let iniT=0;$('#crSideI').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;if(b.id==='crDragB')setDrag(!ST.drag);if(b.id==='crSetB')openSet();if(b.id==='crMbC'){mbView.on=!mbView.on;renderSide()}renderTop()});
@@ -694,11 +821,12 @@ window.addEventListener('pointerup',()=>clearTimeout(iniT));
 let ioTab='ctl';
 function renderIO(){if(!open||ST.side!=='io'||!ST.sideOn)return;const di=(id,lab,on,w,t)=>`<div><span class="notr">${lab}</span><button class="cr-dot${on?' on':''}${w?' w':''}" data-io="${id}" title="${t}" aria-pressed="${!!on}"></button></div>`,
  dO=(id,lab,on)=>`<div><span class="notr">${lab}</span><span class="cr-oo"><button data-io="${id}" data-v="0" class="${on?'':'a'}">OFF</button><button data-io="${id}" data-v="1" class="${on?'a':''}">ON</button></span></div>`,n2=i=>String(i+1).padStart(2,'0');
- let h=`<div class="cr-subt">${[['ctl','E/S del controlador'],['tool','E/S de herramienta'],['safe','E/S de seguridad']].map(([k,l])=>`<button data-iot="${k}" aria-pressed="${ioTab===k}"${k==='safe'?' disabled title="No se simula"':''}>${l}</button>`).join('')}</div>`;
+ let h=`<div class="cr-subt">${[['ctl','E/S del controlador'],['tool','E/S de herramienta'],['safe','E/S de seguridad']].map(([k,l])=>`<button data-iot="${k}" aria-pressed="${ioTab===k}">${l}</button>`).join('')}</div>`;
  if(ioTab==='ctl')h+=`<div class="cr-sh">Entradas digitales</div><div class="cr-io2">${ST.DI.map((v,i)=>di('DI'+i,'DI_'+n2(i),v||ST.DIw[i],ST.DIw[i],tr(ST.DIw[i]?'Llega por el cableado de la célula':'Haz clic para forzar la entrada (simulación)'))).join('')}</div>
   <div class="cr-sh">Salidas digitales</div><div class="cr-io2">${ST.DO.map((v,i)=>dO('DO'+i,'DO_'+n2(i),v)).join('')}</div>
   <div class="cr-sh">Analógicas</div><div class="cr-io2">${ST.AI.map((v,i)=>`<div><span class="notr">AI_${i+1}</span><input type="number" step="0.1" data-ai="${i}" value="${v}" style="width:70px"></div>`).join('')}${ST.AO.map((v,i)=>`<div><span class="notr">AO_${i+1}</span><b class="notr">${(+v).toFixed(2)} V</b></div>`).join('')}</div>
   <p class="cr-mut">Para unir estas señales con los UR, los pulsadores o las luces, ve a Instalación › Escena › Cableado de E/S de la célula: aparecen como «CR5 · DO1»… y «CR5 · DI1»….</p>`;
+ else if(ioTab==='safe')h+=safeHtml();
  else h+=`<div class="cr-sh">Entradas digitales</div><div class="cr-io2">${ST.TDI.map((v,i)=>di('TDI'+i,'DI_'+(i+1),v,0,tr('Haz clic para forzar la entrada (simulación)'))).join('')}</div>
   <div class="cr-sh">Salidas digitales</div><div class="cr-io2">${ST.TDO.map((v,i)=>dO('TDO'+i,'DO_'+(i+1),v)).join('')}</div><p class="cr-mut">DO_1 de la herramienta abre y cierra la pinza.</p>
   <div class="cr-sh">Analógica</div><div class="cr-io2"><div><span class="notr">AI_1</span><input type="number" step="0.1" data-tai="0" value="${ST.TAI[0]}" style="width:70px"></div></div>`;
@@ -733,7 +861,7 @@ $('#crGV').addEventListener('change',e=>{const t=e.target,g=ST.gvars[+t.dataset.
 let setPg='basic',setTab='';const AXP=['X','Y','Z','Rx','Ry','Rz'];
 const SETM=[['basic','Básico'],['com','Ajustes de comunicación'],['coord','Sistema de coordenadas'],['load','Parámetros de carga'],['motion','Parámetros de movimiento'],['safety','Ajustes de seguridad'],['remote','Control remoto']];
 function openSet(pg){if(pg)setPg=pg;dlg(`<div class="cr-set"><div class="cr-sm"><h2>${svg(IC.gear)}Ajustes</h2><div class="g">Común</div><button data-sm="common"${setPg==='common'?' aria-selected="true"':''}>Interfaz</button><div class="g crg">CR</div>
- ${SETM.map(([k,l])=>`<button data-sm="${k}" aria-selected="${setPg===k}">${l}</button>`).join('')}<button disabled title="No se simula">Actualización de firmware</button><button disabled title="No se simula">Calibración del origen</button><button disabled title="No se simula">Identificación automática</button></div><div class="cr-sc" id="crSc"></div></div>`,'set');
+ ${SETM.map(([k,l])=>`<button data-sm="${k}" aria-selected="${setPg===k}">${l}</button>`).join('')}<button data-sm="fw" aria-selected="${setPg==='fw'}">Actualización de firmware</button><button data-sm="homecal" aria-selected="${setPg==='homecal'}">Calibración del origen</button><button data-sm="autoid" aria-selected="${setPg==='autoid'}">Identificación automática</button></div><div class="cr-sc" id="crSc"></div></div>`,'set');
  $('.cr-sm').onclick=e=>{const b=e.target.closest('[data-sm]');if(!b)return;setPg=b.dataset.sm;setTab='';$$('.cr-sm [data-sm]').forEach(x=>x.setAttribute('aria-selected',x===b));renderSetPg()};renderSetPg()}
 function frameTable(kind,arr){return`<table class="cr-tb" style="width:auto"><thead><tr><th>Nº</th>${AXP.map(a=>`<th>${a}</th>`).join('')}<th></th></tr></thead><tbody>${arr.map((r,i)=>`<tr><td>${i}</td>${r.map((v,k)=>`<td><input type="number" step="0.1" data-fr="${kind}" data-i="${i}" data-k="${k}" value="${(+v).toFixed(k<3?1:2)}"${i===0?' disabled':''} aria-label="${AXP[k]}" style="width:70px"></td>`).join('')}<td>${i?`<button class="cr-b" data-frset="${kind}" data-i="${i}" title="${kind==='tools'?tr('Pone el TCP de la pinza: Z 145 mm desde la brida'):tr('Poner el origen y la orientación en la posición actual del TCP')}">${kind==='tools'?tr('TCP de la pinza'):tr('Posición actual')}</button>`:''}</td></tr>`).join('')}</tbody></table>`}
 const tabs=(L,cur)=>`<div class="cr-stabs">${L.map(([k,l])=>`<button data-st="${k}" aria-pressed="${cur===k}">${l}</button>`).join('')}</div>`;
@@ -744,7 +872,8 @@ function renderSetPg(){const sc=$('#crSc');if(!sc)return;let h='';
   <div class="cr-jv notr">${ST.home.map((v,i)=>`<span>J${i+1}</span><input type="number" step="0.1" data-home="${i}" value="${(+v).toFixed(4)}" style="width:90px">`).join('')}</div>
   <p class="cr-mut">El botón con forma de chincheta del panel Control lleva el robot a esta posición si lo mantienes pulsado.</p>
   <h3>Escena del simulador</h3><div class="cr-row"><button class="cr-b" id="crCubes">Recolocar los cubos</button><button class="cr-b" id="crReset">Restablecer el ejemplo (puntos y programas)</button></div>`;
- if(setPg==='com'){const P=ST.tcpPeer,srv=[...COM.tcp.values()].find(c=>c.srv&&c.wait&&!c.on);h=`<h3>Red del robot</h3><div class="cr-kv"><span>Dirección IP</span><input id="crIp" class="notr" value="${esc(ST.ip)}" style="width:150px"><span>Máscara</span><span class="notr">255.255.255.0</span></div>
+ if(setPg==='com'&&setTab==='bus')h=tabs([['net','Red y equipos'],['bus','Bus de campo']],'bus')+busHtml();
+ else if(setPg==='com'){const P=ST.tcpPeer,srv=[...COM.tcp.values()].find(c=>c.srv&&c.wait&&!c.on);h=tabs([['net','Red y equipos'],['bus','Bus de campo']],'net')+`<h3>Red del robot</h3><div class="cr-kv"><span>Dirección IP</span><input id="crIp" class="notr" value="${esc(ST.ip)}" style="width:150px"><span>Máscara</span><span class="notr">255.255.255.0</span></div>
   <p class="cr-mut">El navegador no puede abrir conexiones de red, así que los equipos son simulados. El programa los usa con las mismas funciones que con equipos reales (ModbusCreate, GetHoldRegs…, TCPCreate, TCPRead…).</p>
   <h3>Modbus TCP · ${esc(tr(ST.mb.name))}</h3><div class="cr-kv"><span>IP</span><input id="crMbIp" class="notr" value="${esc(ST.mb.ip)}" style="width:150px"><span>Puerto</span><input id="crMbPort" type="number" value="${ST.mb.port}" style="width:90px"></div>
   <p class="cr-mut">Sus registros se ven y se cambian en el panel Modbus (a la derecha).</p>
@@ -758,14 +887,15 @@ function renderSetPg(){const sc=$('#crSc');if(!sc)return;let h='';
  if(setPg==='motion')h=`<h3>Parámetros por defecto de los programas</h3><p class="cr-mut">Valores con los que empieza cada ejecución; el programa los cambia con VelJ, AccJ, VelL, AccL y CP.</p><div class="cr-kv">${[['vj','Velocidad articular VelJ (%)'],['aj','Aceleración articular AccJ (%)'],['vl','Velocidad lineal VelL (%)'],['al','Aceleración lineal AccL (%)'],['cp','Movimiento continuo CP (%)']].map(([k,l])=>`<span>${l}</span><input type="number" min="${k==='cp'?0:1}" max="100" data-md="${k}" value="${ST.mdef[k]}" style="width:90px">`).join('')}</div>
   <h3>Datos del brazo (hoja de datos del CR5)</h3><table class="cr-tb" style="width:auto"><thead><tr><th>Articulación</th><th>Rango</th><th>Velocidad máx.</th><th>Masa del eslabón (URDF)</th></tr></thead><tbody>${LIMD.map((l,i)=>`<tr><td>J${i+1}</td><td>±${l}°</td><td>180 °/s</td><td>${UM[i].toFixed(2)} kg</td></tr>`).join('')}</tbody></table>
   <p class="cr-mut">Alcance 900 mm, carga 5 kg, repetibilidad ±0,02 mm, 25 kg. Cinemática del modelo oficial del fabricante: d1 = 147, a2 = 427, a3 = 357, d4 = 141, d5 = 116, d6 = 105 mm. En el simulador MovL va como máximo a 2000 mm/s (al 100 % de velocidad global).</p>`;
- if(setPg==='safety'){const t=setTab||'coll';h=tabs([['coll','Detección de colisión'],['lim','Límites articulares']],t);
+ if(setPg==='safety'){const t=setTab||'coll';h=tabs([['coll','Detección de colisión'],['brake','Freno de las articulaciones'],['inst','Instalación'],['sens','Sensibilidad'],['adv','Funciones avanzadas'],['lim','Límites articulares']],t);
   if(t==='coll')h+=`<p style="display:flex;align-items:center;gap:12px"><b>Detección de colisión</b><button class="cr-sw${ST.collOn?' on':''}" id="crCollSw" aria-pressed="${ST.collOn}" aria-label="Detección de colisión"></button></p>
    <p><b>Sensibilidad de la detección de colisión</b></p><div class="cr-lv" style="width:max-content">${[1,2,3,4,5].map(l=>`<button data-lvl="${l}" aria-pressed="${ST.coll===l}"${ST.collOn?'':' disabled'}>${tr('Nivel')} ${l}</button>`).join('')}</div><p class="cr-mut">Mayor nivel, mayor sensibilidad.</p>
-   <p style="display:flex;align-items:center;gap:12px"><b>Después de una colisión</b><select id="crCollAct">${[['stop','Detener'],['pause','Pausar'],['drag','Entrar en modo arrastre']].map(([k,l])=>`<option value="${k}"${ST.collAct===k?' selected':''}>${tr(l)}</option>`).join('')}</select></p>
+   <p style="display:flex;align-items:center;gap:12px"><b>Después de una colisión</b><select id="crCollAct">${[['stop','Detener'],['pause','Pausar'],['drag','Entrar en modo arrastre'],['back','Entrar en modo retroceso']].map(([k,l])=>`<option value="${k}"${ST.collAct===k?' selected':''}>${tr(l)}</option>`).join('')}</select>${ST.collAct==='back'?` <span>${tr('Distancia de retroceso (mm)')}</span> <input type="number" min="0" max="50" id="crBackD" value="${ST.backD}" style="width:70px">`:''}</p>
    <p class="cr-mut">El controlador compara los pares de las articulaciones con los del modelo dinámico; si la diferencia (par externo) pasa del umbral del nivel, para. Aquí el par externo sale de los contactos de la pinza con la mesa y con los cubos (rigidez 50 N/mm). Umbrales con el nivel actual: ${thr().map((v,i)=>`J${i+1} ${v.toFixed(0)}`).join(' · ')} N·m. Sin detección, el robot sigue hasta chocar de verdad.</p>`;
+  else if(t!=='lim')h+=secHtml(t);
   else h+=`<p>Límites articulares por software (°):</p><div class="cr-jv">${ST.soft.map((v,i)=>`<span class="notr">J${i+1} ±</span><input type="number" data-soft="${i}" min="1" max="${LIMD[i]}" value="${v}" style="width:80px">`).join('')}</div>`}
- if(setPg==='remote')h=`<h3>Control remoto</h3><p>Modo del dispositivo: <b>En línea</b> (el programa se maneja desde este entorno).</p><p class="cr-mut">Los modos E/S remota, Modbus y TCP/IP de control remoto no se simulan.</p>`;
- sc.innerHTML=h;if($('#crTerm'))$('#crTerm').scrollTop=1e9}
+ if(setPg==='remote')h=remoteHtml();if(setPg==='fw')h=fwHtml();if(setPg==='homecal')h=homeCalHtml();if(setPg==='autoid')h=autoIdHtml();
+ sc.innerHTML=h;if($('#crTerm'))$('#crTerm').scrollTop=1e9;if($('#crDash'))$('#crDash').scrollTop=1e9}
 $('#crDw').addEventListener('click',e=>{if(dlgK==='alarm'){alarmClick(e);return}if(dlgK!=='set')return;const t=e.target;const st=t.closest('[data-st]');if(st){setTab=st.dataset.st;renderSetPg();return}
  if(t.dataset.lang){I18N.set(t.dataset.lang);return}
  if(t.dataset.bs==='go'){try{canMove();if(RUN.on||busyQ())throw new Error('El robot se está moviendo');enqueue(planJ(ST.home.map(v=>v*d2r)))}catch(er){log(er.message,'warn')}}
@@ -779,27 +909,43 @@ $('#crDw').addEventListener('click',e=>{if(dlgK==='alarm'){alarmClick(e);return}
  const fs=t.closest('[data-frset]');if(fs){const i=+fs.dataset.i;if(fs.dataset.frset==='users'){ST.users[i]=m2p(tcpT()).map(v=>+v.toFixed(3));log(`Usuario ${i} = posición actual del TCP`)}else{ST.tools[i]=[0,0,Math.round(GRIP*1000),0,0,0];log(`Herramienta ${i} = TCP de la pinza`)}
   ST.points.forEach(p=>{p.joint=null;fixPoint(p)});save();renderSetPg();renderJog()}
  if(t.id==='crTcpConn'){const c=[...COM.tcp.values()].find(c=>c.srv&&c.wait&&!c.on);if(c){c.on=true;c.wait=false;COM.peerConn=true;log(`TCP: el equipo remoto se ha conectado al puerto ${c.port}`)}renderSetPg()}
- if(t.id==='crTcpSend'){const m=$('#crTcpMsg').value;if(m)peerSend(m)}});
-$('#crDw').addEventListener('keydown',e=>{if(e.key==='Enter'&&e.target.id==='crTcpMsg'){e.preventDefault();$('#crTcpSend').click()}});
+ if(t.id==='crTcpSend'){const m=$('#crTcpMsg').value;if(m)peerSend(m)}
+ if(t.id==='crRmMod'){if(!remEdit){remTmp=JSON.parse(JSON.stringify(ST.remote));remEdit=true}else{ST.remote=remTmp;remEdit=false;remTmp=null;save();log('Configuración del control remoto guardada')}renderSetPg()}
+ if(t.id==='crRmApply'&&remPend!=null){const R=ST.remote;R.mode=remPend;if(R.mode!=='online'&&R.mode!=='tcp'&&!ST.projects.some(p=>p.name===R.proj)){R.mode='online';log('Elige el proyecto que se ejecuta en modo remoto','warn');return}remPend=null;if(RUN.on)stopAll();log(`Control remoto: modo ${tr(MODEL[R.mode])} aplicado`,'ok');remPrev={};save();renderSetPg();renderTop();renderRun()}
+ if(t.id==='crDashGo'){const v=$('#crDashIn').value.trim();if(!v)return;DASH.push({d:'out',s:v});$('#crDashIn').value='';dashRun(v).then(r=>{DASH.push({d:'in',s:r});if(DASH.length>300)DASH.splice(0,100);if(dlgK==='set'&&setPg==='remote'){renderSetPg();const i=$('#crDashIn');if(i)i.focus()}})}
+ if(t.id==='crFw'){$('#crFwR').textContent=tr('Ya tienes la última versión.')}
+ if(t.id==='crHc'){if(ST.en)return;if(!t.dataset.ok){t.dataset.ok=1;t.textContent=tr('Pulsa otra vez para calibrar');return}log('Calibración del origen hecha: en el simulador los encoders no tienen desfase, así que el cero no cambia','ok');$('#crHcR').textContent=tr('Calibración completada.');t.textContent=tr('Calibrar el origen');delete t.dataset.ok}
+ if(t.id==='crAid')autoIdent();if(t.id==='crAidOk'&&AUTOID&&AUTOID.res){ST.payload=AUTOID.res.m;ST.pcom=AUTOID.res.c.slice();save();log('Parámetros de carga actualizados con la identificación','ok');setPg='load';openSet()}
+ if(t.dataset.brk!=null&&!ST.en){const i=+t.dataset.brk;ST.sec.brake[i]=ST.sec.brake[i]?0:1;log(`Freno de J${i+1} ${ST.sec.brake[i]?'abierto':'cerrado'}`,ST.sec.brake[i]?'warn':'');save();renderSetPg()}
+ if(t.dataset.adv){ST.sec.adv[t.dataset.adv]=!ST.sec.adv[t.dataset.adv];save();renderSetPg()}
+ if(t.id==='crMgrOk'){if($('#crMgrPw').value==='888888'){ST.mgr=true;renderSetPg()}else log('Contraseña incorrecta','warn')}
+ if(t.dataset.bus){const[k,i]=t.dataset.bus.split('.');ST.bus[k][+i]=ST.bus[k][+i]?0:1;save();renderSetPg()}});
+
+$('#crDw').addEventListener('keydown',e=>{if(e.key==='Enter'&&e.target.id==='crTcpMsg'){e.preventDefault();$('#crTcpSend').click()}if(e.key==='Enter'&&e.target.id==='crDashIn'){e.preventDefault();$('#crDashGo').click()}});
 $('#crDw').addEventListener('change',e=>{if(dlgK!=='set')return;const t=e.target;
  if(t.dataset.fr){ST[t.dataset.fr][+t.dataset.i][+t.dataset.k]=+t.value||0;ST.points.forEach(p=>{p.joint=null;fixPoint(p)});save();renderJog()}
  if(t.dataset.soft!=null){const i=+t.dataset.soft;ST.soft[i]=Math.max(1,Math.min(LIMD[i],+t.value||LIMD[i]));save();renderSetPg()}
  if(t.dataset.home!=null){ST.home[+t.dataset.home]=+t.value||0;save()}if(t.dataset.md){const k=t.dataset.md;ST.mdef[k]=Math.max(k==='cp'?0:1,Math.min(100,+t.value||0));save()}
  if(t.dataset.pcom!=null){ST.pcom[+t.dataset.pcom]=+t.value||0;save()}if(t.id==='crPl'){ST.payload=Math.max(0,Math.min(5,+t.value||0));save()}
- if(t.id==='crCollAct'){ST.collAct=t.value;save()}if(t.id==='crIp')ST.ip=t.value.trim();
+ if(t.id==='crCollAct'){ST.collAct=t.value;save();renderSetPg()}if(t.id==='crBackD'){ST.backD=Math.max(0,Math.min(50,+t.value||0));save()}
+ if(t.dataset.rk){const R=remTmp||ST.remote,[a,b]=t.dataset.rk.split('.');if(b)R[a][b]=+t.value;else R[a]=t.value}
+ if(t.id==='crRmMode'){remPend=t.value;renderSetPg()}if(t.id==='crRmProj'){(remEdit?remTmp:ST.remote).proj=t.value;save()}
+ if(t.dataset.sec){ST.sec[t.dataset.sec]=+t.value||0;save()}if(t.dataset.sens!=null){ST.sec.sens[+t.dataset.sens]=Math.max(1,Math.min(100,+t.value||50));save()}
+ if(t.dataset.busv){const[k,i]=t.dataset.busv.split('.');ST.bus[k][+i]=k==='inF'?+t.value||0:Math.trunc(+t.value||0);save()}
+if(t.id==='crIp')ST.ip=t.value.trim();
  if(t.id==='crMbIp')ST.mb.ip=t.value.trim();if(t.id==='crMbPort')ST.mb.port=+t.value||502;if(t.id==='crTcpIp')ST.tcpPeer.ip=t.value.trim();if(t.id==='crTcpPort')ST.tcpPeer.port=+t.value||6001;if(t.id==='crTcpEcho')ST.tcpPeer.echo=t.checked;save()});
 /* ---- registro de alarmas y estado de la máquina ---- */
 let alTab='al';
 $('#crAl').onclick=()=>{dlg('<div style="display:flex;flex-direction:column;height:100%;padding:8px 16px 14px" id="crAlW"></div>','alarm');renderAlarm()};
 function alarmRows(){return[...(ST.estop?[['Parada de emergencia pulsada','Parada de emergencia']]:[]),...ST.alarms.map(a=>[a,/^Detección de colisión/.test(a)?'Detección de colisión':/^Colisión/.test(a)?'Colisión':/^Error/.test(a)?'Error del programa':'Controlador'])]}
 function stHtml(){const q=ST.q,qd=ST.qd||[0,0,0,0,0,0],qdd=ST.qdd||[0,0,0,0,0,0];let tau;try{tau=dyn(q,qd,qdd.map(v=>Math.max(-50,Math.min(50,v))))}catch{tau=[0,0,0,0,0,0]}const te=ST.tauExt||[0,0,0,0,0,0],T=thr();
- return`<table class="cr-tb"><thead><tr><th>Articulación</th><th>Ángulo (°)</th><th>Velocidad (°/s)</th><th>Par del modelo (N·m)</th><th>Par externo (N·m)</th><th>Umbral de colisión</th></tr></thead><tbody>
-  ${q.map((x,i)=>{const r=ST.coll?Math.min(1,Math.abs(te[i])/T[i]):0;return`<tr><td>J${i+1}</td><td class="n">${f1(x*r2d)}</td><td class="n">${f1(qd[i]*r2d)}</td><td class="n">${f1(tau[i])}</td><td class="n">${f1(te[i])}</td><td>${ST.coll?`<div class="cr-bar" title="${(r*100).toFixed(0)} %"><i class="${r>0.9?'x':r>0.6?'hi':''}" style="width:${(r*100).toFixed(0)}%"></i></div>`:tr('desactivada')}</td></tr>`}).join('')}</tbody></table>
-  <p>${tr('Velocidad del TCP:')} <b>${(ST.vtcp||0).toFixed(0)} mm/s</b> ${tr('· Movimientos en cola:')} <b>${QU.length+ACT.length}</b> ${tr('· Carga útil:')} <b>${ST.payload} kg</b> ${tr('· Detección de colisión:')} <b>${ST.coll?tr('nivel '+ST.coll):tr('desactivada')}</b></p>`}
+ return`<table class="cr-tb"><thead><tr><th>Articulación</th><th>Ángulo (°)</th><th>Velocidad (°/s)</th><th>Par del modelo (N·m)</th><th>Par externo (N·m)</th><th>Corriente (A)</th><th>Tensión (V)</th><th>Temperatura (°C)</th><th>Umbral de colisión</th></tr></thead><tbody>
+  ${q.map((x,i)=>{const r=ST.coll?Math.min(1,Math.abs(te[i])/T[i]):0;return`<tr><td>J${i+1}</td><td class="n">${f1(x*r2d)}</td><td class="n">${f1(qd[i]*r2d)}</td><td class="n">${f1(tau[i])}</td><td class="n">${f1(te[i])}</td><td class="n">${TH.I[i].toFixed(2)}</td><td class="n">${TH.V.toFixed(1)}</td><td class="n">${TH.T[i].toFixed(1)}</td><td>${ST.coll?`<div class="cr-bar" title="${(r*100).toFixed(0)} %"><i class="${r>0.9?'x':r>0.6?'hi':''}" style="width:${(r*100).toFixed(0)}%"></i></div>`:tr('desactivada')}</td></tr>`}).join('')}</tbody></table>
+  <p>${tr('Velocidad del TCP:')} <b>${(ST.vtcp||0).toFixed(0)} mm/s</b> ${tr('· Movimientos en cola:')} <b>${QU.length+ACT.length}</b> ${tr('· Carga útil:')} <b>${ST.payload} kg</b> ${tr('· Detección de colisión:')} <b>${ST.coll?tr('nivel '+ST.coll):tr('desactivada')}</b> ${tr('· Modo del robot (RobotMode):')} <b class="notr">${robotMode()}</b></p>`}
 function renderAlarm(){const w=$('#crAlW');if(!w)return;let h=`<div class="cr-stabs">${[['al','Alarma'],['st','Estado de la máquina']].map(([k,l])=>`<button data-alt="${k}" aria-pressed="${alTab===k}">${l}</button>`).join('')}</div>`;
- if(alTab==='al'){const R=alarmRows();h+=`<div class="cr-scroll"><table class="cr-tb"><thead><tr><th></th><th>Nivel</th><th>Tipo</th><th>Descripción</th></tr></thead><tbody>${R.length?R.map(([m,t])=>`<tr><td style="color:#e02b2b">⊗</td><td>0</td><td>${tr(t)}</td><td style="white-space:normal">${esc(tr(m))}</td></tr>`).join(''):`<tr><td colspan="4" class="cr-mut" style="text-align:center;padding:24px">${tr('No hay alarmas.')}</td></tr>`}</tbody></table></div>
+ if(alTab==='al'){const R=alarmRows();h+=`<div class="cr-scroll"><table class="cr-tb"><thead><tr><th></th><th>ID</th><th>Nivel</th><th>Tipo</th><th>Descripción</th><th>Solución</th></tr></thead><tbody>${R.length?R.map(([m,t])=>{const id=acode(m),c=id!=null?ALC[id]:null;return`<tr><td style="color:#e02b2b">⊗</td><td class="notr">${id??'—'}</td><td class="notr">${c?c[0]:'—'}</td><td>${tr(c?c[1]:t)}</td><td style="white-space:normal">${c?`<b>${esc(tr(c[2]))}</b><br>`:''}<span class="cr-mut">${esc(tr(m))}</span></td><td style="white-space:normal">${c?esc(tr(c[3])):''}</td></tr>`}).join(''):`<tr><td colspan="6" class="cr-mut" style="text-align:center;padding:24px">${tr('No hay alarmas.')}</td></tr>`}</tbody></table></div>
   <div class="cr-row" style="justify-content:center"><button class="cr-b pri" id="crClr"${ST.alarms.length?'':' disabled'}>Borrar alarma</button></div>`}
- else h+=`<div class="cr-scroll notr" id="crAlB">${stHtml()}</div><p class="cr-mut">Pares calculados con las masas y centros de masa del URDF oficial (gravedad + aceleración de los eslabones, sin rozamiento ni inercia de los motores). Las masas del URDF suman unos 12 kg, menos que los 25 kg del robot real, así que son valores aproximados.</p><p class="cr-mut">El robot real muestra aquí tensiones, corrientes y temperaturas de las articulaciones; no se simulan.</p>`;
+ else h+=`<div class="cr-scroll notr" id="crAlB">${stHtml()}</div><p class="cr-mut">Pares calculados con las masas y centros de masa del URDF oficial (gravedad + aceleración de los eslabones, sin rozamiento ni inercia de los motores). Las masas del URDF suman unos 12 kg, menos que los 25 kg del robot real, así que son valores aproximados.</p><p class="cr-mut">Corriente, tensión y temperatura son estimaciones del simulador: corriente = par / constante de par (10 N·m/A en J1–J3, 6 N·m/A en J4–J6) + 0,25 A en vacío; la temperatura sigue un modelo térmico sencillo desde 25 °C.</p>`;
  w.innerHTML=h}
 function alarmClick(e){const t=e.target.closest('[data-alt]');if(t){alTab=t.dataset.alt;renderAlarm();return}if(e.target.id==='crClr'){ST.alarms=[];log('Alarmas borradas');renderTop()}}
 const renderMon=()=>{if(dlgK==='alarm'&&alTab==='st'){const b=$('#crAlB');if(b)b.innerHTML=stHtml()}};
@@ -828,12 +974,142 @@ function liveUI(){const p=curPose(),qd=ST.q.map(v=>v*r2d);for(let i=0;i<6;i++){c
  const sig=ST.DO.join()+ST.DI.join()+ST.DIw.join()+ST.TDO.join()+ST.TDI.join()+ST.AO.join();if(sig!==ioSig){ioSig=sig;renderIO()}
  if(page==='script'&&RUN.on)gut();renderMon();if(RUN.on&&ST.side==='gv'&&!$('#crGV').contains(document.activeElement))renderGV()}
 
+/* ---------- v23: interfaz de lo que faltaba (procesos, Dobot+, E/S de seguridad, control remoto, ajustes) ---------- */
+(()=>{const st=document.createElement('style');st.textContent=`.cr-proc{flex:1;display:flex;min-height:0}.cr-prn{width:200px;flex:none;border-right:1px solid #e3e7ed;padding:10px 0;background:#fff}.cr-prn h3{margin:4px 16px 10px;font-size:15px}
+.cr-prn button{display:block;width:100%;text-align:left;border:0;background:none;padding:9px 18px;font-size:13px;color:#344154}.cr-prn button[aria-selected=true]{background:#eaf3ff;color:#1c6fd8;border-right:3px solid #2d86f0}.cr-prn button:disabled{color:#a7b0bc}
+.cr-prc{flex:1;overflow:auto;padding:12px 20px;background:#fff}.cr-prc h3{font-size:14px;margin:14px 0 6px}.cr-pre{background:#f6f8fb;border:1px solid #e3e7ed;border-radius:3px;padding:8px 10px;font:12px/1.5 ui-monospace,Menlo,Consolas,monospace;white-space:pre;overflow:auto}
+.cr-plug{display:flex;align-items:center;gap:10px;padding:8px 4px;border-bottom:1px solid #eef1f5}.cr-plug .ic{width:30px;height:30px;border-radius:6px;background:#eaf3ff;display:grid;place-items:center;color:#2d86f0;flex:none}.cr-plug b{display:block;font-size:13px}.cr-plug small{color:#6b7787}.cr-plug .cr-b{margin-left:auto}
+.cr-eb{display:flex;gap:10px;justify-content:center;margin:10px 0}.cr-eb button{width:74px;height:74px;border-radius:50%;border:3px solid #c9d6e6;background:#f4f8fd;font-size:12px;color:#344154}.cr-eb button:active{background:#d9e9ff}
+.cr-rem{display:grid;grid-template-columns:1fr 1fr;gap:4px 28px;background:#f6f8fb;border-radius:4px;padding:10px 14px}.cr-rem h4{margin:2px 0 6px;font-size:13px}.cr-rem div{display:flex;justify-content:space-between;align-items:center;gap:8px;font-size:12px;padding:2px 0}
+.cr-remb{background:#fff3d6;color:#8a5a00;border:1px solid #f0d28a;border-radius:3px;padding:2px 8px;font-size:12px}.cr .cr-cl{font-style:normal;font-size:10px;background:#ffffff33;border-radius:2px;padding:0 4px;margin-left:4px}
+.cr-rem select{width:120px;flex:none}.cr-rem input{flex:none}.cr-prc .cr-kv select{width:150px}.cr-conn .cr-cl{align-self:center;color:#fff;white-space:nowrap}
+.cr-sio{display:grid;grid-template-columns:60px 40px 1fr;gap:6px 8px;align-items:center;margin:6px 0}.cr-sio select{width:100%}
+.cr-gbar{display:flex;align-items:center;gap:8px;margin:6px 0}.cr-gbar input[type=range]{flex:1}`;root.appendChild(st)})();
+/* ---- cabecera: modo de control y nivel de colisión ---- */
+const MODEL={online:'En línea',io:'E/S remota',modbus:'Modbus remoto',tcp:'TCP/IP'};
+function renderHdr(){const em=$('.cr-conn em');if(em)em.innerHTML=`${tr(MODEL[ST.remote.mode])}`;const u=$('.cr-conn .tx');if(u){let c=$('#crCl');if(!c){c=document.createElement('i');c.id='crCl';c.className='cr-cl';em.before(c)}c.textContent=ST.coll?tr('Colisión')+' '+ST.coll:tr('Colisión desactivada')}
+ const b=$('#crRemB');if(b){b.hidden=!REM();b.textContent=tr('Modo remoto')+': '+tr(MODEL[ST.remote.mode])+' · '+tr('solo funciona la parada de emergencia')}}
+/* en los modos remotos solo funciona la parada de emergencia (como en el original) */
+const REMBLK='#crEn,#crGo,#crDb,#crPs,#crSp,#crStep,.cr-jr button,#crDragB,#crIniB,#crGrip,[data-pa="go"],[data-tr="go"],[data-tgo],[data-gk],[data-gact]';
+for(const ev of['click','pointerdown'])root.addEventListener(ev,e=>{if(!REM())return;const t=e.target.closest(REMBLK);if(!t)return;e.stopPropagation();e.preventDefault();if(ev==='click')log('Modo remoto activo: solo funciona la parada de emergencia. Cambia el modo en Ajustes › Control remoto.','warn')},true);
+/* ---- procesos: paletizado (bandejas) ---- */
+let trSel=0,trShow=true;const trM=new THREE.Group();G.add(trM);const trGeo=new THREE.SphereGeometry(0.006,10,8),trMat=new THREE.MeshBasicMaterial({color:0xff8c1a}),trMat1=new THREE.MeshBasicMaterial({color:0x2d86f0});
+function trMarkers(){while(trM.children.length)trM.remove(trM.children[0]);const t=ST.trays[trSel];if(!t||!trShow||page!=='proc'||!open)return;let tt;try{tt={d:t.d,P:t.P,tool:t.tool,user:t.user};const n=trayN(tt);
+  for(let k=1;k<=Math.min(n,400);k++){const p=trayPt(tt,k),T=K.mul(userM(t.user),p2m(p)),m=new THREE.Mesh(trGeo,k===1?trMat1:trMat);m.position.set(...K.pos(T));trM.add(m)}}catch{}}
+function newTray(){const b=curPose().map(v=>+v.toFixed(2)),o=[[0,0,0],[80,0,0],[80,80,0],[0,80,0],[0,0,80],[80,0,80],[80,80,80],[0,80,80]];let n=1;while(ST.trays.some(t=>t.name==='bandeja'+n))n++;
+ ST.trays.push({name:'bandeja'+n,d:[3,2],P:o.map(d=>[b[0]+d[0],b[1]+d[1],b[2]+d[2],b[3],b[4],b[5]]),tool:ST.tool,user:ST.user});trSel=ST.trays.length-1;save()}
+function renderProc(){if(page!=='proc')return;const L=ST.trays;if(trSel>=L.length)trSel=L.length-1;if(trSel<0)trSel=0;const t=L[trSel];
+ let h=`<h3>Paletizado · bandejas</h3><p class="cr-mut">Una bandeja es una matriz de puntos (1, 2 o 3 dimensiones) definida por sus esquinas. Las bandejas de esta página se crean solas al ejecutar cualquier proyecto; en el programa se usan con GetTrayPoint y GetTrayTotal o con los bloques de la categoría Bandeja. También se pueden crear desde el programa con CreateTray.</p>
+ <div class="cr-row"><button class="cr-b" data-tr="add">${svg(IC.add)}Nueva bandeja</button><button class="cr-b" data-tr="del"${t?'':' disabled'}>${svg(IC.del)}Borrar</button></div>
+ <table class="cr-tb"><thead><tr><th>Nombre</th><th>Tipo</th><th>Dimensiones</th><th>Puntos</th></tr></thead><tbody>${L.length?L.map((x,i)=>`<tr data-trr="${i}" class="${i===trSel?'sel':''}"><td class="notr">${esc(x.name)}</td><td class="notr">${x.d.length}D</td><td class="notr">${x.d.join(' × ')}</td><td class="notr">${trayN(x)}</td></tr>`).join(''):`<tr><td colspan="4" class="cr-mut" style="text-align:center;padding:16px">${tr('Sin datos')}</td></tr>`}</tbody></table>`;
+ if(t){const need=t.d.length===1?2:t.d.length===2?4:8;
+  h+=`<h3>${tr('Bandeja')} <span class="notr">${esc(t.name)}</span></h3><div class="cr-kv"><span>Nombre</span><input class="notr" data-tf="name" value="${esc(t.name)}" style="width:150px"><span>Tipo</span><select data-tf="type" class="notr">${[1,2,3].map(n=>`<option value="${n}"${t.d.length===n?' selected':''}>${n}D</option>`).join('')}</select>
+  <span>${tr(t.d.length===1?'Número de puntos':'Filas (dirección P1→P2)')}</span><input type="number" min="2" max="50" data-tf="d0" value="${t.d[0]}" style="width:90px">
+  ${t.d.length>1?`<span>${tr('Columnas (dirección P1→P4)')}</span><input type="number" min="2" max="50" data-tf="d1" value="${t.d[1]}" style="width:90px">`:''}
+  ${t.d.length>2?`<span>${tr('Capas (dirección P1→P5)')}</span><input type="number" min="2" max="50" data-tf="d2" value="${t.d[2]}" style="width:90px">`:''}
+  <span>${tr('Usuario / herramienta')}</span><span class="notr">${t.user} / ${t.tool}</span></div>
+  <p class="cr-mut">${tr(t.d.length===1?'P1 = primer punto, P2 = último.':t.d.length===2?'P1 = primera esquina, P2 = final de la primera fila, P3 = esquina opuesta, P4 = final de la primera columna.':'P1–P4 = esquinas de la capa de abajo (en el mismo orden que en 2D), P5–P8 = las mismas esquinas en la capa de arriba.')} ${tr('La orientación de todos los puntos es la de P1.')}</p>
+  <table class="cr-tb" style="width:auto"><thead><tr><th></th>${AXP.map(a=>`<th>${a}</th>`).join('')}<th></th></tr></thead><tbody>${t.P.slice(0,need).map((p,i)=>`<tr><td class="notr">P${i+1}</td>${p.map((v,k)=>`<td><input type="number" step="0.1" data-tp="${i}" data-k="${k}" value="${(+v).toFixed(2)}" style="width:76px"></td>`).join('')}<td style="white-space:nowrap"><button class="cr-b" data-tset="${i}">${tr('Posición actual')}</button> <button class="cr-b" data-tgo="${i}">${tr('Ir')}</button></td></tr>`).join('')}</tbody></table>
+  <div class="cr-row"><span>${tr('Comprobar el punto')}</span><input type="number" min="1" max="${trayN(t)}" id="crTrK" value="1" style="width:70px"><span class="cr-mut notr">/ ${trayN(t)}</span><button class="cr-b pri" data-tr="go">${tr('Ir al punto (MovJ)')}</button><label class="cr-mut"><input type="checkbox" id="crTrShow"${trShow?' checked':''}> ${tr('Mostrar los puntos en 3D')}</label></div>
+  <div class="cr-pre notr">-- ${esc(tr('Ejemplo de uso en un script'))}\nfor i = 1, GetTrayTotal("${esc(t.name)}") do\n  local P = GetTrayPoint("${esc(t.name)}", i)\n  MovJ(RelPointUser(P, {0, 0, 50, 0, 0, 0}))\n  MovL(P)\n  -- ${esc(tr('coger o dejar la pieza'))}\n  MovL(RelPointUser(P, {0, 0, 50, 0, 0, 0}))\nend</div>`}
+ $('#crProc').innerHTML=h;trMarkers()}
+const trGo=p=>{try{canMove();if(RUN.on||busyQ())throw new Error('El robot se está moviendo');const t=ST.trays[trSel];const q=ik(flangeOf({pose:p,tool:t.tool,user:t.user}),ST.q);if(!q)throw new Error('el punto no es alcanzable');enqueue(planJ(q))}catch(e){log(e.message,'warn')}};
+$('#crProc').addEventListener('click',e=>{const t=ST.trays[trSel],b=e.target.closest('button,[data-trr]');if(!b)return;
+ if(b.dataset.trr!=null){trSel=+b.dataset.trr;renderProc();return}const a=b.dataset.tr;
+ if(a==='add'){newTray();renderProc();return}if(a==='del'&&t){ST.trays.splice(trSel,1);trSel=Math.max(0,trSel-1);save();renderProc();return}
+ if(a==='go'&&t){const k=+$('#crTrK').value||1;try{trGo(trayPt({d:t.d,P:t.P},k))}catch(er){log(er.message,'warn')}return}
+ if(b.dataset.tset!=null&&t){const i=+b.dataset.tset;t.P[i]=curPose(t.tool,t.user).map(v=>+v.toFixed(3));if(i===0){t.tool=ST.tool;t.user=ST.user;t.P[0]=curPose().map(v=>+v.toFixed(3))}save();renderProc();return}
+ if(b.dataset.tgo!=null&&t)trGo(t.P[+b.dataset.tgo])});
+$('#crProc').addEventListener('change',e=>{const t=ST.trays[trSel],x=e.target;if(x.id==='crTrShow'){trShow=x.checked;trMarkers();return}if(!t)return;const f=x.dataset.tf;
+ if(f==='name'){const v=x.value.trim();if(!v||/^\d+$/.test(v)||ST.trays.some((o,i)=>i!==trSel&&o.name===v)){log('Nombre de bandeja no válido','warn')}else t.name=v}
+ if(f==='type'){const n=+x.value;t.d=[t.d[0]||3,t.d[1]||2,t.d[2]||2].slice(0,n).map(v=>Math.max(2,v))}
+ if(f&&/^d\d$/.test(f))t.d[+f[1]]=Math.max(2,Math.min(50,Math.round(+x.value)||2));
+ if(x.dataset.tp!=null)t.P[+x.dataset.tp][+x.dataset.k]=+x.value||0;save();renderProc()});
+/* ---- panel Dobot+: complemento de pinza eléctrica (genérica) y botones del extremo ---- */
+let plusAdd=false;const GACT=[['none','Ninguna'],['open','Abrir la pinza'],['close','Cerrar la pinza'],['toggle','Abrir / cerrar la pinza'],['point','Añadir un punto']];
+function renderPlus(){if(!open||ST.side!=='plus'||!ST.sideOn)return;let h='';
+ if(plusAdd||!ST.plug.grip){h=`${ST.plug.grip?`<button class="cr-b" data-pl="back">‹ ${tr('Volver')}</button>`:''}<h4 style="margin:8px 0">Añadir complementos</h4>
+  <div class="cr-plug"><span class="ic">${svg('<path d="M7 3v7l3 3v8M17 3v7l-3 3v8M7 10h10" fill="none" stroke="currentColor" stroke-width="2"/>')}</span><div><b>Pinza eléctrica (genérica)</b><small>Pinza de dos dedos con posición, fuerza y velocidad</small></div><button class="cr-b${ST.plug.grip?'':' pri'}" data-pl="grip">${tr(ST.plug.grip?'Desinstalar':'Instalar')}</button></div>
+  <p class="cr-mut">En el software original aquí se instalan los complementos de los fabricantes de pinzas, sensores y procesos. El simulador trae solo un complemento de pinza genérico, sin marcas.</p>`}
+ else{h=`<div class="cr-row" style="justify-content:space-between"><b>Pinza eléctrica (genérica)</b><button class="cr-b" data-pl="add">${svg(IC.add)}Añadir complementos</button></div>
+  <p>${tr('Estado')}: <b>${tr(ST.ginit?(ST.held?'objeto agarrado':'inicializada'):'sin inicializar')}</b></p>
+  <div class="cr-row"><button class="cr-b pri" data-gact="init">Inicializar</button><button class="cr-b" data-gact="open">Abrir</button><button class="cr-b" data-gact="close">Cerrar</button></div>
+  <div class="cr-gbar"><span style="width:90px">${tr('Posición')}</span><input type="range" min="0" max="1000" id="crGp" value="${ST.gpos}"><b class="notr" style="width:40px">${ST.gpos}</b></div>
+  <div class="cr-gbar"><span style="width:90px">${tr('Fuerza (%)')}</span><input type="range" min="20" max="100" id="crGf" value="${ST.gforce}"><b class="notr" style="width:40px">${ST.gforce}</b></div>
+  <div class="cr-gbar"><span style="width:90px">${tr('Velocidad (%)')}</span><input type="range" min="1" max="100" id="crGs" value="${ST.gspeed}"><b class="notr" style="width:40px">${ST.gspeed}</b></div>
+  <p class="cr-mut">1000 = abierta, 0 = cerrada. En el programa: GripperInit(), GripperMove(pos, fuerza, velocidad), GripperOpen(), GripperClose(), GripperState() o los bloques de la categoría «Pinza (Dobot+)».</p>
+  <h4 style="margin:12px 0 4px">Botones del extremo</h4><p class="cr-mut">Los dos botones del extremo del brazo ejecutan la acción que se elija aquí.</p>
+  <div class="cr-kv" style="grid-template-columns:120px 1fr"><span>${tr('Complemento')}</span><span>${tr('Pinza eléctrica (genérica)')}</span>${[0,1].map(i=>`<span>${tr('Botón')} ${i+1}</span><select data-gk="${i}">${GACT.map(([k,l])=>`<option value="${k}"${ST.keys[i]===k?' selected':''}>${tr(l)}</option>`).join('')}</select>`).join('')}</div>
+  <div class="cr-eb"><button data-gkb="0">${tr('Botón')} 1</button><button data-gkb="1">${tr('Botón')} 2</button></div>`}
+ $('#crPlus').innerHTML=h}
+function gAct(a){if(a==='none')return;if(a==='point'){if($('#crPtsP').hidden&&(page==='blocks'||page==='script'))$('#crPtsB').click();const b=$('[data-pa="add"]');if(b)b.click();return}
+ if(RUN.on){log('Hay un programa en marcha','warn');return}if(!ST.ginit){log('La pinza no está inicializada','warn');return}gripMove(a==='open'?1000:a==='close'?0:(ST.gpos>500?0:1000));renderPlus()}
+$('#crPlus').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;const p=b.dataset.pl;
+ if(p==='grip'){ST.plug.grip=!ST.plug.grip;if(!ST.plug.grip)ST.ginit=false;plusAdd=false;log(ST.plug.grip?'Complemento instalado: pinza eléctrica':'Complemento desinstalado');save();BL.tb();renderPlus();return}
+ if(p==='add'){plusAdd=true;renderPlus();return}if(p==='back'){plusAdd=false;renderPlus();return}
+ const g=b.dataset.gact;if(g){if(RUN.on){log('Hay un programa en marcha','warn');return}if(g==='init'){ST.ginit=true;gripMove(1000);log('Pinza inicializada')}else gAct(g);renderPlus();return}
+ if(b.dataset.gkb!=null)gAct(ST.keys[+b.dataset.gkb])});
+$('#crPlus').addEventListener('change',e=>{const x=e.target;if(x.dataset.gk!=null){ST.keys[+x.dataset.gk]=x.value;save();return}
+ if(x.id==='crGp'){if(!ST.ginit||RUN.on){log(RUN.on?'Hay un programa en marcha':'La pinza no está inicializada','warn');renderPlus();return}gripMove(+x.value)}if(x.id==='crGf')ST.gforce=+x.value;if(x.id==='crGs')ST.gspeed=+x.value;save();renderPlus()});
+/* ---- E/S de seguridad (pestaña del panel E/S) ---- */
+let sioMod=false;
+function safeHtml(){return`<div class="cr-row" style="justify-content:space-between"><b>Entradas</b><button class="cr-b${sioMod?' pri':''}" data-sio="mod">${tr(sioMod?'Guardar':'Modificar')}</button></div>
+ <div class="cr-sio">${SIN.map((n,i)=>`<span class="notr">${n}</span><button class="cr-dot${siVal(i)?' on':''}${SAF.wired.has(i)?' w':''}" data-si="${i}" title="${tr(SAF.wired.has(i)?'Llega por el cableado de la célula':'Haz clic para abrir o cerrar el contacto (simulación)')}"></button><select data-sif="${i}"${sioMod?'':' disabled'}>${SIF.map(([k,l])=>`<option value="${k}"${ST.siFn[i]===k?' selected':''}>${tr(l)}</option>`).join('')}</select>`).join('')}</div>
+ <div class="cr-sh">Salidas</div><div class="cr-sio">${SON.map((n,i)=>`<span class="notr">${n}</span><span class="cr-dot${soVal(i)?' on':''}"></span><select data-sof="${i}"${sioMod?'':' disabled'}>${SOF.map(([k,l])=>`<option value="${k}"${ST.soFn[i]===k?' selected':''}>${tr(l)}</option>`).join('')}</select>`).join('')}</div>
+ <p class="cr-mut">Parada de emergencia y parada de protección: contacto normalmente cerrado (actúan con la entrada en OFF). Modo reducido: actúa con la entrada en ON y limita la velocidad al ${REDSPD} %. Si hay una entrada de rearme, la parada de protección se rearma con su flanco de subida; si no, se rearma sola al cerrar el contacto.</p>
+ <p class="cr-mut">En Instalación › Escena › Cableado de E/S de la célula aparecen como «CR5 · SI_02»… y «CR5 · SO_03»…, por ejemplo para unir el escáner láser con la parada de protección.</p>
+ <p class="cr-mut">${tr('Estado:')} ${[SAF.ues&&tr('parada de emergencia del usuario'),SAF.ps&&tr('parada de protección'),SAF.red&&tr('modo reducido')].filter(Boolean).join(' · ')||tr('normal')}</p>`}
+$('#crIO').addEventListener('click',e=>{const b=e.target.closest('[data-si],[data-sio]');if(!b)return;e.stopImmediatePropagation();if(b.dataset.sio){sioMod=!sioMod;if(!sioMod)save();renderIO();return}const i=+b.dataset.si;if(SAF.wired.has(i))return;ST.SI[i]=ST.SI[i]?0:1;save();renderIO()},true);
+$('#crIO').addEventListener('change',e=>{const x=e.target;if(x.dataset.sif!=null){ST.siFn[+x.dataset.sif]=x.value;save();renderIO()}if(x.dataset.sof!=null){ST.soFn[+x.dataset.sof]=x.value;save();renderIO()}});
+/* ---- ajustes: control remoto con la consola Dashboard ---- */
+let remEdit=false,remTmp=null,remPend=null;
+function remoteHtml(){const R=remEdit?remTmp:ST.remote,mode=remPend??ST.remote.mode,io=mode==='io',mb=mode==='modbus',dis=remEdit?'':' disabled';
+ const sel=(k,v,isIn)=>io?`<select data-rk="${isIn?'io':'ioOut'}.${k}"${dis}><option value="0"${v?'':' selected'}>${tr('Reservado')}</option>${Array.from({length:16},(_,i)=>`<option value="${i+1}"${v===i+1?' selected':''}>${isIn?'DI':'DO'}_${String(i+1).padStart(2,'0')}</option>`).join('')}</select>`
+  :`<input type="number" min="-1" max="15" data-rk="${isIn?'mb':'mbOut'}.${k}" value="${v}" style="width:60px"${dis}>`;
+ let h=`<h3>Control remoto</h3><div class="cr-kv"><span>Modo actual</span><select id="crRmMode">${Object.entries(MODEL).map(([k,l])=>`<option value="${k}"${mode===k?' selected':''}>${tr(l)}</option>`).join('')}</select>
+  ${io||mb?`<span>Proyecto que se ejecuta</span><select id="crRmProj" class="notr"><option value=""></option>${ST.projects.map(p=>`<option${p.name===R.proj?' selected':''}>${esc(p.name)}</option>`).join('')}</select>`:''}</div>`;
+ if(io||mb){h+=`<div class="cr-row" style="justify-content:space-between"><b>${tr(io?'Configuración de E/S':'Configuración de Modbus')}</b><button class="cr-b${remEdit?' pri':''}" id="crRmMod">${tr(remEdit?'Guardar':'Modificar')}</button></div>
+  <div class="cr-rem"><div style="display:block"><h4>${tr(io?'Configuración de DI':'Direcciones de bobinas (esclavo propio)')}</h4>${RDI.map(([k,l])=>`<div><span>${tr(l)}</span>${sel(k,io?R.io[k]:R.mb[k],true)}</div>`).join('')}
+   <div><span>${tr('Modo de disparo')}</span><select data-rk="trig"${dis}><option value="rise"${R.trig!=='fall'?' selected':''}>${tr('Flanco de subida')}</option><option value="fall"${R.trig==='fall'?' selected':''}>${tr('Flanco de bajada')}</option></select></div></div>
+   <div style="display:block"><h4>${tr(io?'Configuración de DO':'Direcciones de entradas discretas (esclavo propio)')}</h4>${RDO.map(([k,l])=>`<div><span>${tr(l)}</span>${sel(k,io?R.ioOut[k]:R.mbOut[k],false)}</div>`).join('')}</div></div>
+  <p class="cr-mut">${tr(io?'Las entradas pueden venir del cableado de la célula (botones, robots UR) o forzarse en el panel E/S. «Parada» detiene el programa y deshabilita el robot.':'El maestro Modbus escribe las bobinas del esclavo propio del controlador (127.0.0.1:502) y lee el estado en sus entradas discretas. En el simulador puedes hacer de maestro desde el panel Modbus (equipo «Esclavo propio»). -1 = reservado.')}</p>`}
+ if(mode==='tcp')h+=`<p class="cr-mut">En el robot real un PC o un PLC abre una conexión TCP con el puerto 29999 (Dashboard) y envía órdenes de texto; cada respuesta tiene la forma «ErrorID,{valores},Orden(...);». Aquí puedes escribir esas mismas órdenes.</p>
+  <div class="cr-term notr" id="crDash">${DASH.slice(-120).map(l=>`<div class="${l.d}">${l.d==='out'?'→':'←'} ${esc(l.s)}</div>`).join('')||`<span class="cr-mut">EnableRobot() · GetPose() · MovJ(pose={-400,0,250,180,0,90}) · RobotMode() · DO(1,1) · RunScript(ejemplo_script)</span>`}</div>
+  <div class="cr-row"><input id="crDashIn" class="notr" placeholder="EnableRobot()" style="flex:1"><button class="cr-b pri" id="crDashGo">Enviar</button></div>
+  <p class="cr-mut">${tr('Órdenes disponibles')}: <span class="notr">EnableRobot, DisableRobot, ClearError, ResetRobot, Stop, PowerOn, RunScript, Pause, Continue, EmergencyStop, RobotMode, GetPose, GetAngle, GetErrorID, SpeedFactor, User, Tool, SetPayload, AccJ, AccL, VelJ, VelL, CP, SetCollisionLevel, DO, DOInstant, GetDO, ToolDO, GetToolDO, AO, GetAO, DI, ToolDI, AI, ToolAI, MovJ, MovL, JointMovJ, Arc, Circle, RelMovJUser, RelMovLUser, RelMovJTool, RelMovLTool, RelJointMovJ, Sync, PositiveKin, InverseKin, StartDrag, StopDrag, GetInputBool…</span></p>`;
+ if(mode==='online')h+=`<p class="cr-mut">${tr('Modo por defecto: el robot se maneja desde este entorno.')}</p>`;
+ h+=`<div class="cr-row" style="justify-content:flex-end"><button class="cr-b pri" id="crRmApply"${remEdit||remPend==null||remPend===ST.remote.mode?' disabled':''}>Aplicar</button></div><p class="cr-mut">Estado: <b>${tr(MODEL[ST.remote.mode])}</b>${REM()?' · '+tr('solo funciona la parada de emergencia'):''}</p>`;return h}
+function busHtml(){const B=ST.bus,bits=(k,w)=>`<div class="cr-io2">${B[k].map((v,i)=>`<div><span class="notr">${i}</span><button class="cr-dot${v?' on':''}" ${w?`data-bus="${k}.${i}"`:'disabled'}></button></div>`).join('')}</div>`,
+  nums=(k,w)=>`<div class="cr-io2">${B[k].map((v,i)=>`<div><span class="notr">${i}</span>${w?`<input type="number" step="${k==='inF'?'0.01':'1'}" data-busv="${k}.${i}" value="${v}" style="width:80px">`:`<b class="notr">${k==='outF'?(+v).toFixed(3):v}</b>`}</div>`).join('')}</div>`;
+ return`<p class="cr-mut">El controlador real puede ser esclavo PROFINET o EtherNet/IP: el PLC escribe las entradas y lee las salidas. El programa las usa con GetInputBool/Int/Float, GetOutputBool/Int/Float y SetOutputBool/Int/Float (o con los bloques de la categoría Bus). Aquí tú haces de PLC: cambia las entradas y mira las salidas. No está unido al puente PLCSIM de los UR.</p>
+ <div class="cr-sh">Entradas bool (0–63) · PLC → robot</div>${bits('inB',1)}<div class="cr-sh">Entradas int (0–23)</div>${nums('inI',1)}<div class="cr-sh">Entradas float (0–23)</div>${nums('inF',1)}
+ <div class="cr-sh">Salidas bool (0–63) · robot → PLC</div>${bits('outB',0)}<div class="cr-sh">Salidas int (0–23)</div>${nums('outI',0)}<div class="cr-sh">Salidas float (0–23)</div>${nums('outF',0)}`}
+/* ---- ajustes: firmware, calibración del origen e identificación automática ---- */
+function fwHtml(){return`<h3>Actualización de firmware</h3><div class="cr-kv"><span>${tr('Controlador')}</span><b>${tr('Controlador virtual CR5')}</b><span>${tr('Versión')}</span><b>${tr('simulador CR5')} v23</b><span>${tr('Servos')}</span><b>${tr('simulados')}</b></div>
+ <div class="cr-row"><button class="cr-b pri" id="crFw">Buscar actualizaciones</button></div><p class="cr-mut" id="crFwR"></p><p class="cr-mut">En el robot real se carga aquí el paquete de firmware del fabricante. El simulador no tiene firmware que actualizar.</p>`}
+function homeCalHtml(){return`<h3>Calibración del origen</h3><p>${tr('Sirve para volver a fijar la posición cero de las articulaciones (por ejemplo después de cambiar un motor). Hay que deshabilitar el robot y llevar cada articulación a la marca de cero.')}</p>
+ <div class="cr-row"><button class="cr-b pri" id="crHc"${ST.en?' disabled':''}>Calibrar el origen</button>${ST.en?`<span class="cr-mut">${tr('Deshabilita antes el robot.')}</span>`:''}</div><p class="cr-mut" id="crHcR"></p>`}
+function autoIdHtml(){const r=AUTOID&&AUTOID.res;return`<h3>Identificación automática</h3><p>${tr('Identificación de la carga: el robot mueve J5 y J6 y calcula la masa y el centro de masas de lo que lleva en la brida. Deja espacio libre alrededor de la pinza.')}</p>
+ <div class="cr-row"><button class="cr-b pri" id="crAid"${AUTOID&&AUTOID.run?' disabled':''}>${tr(AUTOID&&AUTOID.run?'Identificando…':'Empezar')}</button></div>
+ ${r?`<div class="cr-kv"><span>${tr('Carga (kg)')}</span><b class="notr">${r.m}</b><span>${tr('Centro de masas')} X, Y, Z (mm)</span><b class="notr">${r.c.join(', ')}</b></div><div class="cr-row"><button class="cr-b pri" id="crAidOk">${tr('Aplicar a los parámetros de carga')}</button></div>`:''}
+ <p class="cr-mut">${tr('En el simulador la carga real es la pinza (0,35 kg) más el cubo que lleve (0,05 kg).')}</p>`}
+/* ---- ajustes de seguridad: pestañas que faltaban ---- */
+function secHtml(t){const S=ST.sec;
+ if(t==='brake')return`<p class="cr-mut" style="color:#b26a00">⚠ ${tr('Para soltar el freno hay que sujetar la articulación, porque cae por su peso.')}</p><div class="cr-jv">${S.brake.map((b,i)=>`<span class="notr">J${i+1}</span><button class="cr-sw${b?' on':''}" data-brk="${i}"${ST.en?' disabled':''} aria-pressed="${!!b}"></button>`).join('')}</div>
+  <p class="cr-mut">${tr(ST.en?'Solo se puede con el robot deshabilitado.':'En el simulador la articulación no cae; el freno se vuelve a cerrar al habilitar el robot.')}</p>`;
+ if(t==='inst')return`<div class="cr-kv"><span>${tr('Ángulo de inclinación (°)')}</span><input type="number" step="0.1" data-sec="slope" value="${S.slope}" style="width:90px"${ST.en?' disabled':''}><span>${tr('Ángulo de giro (°)')}</span><input type="number" step="0.1" data-sec="rot" value="${S.rot}" style="width:90px"${ST.en?' disabled':''}></div>
+  <p class="cr-mut">${tr('Inclinación = giro alrededor del eje X del robot; giro = alrededor del eje Z. Solo con el robot deshabilitado. En el simulador el CR5 está siempre sobre la mesa; estos valores se guardan pero no cambian la escena.')}</p>`;
+ if(t==='sens')return`<p>${tr('Sensibilidad de cada articulación en modo arrastre: cuanto más baja, más resistencia.')}</p><div class="cr-jv">${S.sens.map((v,i)=>`<span class="notr">J${i+1}</span><input type="number" min="1" max="100" data-sens="${i}" value="${v}" style="width:70px">`).join('')}</div><p class="cr-mut">${tr('En el simulador el arrastre se hace con el ratón y no depende de este valor.')}</p>`;
+ if(t==='adv')return`<p class="cr-mut">⚠ TrueMotion: ${tr('con la función activada la trayectoria de transición entre órdenes cartesianas es igual a cualquier velocidad.')} DynamicsOptimal: ${tr('usa el par máximo de cada articulación para limitar la aceleración.')} Compensation: ${tr('mejora la precisión del TCP con cambios grandes de orientación.')}</p>
+  ${ST.mgr?`<div class="cr-kv" style="grid-template-columns:160px 1fr">${[['tm','TrueMotion'],['dyn','DynamicsOptimal'],['comp','Compensation']].map(([k,l])=>`<b class="notr">${l}</b><button class="cr-sw${S.adv[k]?' on':''}" data-adv="${k}" aria-pressed="${!!S.adv[k]}"></button>`).join('')}</div><p class="cr-mut">${tr('En el simulador estas opciones se guardan pero no cambian el movimiento.')}</p>`
+  :`<p>${tr('Hace falta la contraseña de administrador (por defecto 888888).')}</p><div class="cr-row"><input type="password" id="crMgrPw" style="width:140px"><button class="cr-b pri" id="crMgrOk">${tr('Aceptar')}</button></div>`}`;return''}
+
 /* ---------- bloques (categorías como en el software original: Evento, Control, Operador, Cadena, Personalizado, E/S, Movimiento, Modbus, TCP) ---------- */
 const BL=(()=>{const CDN='https://cdn.jsdelivr.net/npm/blockly@11.2.2/';let ld=null,ws=null,lang=null,busy=false,theme=null,cur=null;
  const loadJs=u=>new Promise((res,rej)=>{const s=document.createElement('script');s.src=u;s.onload=res;s.onerror=()=>rej(new Error(u));document.head.appendChild(s)});
  const T=s=>tr(s);
- const COL={ev:'#ffbf00',ct:'#ffab19',op:'#59c059',st:'#5cb1d6',cu:'#ff8c1a',io:'#2bb3a0',mv:'#4c97ff',mb:'#9966ff',tcp:'#0fbd8c'};
- const CATS=[['Evento','ev'],['Control','ct'],['Operador','op'],['Cadena','st'],['Personalizado','cu'],['E/S','io'],['Movimiento','mv'],['Modbus','mb'],['TCP','tcp']];
+ const COL={ev:'#ffbf00',ct:'#ffab19',op:'#59c059',st:'#5cb1d6',cu:'#ff8c1a',io:'#2bb3a0',mv:'#4c97ff',mb:'#9966ff',tcp:'#0fbd8c',bus:'#5b67a5',tray:'#d65cd6',grip:'#e0603a'};
+ const CATS=[['Evento','ev'],['Control','ct'],['Operador','op'],['Cadena','st'],['Personalizado','cu'],['E/S','io'],['Movimiento','mv'],['Modbus','mb'],['Bus','bus'],['TCP','tcp'],['Bandeja','tray'],['Pinza (Dobot+)','grip']];
  function ptOpts(){return ST.points.length?ST.points.map(p=>[p.alias?`${p.name} (${p.alias})`:p.name,p.name]):[['P1','P1']]}
  function defs(){const B=Blockly,L=window.lua.luaGenerator,O=window.lua.Order;const ON=[[T('ON'),'ON'],[T('OFF'),'OFF']],num=(v,mn,mx)=>new B.FieldNumber(v,mn,mx),txt=v=>new B.FieldTextInput(v),vr=n=>new B.FieldVariable(n);
   const mk=(type,col,fn,gen,shape='stmt')=>{B.Blocks[type]={init(){fn(this);this.setColour(col);if(shape==='stmt'){this.setPreviousStatement(true);this.setNextStatement(true)}else if(shape==='hat'){this.setNextStatement(true);this.hat='cap'}else this.setOutput(true,shape)}};L.forBlock[type]=gen};
@@ -890,7 +1166,25 @@ const BL=(()=>{const CDN='https://cdn.jsdelivr.net/npm/blockly@11.2.2/';let ld=n
   mk('cr_tcp_read',TC,b=>b.appendDummyInput().appendField(T('recibir de')).appendField(vr('socket'),'V').appendField(T('en la variable')).appendField(vr('mensaje'),'M').appendField(T('tiempo máximo')).appendField(num(0,0),'TO').appendField('s'),
    b=>`_err, ${L.getVariableName(b.getFieldValue('M'))} = TCPRead(${V(b)}, ${+b.getFieldValue('TO')}, "string")\n`);
   mk('cr_tcp_close',TC,b=>b.appendDummyInput().appendField(T('cerrar socket')).appendField(vr('socket'),'V'),b=>`TCPDestroy(${V(b)})\n`);
-  L.STATEMENT_PREFIX='HL(%1)\n';L.addReservedWords('HL,_err,Sync,CP,DOInstant,ToolDOInstant,Tool,User,ModbusCreate,ModbusClose,GetInBits,GetCoils,SetCoils,GetInRegs,GetHoldRegs,SetHoldRegs,TCPCreate,TCPStart,TCPRead,TCPWrite,TCPDestroy,SetCollisionLevel,MovJ,MovL,Arc,Circle,JointMovJ,RelMovLUser,RelMovLTool,RelJointMovJ,RelPointUser,RelPointTool,GetPose,GetAngle,DO,DI,ToolDO,ToolDI,AI,AO,Sleep,Wait,Pause,SpeedFactor,VelJ,VelL,AccJ,AccL,ON,OFF,'+ST.points.map(p=>p.name+(p.alias?','+p.alias:'')).join(','));
+  /* Bus */
+  const BT=[['bool','Bool'],['int','Int'],['float','Float']];
+  mk('cr_bus_get',COL.bus,b=>b.appendDummyInput().appendField(T('leer bus')).appendField(new B.FieldDropdown([[T('entrada'),'Input'],[T('salida'),'Output']]),'D').appendField(new B.FieldDropdown(BT.map(([k,l])=>[l,l])),'K').appendField(T('dirección')).appendField(num(0,0,63),'A'),b=>[`Get${b.getFieldValue('D')}${b.getFieldValue('K')}(${+b.getFieldValue('A')})`,O.HIGH],'Number');
+  mk('cr_bus_set',COL.bus,b=>{b.appendValueInput('X').appendField(T('escribir salida de bus')).appendField(new B.FieldDropdown(BT.map(([k,l])=>[l,l])),'K').appendField(T('dirección')).appendField(num(0,0,63),'A').appendField('=');b.setInputsInline(true)},b=>`SetOutput${b.getFieldValue('K')}(${+b.getFieldValue('A')}, ${L.valueToCode(b,'X',O.NONE)||0})\n`);
+  /* Bandeja */
+  const TR=COL.tray;
+  mk('cr_tray_create',TR,b=>{b.appendDummyInput().appendField(T('crear bandeja')).appendField(txt('t1'),'N').appendField(new B.FieldDropdown([['1D','1'],['2D','2'],['3D','3']]),'D').appendField(num(3,2,50),'R').appendField('×').appendField(num(2,2,50),'C').appendField('×').appendField(num(2,2,50),'L');
+   const d=b.appendDummyInput().appendField(T('esquinas'));for(let i=1;i<=8;i++)d.appendField('P'+i).appendField(new B.FieldDropdown(ptOpts),'P'+i);b.setTooltip(T('1D: P1–P2 · 2D: P1–P4 · 3D: P1–P8. Las demás esquinas no se usan.'))},
+   b=>{const n=+b.getFieldValue('D'),dims=[b.getFieldValue('R'),b.getFieldValue('C'),b.getFieldValue('L')].slice(0,n).map(Number),np=n===1?2:n===2?4:8;return`CreateTray(${S(b.getFieldValue('N'))}, {${dims.join(', ')}}, {${Array.from({length:np},(_,i)=>b.getFieldValue('P'+(i+1))).join(', ')}})\n`});
+  mk('cr_tray_total',TR,b=>b.appendDummyInput().appendField(T('número de puntos de la bandeja')).appendField(txt('t1'),'N'),b=>[`GetTrayTotal(${S(b.getFieldValue('N'))})`,O.HIGH],'Number');
+  mk('cr_tray_move',TR,b=>{b.appendValueInput('I').setCheck('Number').appendField(new B.FieldDropdown([['MovJ','MovJ'],['MovL','MovL']]),'M').appendField(T('al punto de la bandeja')).appendField(txt('t1'),'N').appendField(T('desplazado Z')).appendField(num(0),'Z').appendField('mm').appendField(T('número'));b.setInputsInline(true)},
+   b=>{const z=+b.getFieldValue('Z'),pt=`GetTrayPoint(${S(b.getFieldValue('N'))}, ${L.valueToCode(b,'I',O.NONE)||1})`;return`${b.getFieldValue('M')}(${z?`RelPointUser(${pt}, {0, 0, ${z}, 0, 0, 0})`:pt})\n`});
+  /* Pinza (Dobot+) */
+  const GC=COL.grip;
+  mk('cr_g_init',GC,b=>b.appendDummyInput().appendField(T('inicializar la pinza')),()=>'GripperInit()\n');
+  mk('cr_g_move',GC,b=>b.appendDummyInput().appendField(T('mover la pinza a la posición')).appendField(num(500,0,1000),'P').appendField(T('fuerza')).appendField(num(50,20,100),'F').appendField('%').appendField(T('velocidad')).appendField(num(50,1,100),'V').appendField('%'),b=>`GripperMove(${+b.getFieldValue('P')}, ${+b.getFieldValue('F')}, ${+b.getFieldValue('V')})\n`);
+  mk('cr_g_oc',GC,b=>b.appendDummyInput().appendField(T('pinza')).appendField(new B.FieldDropdown([[T('abrir'),'Open'],[T('cerrar'),'Close']]),'A'),b=>`Gripper${b.getFieldValue('A')}()\n`);
+  mk('cr_g_state',GC,b=>{b.appendDummyInput().appendField(T('estado de la pinza'));b.setTooltip(T('0 = sin inicializar, 1 = en posición, 2 = objeto agarrado'))},()=>['GripperState()',O.HIGH],'Number');
+  L.STATEMENT_PREFIX='HL(%1)\n';L.addReservedWords('HL,_err,Sync,CP,DOInstant,ToolDOInstant,Tool,User,ModbusCreate,ModbusClose,GetInBits,GetCoils,SetCoils,GetInRegs,GetHoldRegs,SetHoldRegs,TCPCreate,TCPStart,TCPRead,TCPWrite,TCPDestroy,CreateTray,GetTrayPoint,GetTrayTotal,GetInputBool,GetInputInt,GetInputFloat,GetOutputBool,GetOutputInt,GetOutputFloat,SetOutputBool,SetOutputInt,SetOutputFloat,GripperInit,GripperMove,GripperOpen,GripperClose,GripperState,SetCollisionLevel,MovJ,MovL,Arc,Circle,JointMovJ,RelMovLUser,RelMovLTool,RelJointMovJ,RelPointUser,RelPointTool,GetPose,GetAngle,DO,DI,ToolDO,ToolDI,AI,AO,Sleep,Wait,Pause,SpeedFactor,VelJ,VelL,AccJ,AccL,ON,OFF,'+ST.points.map(p=>p.name+(p.alias?','+p.alias:'')).join(','));
   const dk=c=>'#'+[1,3,5].map(i=>Math.round(parseInt(c.slice(i,i+2),16)*0.8).toString(16).padStart(2,'0')).join(''),bs=c=>({colourPrimary:c,colourSecondary:c,colourTertiary:dk(c)});
   theme=B.Theme.defineTheme('crpro',{base:B.Themes.Classic,blockStyles:{logic_blocks:bs(COL.op),math_blocks:bs(COL.op),loop_blocks:bs(COL.ct),text_blocks:bs(COL.st),variable_blocks:bs(COL.cu),variable_dynamic_blocks:bs(COL.cu),procedure_blocks:bs('#ff6680'),list_blocks:bs(COL.st)},
    componentStyles:{toolboxBackgroundColour:'#ffffff',flyoutBackgroundColour:'#f7f9fb',flyoutOpacity:1,workspaceBackgroundColour:'#ffffff'},fontStyle:{family:'"Segoe UI",system-ui,sans-serif',size:11}})}
@@ -903,7 +1197,10 @@ const BL=(()=>{const CDN='https://cdn.jsdelivr.net/npm/blockly@11.2.2/';let ld=n
    c('io',['cr_do','cr_dox','cr_di','cr_wait_di','cr_grip','cr_tdo','cr_tdi','cr_ai',{kind:'block',type:'cr_ao',inputs:{X:nb(5)}}]),
    c('mv',['cr_movj','cr_movl','cr_movj_off','cr_movl_off','cr_arc','cr_circle','cr_rel','cr_relj','cr_speed','cr_cp','cr_frame','cr_sync','cr_pose','cr_angle']),
    c('mb',['cr_mb_create',{kind:'block',type:'cr_mb_set',inputs:{X:nb(1)}},'cr_mb_get','cr_mb_close']),
-   c('tcp',['cr_tcp_create','cr_tcp_start',{kind:'block',type:'cr_tcp_send',inputs:{X:tb('hola')}},'cr_tcp_read','cr_tcp_close'])]}}
+   c('bus',[{kind:'block',type:'cr_bus_set',inputs:{X:nb(1)}},'cr_bus_get']),
+   c('tcp',['cr_tcp_create','cr_tcp_start',{kind:'block',type:'cr_tcp_send',inputs:{X:tb('hola')}},'cr_tcp_read','cr_tcp_close']),
+   c('tray',['cr_tray_create','cr_tray_total',{kind:'block',type:'cr_tray_move',inputs:{I:nb(1)}}]),
+   ...(ST.plug.grip?[c('grip',['cr_g_init','cr_g_move','cr_g_oc','cr_g_state'])]:[])]}}
  function demo(){const s=(type,fields,next)=>({type,fields,...(next?{next:{block:next}}:{})});const chain=a=>a.reduceRight((n,b)=>({...b,...(n?{next:{block:n}}:{})}),null);
   const body=chain([s('cr_movj',{P:'P1'}),s('cr_movj_off',{P:'P2',X:0,Y:0,Z:160}),s('cr_movl_off',{P:'P2',X:0,Y:0,Z:80}),s('cr_grip',{V:'ON'}),s('cr_movl_off',{P:'P2',X:0,Y:0,Z:160}),
    s('cr_movj_off',{P:'P3',X:0,Y:0,Z:80}),s('cr_movl',{P:'P3'}),s('cr_grip',{V:'OFF'}),s('cr_movl_off',{P:'P3',X:0,Y:0,Z:80}),s('cr_movj',{P:'P1'})]);
@@ -922,14 +1219,14 @@ const BL=(()=>{const CDN='https://cdn.jsdelivr.net/npm/blockly@11.2.2/';let ld=n
   const th=[];for(const b of tops)if(b.type==='cr_thread'){L.init(ws);let x=procs()+L.blockToCode(b);th.push(L.finish(x))}ST.blocksThr=th.slice(0,MAXSUB);ST.blocksLua=c}
  function reload(){if(!ws)return;cur=ST.projects[ST.pj];busy=true;try{ws.clear();Blockly.serialization.workspaces.load(ST.blocks||demo(),ws)}catch{}busy=false;gen()}
  function reset(){if(ws){busy=true;ws.clear();Blockly.serialization.workspaces.load(demo(),ws);busy=false;ST.blocks=Blockly.serialization.workspaces.save(ws);gen()}}
- const BLo={show,gen,reset,reload,refreshPts:()=>{},ws:null,relang:()=>{if(ws&&page==='blocks'&&open)show()}};return BLo})();
+ const BLo={show,gen,reset,reload,tb:()=>{if(ws){try{ws.updateToolbox(toolbox());dots()}catch{}}},refreshPts:()=>{},ws:null,relang:()=>{if(ws&&page==='blocks'&&open)show()}};return BLo})();
 const genLua=()=>BL.gen();
-window.addEventListener('ur3lang',()=>{BL.relang();renderTop();renderJog();renderRun();if(open){renderSide();if(page==='home')renderHome();else renderProg()}if(dlgK==='set')renderSetPg();if(dlgK==='alarm')renderAlarm()});
+window.addEventListener('ur3lang',()=>{BL.relang();renderTop();renderJog();renderRun();if(open){renderSide();if(page==='home')renderHome();else if(page==='proc')renderProc();else renderProg()}if(dlgK==='set')renderSetPg();if(dlgK==='alarm')renderAlarm()});
 window.addEventListener('resize',()=>{if(BL.ws&&open)Blockly.svgResize(BL.ws)});
 /* ---------- abrir / cerrar ---------- */
 function openEnv(){if(open)return;open=true;root.hidden=false;renderTop();renderJog();renderSide();renderLog();show(logs.length?(page==='home'?'home':'prog'):'home');if(!logs.length)log('Entorno del CR5 listo. Habilita el robot (botón de arriba a la derecha), abre un proyecto y pulsa «Ejecutar».')}
 function close(){open=false;root.hidden=true;$('#crMenu').hidden=true;closeDlg()}
 function hit(e,cam,el){const b=el.getBoundingClientRect(),rc=new THREE.Raycaster();rc.setFromCamera(new THREE.Vector2((e.clientX-b.left)/b.width*2-1,-(e.clientY-b.top)/b.height*2+1),cam);return rc.intersectObjects(hitObjs(),true)[0]||null}
 draw();renderTop();renderJog();
-return{tick,open:openEnv,close,hit,src,dst,val,clearIn,setIn,get isOpen(){return open},ST,RUN,fk,ik,m2p,p2m,curPose,runProg,stopAll,LUA,BL,show,COM,get QN(){return QU.length+ACT.length},setDrag,dyn,thr}})();
+return{tick,open:openEnv,close,hit,src,dst,val,clearIn,setIn,get isOpen(){return open},ST,RUN,fk,ik,m2p,p2m,curPose,runProg,stopAll,LUA,BL,show,COM,get QN(){return QU.length+ACT.length},setDrag,dyn,thr,TRAYS,dashRun,SAF,TH,acode,robotMode,openSet,get BACK(){return BACK}}})();
 if(CR5&&window.UR3SIM){window.CR5=CR5;window.UR3SIM.CR5=CR5;if(window.UR3SIM.renderRSel)window.UR3SIM.renderRSel()}
