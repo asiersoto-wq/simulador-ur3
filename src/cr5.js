@@ -399,7 +399,7 @@ function renderSet(){$('#crSet').innerHTML=`<h3>Ajustes</h3>
  <h4>Escena</h4><div class="cr-row"><button class="cr-b" id="crCubes">Recolocar los cubos</button><button class="cr-b" id="crReset">Restablecer el ejemplo (puntos y programas)</button></div>`;
  $('#crTz').onchange=e=>{ST.tz=Math.max(0,Math.min(400,+e.target.value||0))/1000;ST.points.forEach(p=>{p.joint=null;fixPoint(p)});save()};$('#crPl').onchange=e=>{ST.payload=Math.max(0,Math.min(5,+e.target.value||0));save()};
  $('#crCubes').onclick=()=>{if(RUN.on)return;ST.held=null;ST.grip=0;ST.TDO[0]=false;ST.cubes=DEFCUBES();save();log('Cubos recolocados')};
- $('#crReset').onclick=()=>{if(RUN.on)return;if(!confirm(tr('Se borran los puntos y los programas del CR5 y se carga el ejemplo. ¿Seguir?')))return;ST.points=DEFPTS().map(fixPoint);ST.script=DEFSCRIPT;code.value=ST.script;ST.blocks=null;ST.blocksLua='';BL.reset();ST.held=null;ST.grip=0;ST.TDO[0]=false;ST.cubes=DEFCUBES();save();log('Ejemplo restablecido')}}
+ $('#crReset').onclick=e=>{if(RUN.on)return;const b=e.currentTarget;if(!b.dataset.ok){b.dataset.ok=1;b.textContent='Pulsa otra vez para borrar los puntos y los programas';b.classList.add('pri');return}ST.points=DEFPTS().map(fixPoint);ST.script=DEFSCRIPT;code.value=ST.script;ST.blocks=null;ST.blocksLua='';BL.reset();ST.held=null;ST.grip=0;ST.TDO[0]=false;ST.cubes=DEFCUBES();save();log('Ejemplo restablecido')}}
 /* ---- jog ---- */
 const AXJ=['J1','J2','J3','J4','J5','J6'],AXC=['X','Y','Z','Rx','Ry','Rz'],STEPS=[0,0.1,1,5,10];
 function renderJog(){const fr=ST.jogFr,ax=fr==='joint'?AXJ:AXC;$('#crJog').innerHTML=`<h4>Jog</h4>
