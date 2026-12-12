@@ -1832,7 +1832,7 @@ function stepRobot(r,now){activate(r);const dt=Math.min(0.05,(now-r.last)/1000);
  else if(!S.running&&!mo&&S.power&&r===UIR){if(S.jog)jogStep(dt);else if(S.jj)jointStep(dt)}
  dynTick(dt);
  drawRobot();trail(K.pos(FK.tool));r.g=camGeom();r.st=camState(r.g)}
-function frame(now){scanTick(now);activate(UIR);wiring();safIO();activate(UIR);drawParts();const g=UIR.g||camGeom(),st=UIR.st||camState(g);
+function frame(now){scanTick(now);if(window.CR5)CR5.tick(now);activate(UIR);wiring();safIO();activate(UIR);drawParts();const g=UIR.g||camGeom(),st=UIR.st||camState(g);
  const ivc=$('#ivC'),wzc=W&&$('#wzC');
  if(!stage.hidden||ivc||wzc){if(!stage.hidden)R.render(scene,cam);R2.render(scene,wc);drawOverlay(st);
   if(ivc){const X=ivc.getContext('2d');X.drawImage(R2.domElement,0,0,ivc.width,ivc.height);liveOverlay(X,g,st)}
@@ -1843,8 +1843,8 @@ function frame(now){scanTick(now);activate(UIR);wiring();safIO();activate(UIR);d
 for(const ev of['pointerdown','pointerup','click','change','input','keydown','keyup','wheel','dblclick'])window.addEventListener(ev,()=>activate(UIR),true);
 
 /* ================= varios robots ================= */
-function renderRSel(){$('#rsel').innerHTML=ROBOTS.map(r=>`<button data-rs="${r.i}" aria-pressed="${r===UIR}">${r.name}</button>`).join('')+(ROBOTS.length<2?'<button data-rs="add" title="Añadir otro brazo">+ Robot</button>':'')}
-$('#rsel').addEventListener('click',e=>{const b=e.target.closest('[data-rs]');if(!b)return;if(b.dataset.rs==='add')addRobot2();else selectRobot(ROBOTS[+b.dataset.rs])});
+function renderRSel(){$('#rsel').innerHTML=ROBOTS.map(r=>`<button data-rs="${r.i}" aria-pressed="${r===UIR}">${r.name}</button>`).join('')+(ROBOTS.length<2?'<button data-rs="add" title="Añadir otro brazo">+ Robot</button>':'')+(window.CR5?'<button data-rs="cr5" title="Abrir el entorno de programación del CR5 (la otra mesa)">CR5</button>':'')}
+$('#rsel').addEventListener('click',e=>{const b=e.target.closest('[data-rs]');if(!b)return;if(b.dataset.rs==='cr5'){CR5.open();return}if(b.dataset.rs==='add')addRobot2();else selectRobot(ROBOTS[+b.dataset.rs])});
 function selectRobot(r){if(!r||r===UIR)return;if(PEND)endTeach(false);if(W)closePopup(false);UIR=r;activate(r);lastIO=lastIO==='ext'||lastIO==='panel'?lastIO:'';lastBadge='';
  renderTree();renderInst();renderRSel();const sp=$('#spd');sp.value=Math.round(S.speed*100);spdLbl();updPw();
  if(lastIO==='ext')$('#iomenu [data-iom="ext"]').click()}
@@ -1853,7 +1853,7 @@ async function removeRobot2(){const r=ROBOTS[1];if(!r)return;if(!await confirmBo
  withRobot(r,()=>{stopRun();if(PN.ws){PN.ws.onclose=null;PN.ws.close()}if(S.held)release()});r.heldId=null;r.heldM=null;if(UIR===r)selectRobot(ROBOTS[0]);activate(ROBOTS[0]);
  rg.remove(r.v.RG);scene.remove(r.v.frL);scene.remove(r.v.fpM);ROBOTS.pop();WIRE.list=WIRE.list.filter(w=>!w.f.startsWith('R2.')&&!w.t.startsWith('R2.'));save();renderRSel();renderInst();log('Robot 2 quitado')}
 function pickRobot(e){const b=view.getBoundingClientRect(),rc2=new THREE.Raycaster();rc2.setFromCamera(new THREE.Vector2((e.clientX-b.left)/b.width*2-1,-(e.clientY-b.top)/b.height*2+1),cam);
- let best=null;for(const r of ROBOTS){const h=rc2.intersectObjects([...r.v.LINKS.map(o=>o.m),r.v.fl],true)[0];if(h&&(!best||h.distance<best.d))best={r,d:h.distance}}if(best)selectRobot(best.r)}
+ let best=null;for(const r of ROBOTS){const h=rc2.intersectObjects([...r.v.LINKS.map(o=>o.m),r.v.fl],true)[0];if(h&&(!best||h.distance<best.d))best={r,d:h.distance}}const hc=window.CR5&&CR5.hit(e,cam,view);if(hc&&(!best||hc.distance<best.d)){CR5.open();return}if(best)selectRobot(best.r)}
 function robotsPanel(){return`<h2>Robots</h2><p>Haz clic en un brazo en la vista 3D, o en su nombre en la barra de arriba, para configurarlo y programarlo. Cada uno tiene su programa, su instalación, sus E/S y su puerto PROFINET.</p>
  <table><thead><tr><th>Robot</th><th>Base X</th><th>Base Y</th><th>Giro</th><th>Puerto del puente</th></tr></thead><tbody>${ROBOTS.map(r=>`<tr><td><b>${r.name}</b></td>${r.i===0?`<td class="n">0</td><td class="n">0</td><td class="n">0°</td>`:['x','y','a'].map(k=>`<td><input type="number" data-rb="${k}" value="${k==='a'?Math.round(r.base.a*r2d):Math.round(r.base[k]*1000)}" aria-label="Base ${k} del robot 2" style="width:90px"> ${k==='a'?'°':'mm'}</td>`).join('')}<td class="n">${8765+r.i}</td></tr>`).join('')}</tbody></table>
  <div class="row">${ROBOTS.length<2?'<button class="btn pri" data-ia="r2add">Añadir robot 2</button>':'<button class="btn dan" data-ia="r2del">Quitar robot 2</button>'}</div>
@@ -1870,13 +1870,13 @@ function panelHit(e){const b=view.getBoundingClientRect(),r=new THREE.Raycaster(
 function panelUp(){if(pressB!=null){pressBtn(pressB,false);pressB=null}}
 window.addEventListener('pointerup',panelUp);
 const SIGS_R=['DO','CO','TDO'],RLAB={run:'programa en marcha',held:'pieza en la pinza',fault:'fallo'};
-function srcList(){const o=[];ROBOTS.forEach(r=>{const p='R'+(r.i+1);for(let k=0;k<8;k++)o.push([p+'.DO'+k,r.name+' · DO'+k]);for(let k=0;k<8;k++)o.push([p+'.CO'+k,r.name+' · CO'+k]);o.push([p+'.TDO0',r.name+' · TDO0'],[p+'.TDO1',r.name+' · TDO1']);for(const k in RLAB)o.push([p+'.'+k,r.name+' · '+RLAB[k]])});WIRE.btn.forEach((b,i)=>o.push(['B'+(i+1),`Pulsador ${i+1} (${b.n})`]));if(SCAN.on)o.push(...SC_SRC);return o}
-function dstList(){const o=[];ROBOTS.forEach(r=>{const p='R'+(r.i+1);for(let k=0;k<8;k++)o.push([p+'.DI'+k,r.name+' · DI'+k]);for(let k=0;k<8;k++)o.push([p+'.CI'+k,r.name+' · CI'+k]);for(let k=0;k<4;k++)o.push([p+'.CP'+k,`${r.name} · config_in[${2*k}]+[${2*k+1}] (par de seguridad)`])});if(SCAN.on)o.push(['SC.reset','Escáner · Rearme']);LNAME.forEach((n,i)=>o.push(['L'+(i+1),`Luz ${i+1} (${n})`]));return o}
+function srcList(){const o=[];ROBOTS.forEach(r=>{const p='R'+(r.i+1);for(let k=0;k<8;k++)o.push([p+'.DO'+k,r.name+' · DO'+k]);for(let k=0;k<8;k++)o.push([p+'.CO'+k,r.name+' · CO'+k]);o.push([p+'.TDO0',r.name+' · TDO0'],[p+'.TDO1',r.name+' · TDO1']);for(const k in RLAB)o.push([p+'.'+k,r.name+' · '+RLAB[k]])});WIRE.btn.forEach((b,i)=>o.push(['B'+(i+1),`Pulsador ${i+1} (${b.n})`]));if(SCAN.on)o.push(...SC_SRC);if(window.CR5)o.push(...CR5.src());return o}
+function dstList(){const o=[];ROBOTS.forEach(r=>{const p='R'+(r.i+1);for(let k=0;k<8;k++)o.push([p+'.DI'+k,r.name+' · DI'+k]);for(let k=0;k<8;k++)o.push([p+'.CI'+k,r.name+' · CI'+k]);for(let k=0;k<4;k++)o.push([p+'.CP'+k,`${r.name} · config_in[${2*k}]+[${2*k+1}] (par de seguridad)`])});if(SCAN.on)o.push(['SC.reset','Escáner · Rearme']);if(window.CR5)o.push(...CR5.dst());LNAME.forEach((n,i)=>o.push(['L'+(i+1),`Luz ${i+1} (${n})`]));return o}
 const sigLab=(id,l)=>(l.find(x=>x[0]===id)||[0,id+' (no existe)'])[1];
-function sigVal(id){if(id.startsWith('SC.'))return id==='SC.ossd'?SCR.ossd:id==='SC.warn'?SCR.warn:false;if(id[0]==='B')return!!BON[+id.slice(1)-1];const m=id.match(/^R(\d)\.([A-Za-z]+)(\d*)$/);if(!m)return false;const r=ROBOTS[+m[1]-1];if(!r)return false;const s=r.v.S;
+function sigVal(id){if(id.startsWith('C5.'))return window.CR5?CR5.val(id):false;if(id.startsWith('SC.'))return id==='SC.ossd'?SCR.ossd:id==='SC.warn'?SCR.warn:false;if(id[0]==='B')return!!BON[+id.slice(1)-1];const m=id.match(/^R(\d)\.([A-Za-z]+)(\d*)$/);if(!m)return false;const r=ROBOTS[+m[1]-1];if(!r)return false;const s=r.v.S;
  switch(m[2]){case'DO':return!!s.DO[+m[3]];case'CO':return!!s.CO[+m[3]];case'TDO':return!!s.TDO[+m[3]];case'run':return!!s.running;case'held':return!!s.held;case'fault':return!!(s.err||s.col)}return false}
-function wiring(){for(const r of ROBOTS){r.v.S.DIw.fill(false);r.v.S.CIw.fill(false)}LON.fill(false);SCR.rstIn=false;
- for(const w of WIRE.list){if(!sigVal(w.f))continue;if(w.t[0]==='L'){LON[+w.t.slice(1)-1]=true;continue}if(w.t==='SC.reset'){SCR.rstIn=true;continue}{const c=w.t.match(/^R(\d)\.CP(\d)$/),r=c&&ROBOTS[+c[1]-1];if(c){if(r){r.v.S.CIw[2*c[2]]=true;r.v.S.CIw[2*c[2]+1]=true}continue}}const m=w.t.match(/^R(\d)\.(DI|CI)(\d)$/);const r=m&&ROBOTS[+m[1]-1];if(r)r.v.S[m[2]+'w'][+m[3]]=true}
+function wiring(){for(const r of ROBOTS){r.v.S.DIw.fill(false);r.v.S.CIw.fill(false)}LON.fill(false);SCR.rstIn=false;if(window.CR5)CR5.clearIn();
+ for(const w of WIRE.list){if(!sigVal(w.f))continue;if(w.t.startsWith('C5.')){if(window.CR5)CR5.setIn(w.t);continue}if(w.t[0]==='L'){LON[+w.t.slice(1)-1]=true;continue}if(w.t==='SC.reset'){SCR.rstIn=true;continue}{const c=w.t.match(/^R(\d)\.CP(\d)$/),r=c&&ROBOTS[+c[1]-1];if(c){if(r){r.v.S.CIw[2*c[2]]=true;r.v.S.CIw[2*c[2]+1]=true}continue}}const m=w.t.match(/^R(\d)\.(DI|CI)(\d)$/);const r=m&&ROBOTS[+m[1]-1];if(r)r.v.S[m[2]+'w'][+m[3]]=true}
  lampMat.forEach((m,i)=>{m.emissiveIntensity=LON[i]?1.4:0;m.opacity=LON[i]?1:0.55})}
 function wiresTxt(){return WIRE.list.length?'<ul>'+WIRE.list.map(w=>`<li>${esc(sigLab(w.f,srcList()))} → ${esc(sigLab(w.t,dstList()))}</li>`).join('')+'</ul><p class="mut">Se cambian en Instalación &gt; Escena &gt; Cableado de E/S.</p>':'<p class="mut">No hay conexiones. Añádelas en Instalación &gt; Escena &gt; Cableado de E/S.</p>'}
 function panelHTML(){return`<div class="pmode" id="pmode">${WIRE.btn.map((b,i)=>`<figure><button class="pbt" data-pb="${i}" style="background:${BCOL[i]}" aria-pressed="${BON[i]}" aria-label="Pulsador ${i+1}: ${esc(b.n)}"></button><figcaption>${i+1}. ${esc(b.n)}<br><span class="mut">${b.latch?'interruptor':'pulsador'}</span></figcaption></figure>`).join('')}
@@ -2041,7 +2041,7 @@ if(!SH.parts.length&&!localStorage.getItem('ur3sim.v2'))SH.parts=DEF_PARTS.map((
 buildFields();scPlace();activate(UIR);setQ(S.q||READY,false);renderTree();renderInst();renderRSel();bg();applyCam();setRT('gfx');
 log('Listo. Pulsa ▶ en la barra inferior para ejecutar el ejemplo: Cam Locate coge las tres piezas y las deja en el palé.');
 $('#langSel').value=I18N.lang;$('#langSel').onchange=e=>I18N.set(e.target.value);$('#mB').addEventListener('change',e=>{if(e.target.id==='prefLang')I18N.set(e.target.value)});I18N.start();if(I18N.lang!=='es')I18N.set(I18N.lang);
-window.UR3SIM={I18N,save:()=>save(),run:(...a)=>run(...a),setPw:v=>setPw(v),moveJ:(...a)=>moveJ(...a),moveL:(...a)=>moveL(...a),K,check,get FK(){return FK},get root(){return root},mk,urpXml,gzipBytes,zipFiles,urscript,renderTree,get LOG(){return LOG},get V(){return V},get S(){return S},palSeq,urpImport,adopt,down,ikAny,setQ,READY};
+window.UR3SIM={I18N,scene,rg,renderRSel,save:()=>save(),run:(...a)=>run(...a),setPw:v=>setPw(v),moveJ:(...a)=>moveJ(...a),moveL:(...a)=>moveL(...a),K,check,get FK(){return FK},get root(){return root},mk,urpXml,gzipBytes,zipFiles,urscript,renderTree,get LOG(){return LOG},get V(){return V},get S(){return S},palSeq,urpImport,adopt,down,ikAny,setQ,READY};
 requestAnimationFrame(frame);
 setTimeout(gsDlg,300);
 }
