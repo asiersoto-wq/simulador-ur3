@@ -21,7 +21,9 @@ function lex(src){const t=[];let i=0,line=1;const n=src.length;const err=m=>{con
   err(`símbolo inesperado «${c}»`)}
  t.push({k:'eof',v:'',line});return t}
 const BIN={or:[1,1],and:[2,2],'<':[3,3],'>':[3,3],'<=':[3,3],'>=':[3,3],'~=':[3,3],'==':[3,3],'..':[9,8],'+':[10,10],'-':[10,10],'*':[11,11],'/':[11,11],'//':[11,11],'%':[11,11],'^':[14,13]},UN=12;
-function compile(src){const T=lex(src);let p=0,uid=0,fn={temps:[]};const scopes=[];
+function compile(src){const T=lex(src);let p=0,uid=0,fn={temps:[]},isCall=false,lastCall=false;const scopes=[];
+ const toM=c=>c.replace(/^\(await __call\(/,'(await __callm('),toR=c=>c.replace(/^\(await __call\(/,'(await __callr(');
+ const expand=(vals,n)=>{if(vals.length>=n||!lastCall)return{pre:'',vals};const t=tmp(),k=vals.length-1,o=vals.slice(0,k);for(let i=0;i<n-k;i++)o.push(`${t}[${i}]`);return{pre:`${t}=${toM(vals[k])};`,vals:o}};
  const is=k=>T[p].k===k,acc=k=>{if(T[p].k===k){p++;return true}return false};
  const fail=(m,tk=T[p])=>{const e=new Error(m);e.line=tk.line;throw e};
  const need=(k,w)=>{if(T[p].k!==k)fail(`se esperaba «${w||k}» cerca de «${T[p].v||'fin del programa'}»`);return T[p++]};
@@ -53,14 +55,14 @@ function compile(src){const T=lex(src);let p=0,uid=0,fn={temps:[]};const scopes=
   case 'function':{p++;const n=need('name').v,path=[];while(acc('.'))path.push(need('name').v);if(is(':'))fail('las funciones con «:» no están soportadas');const f=funcbody();
    if(!path.length)return`${H}${ref(n)}=${f};\n`;let o=ref(n);for(let i=0;i<path.length-1;i++)o=`__idx(${o},${JSON.stringify(path[i])})`;return`${H}__set(${o},${JSON.stringify(path.at(-1))},${f});\n`}
   case 'local':{p++;if(acc('function')){const n=need('name').v,j=decl(n);return`${H}let ${j};${j}=${funcbody()};\n`}
-   const names=[need('name').v];while(acc(','))names.push(need('name').v);let vals=[];if(acc('='))vals=explist();const js=names.map(decl);
-   return`${H}let ${js.map((j,i)=>`${j}=${vals[i]??'undefined'}`).join(',')};${vals.slice(names.length).map(v=>v+';').join('')}\n`}
-  case 'return':{p++;let e='undefined';if(!END.includes(T[p].k)&&!is(';'))e=explist()[0];acc(';');return`${H}return ${e};\n`}
+   const names=[need('name').v];while(acc(','))names.push(need('name').v);let vals=[],pre='';if(acc('=')){vals=explist();({pre,vals}=expand(vals,names.length))}const js=names.map(decl);
+   return`${H}${pre}let ${js.map((j,i)=>`${j}=${vals[i]??'undefined'}`).join(',')};${vals.slice(names.length).map(v=>v+';').join('')}\n`}
+  case 'return':{p++;let e='undefined';if(!END.includes(T[p].k)&&!is(';')){const v=explist();e=v.length>1?`__MR([${v.join(',')}])`:lastCall?toR(v[0]):v[0]}acc(';');return`${H}return ${e};\n`}
   default:{const e=suffixed();
-   if(is('=')||is(',')){const ts=[e];while(acc(','))ts.push(suffixed());need('=');const vals=explist();if(ts.length===1)return H+assign(ts[0],vals[0])+';\n';
-    const tv=vals.map(()=>tmp());return H+vals.map((v,i)=>`${tv[i]}=${v};`).join('')+ts.map((t,i)=>assign(t,tv[i]??'undefined')+';').join('')+'\n'}
+   if(is('=')||is(',')){const ts=[e];while(acc(','))ts.push(suffixed());need('=');let vals=explist(),pre='';if(ts.length===1)return H+assign(ts[0],vals[0])+';\n';({pre,vals}=expand(vals,ts.length));
+    const tv=vals.map(()=>tmp());return H+pre+vals.map((v,i)=>`${tv[i]}=${v};`).join('')+ts.map((t,i)=>assign(t,tv[i]??'undefined')+';').join('')+'\n'}
    if(!e.call)fail(`sentencia no válida cerca de «${tk.v}»`,tk);return H+e.code+';\n'}}}
- function explist(){const a=[expr()];while(acc(','))a.push(expr());return a}
+ function explist(){const a=[expr()];let c=isCall;while(acc(',')){a.push(expr());c=isCall}lastCall=c;return a}
  function args(){if(is('str'))return[JSON.stringify(T[p++].v)];if(is('{'))return[table()];need('(');if(acc(')'))return[];const a=explist();need(')');return a}
  function primary(){const tk=T[p];if(tk.k==='name'){p++;return{code:ref(tk.v),name:tk.v}}if(acc('(')){const e=expr();need(')');return{code:`(${e})`}}fail(`expresión no válida cerca de «${tk.v||'fin del programa'}»`)}
  function suffixed(){let e=primary();for(;;){
@@ -75,17 +77,17 @@ function compile(src){const T=lex(src);let p=0,uid=0,fn={temps:[]};const scopes=
  function funcbody(){need('(');const ps=[];if(!is(')')){do{if(is('...'))fail('«...» no está soportado');ps.push(need('name').v)}while(acc(','))}need(')');
   const sv=fn;fn={temps:[]};scopes.push(new Map());const js=ps.map(decl);const body=block(['end']);scopes.pop();need('end');const tm=fn.temps;fn=sv;
   return`(async function(${js.join(',')}){${tm.length?'let '+tm.join(',')+';':''}${body}})`}
- function simple(){const tk=T[p];switch(tk.k){case'num':p++;return String(tk.v);case'str':p++;return JSON.stringify(tk.v);case'nil':p++;return'undefined';case'true':p++;return'true';case'false':p++;return'false';
-  case'{':return table();case'function':p++;return funcbody();case'...':fail('«...» no está soportado')}return suffixed().code}
+ function simple(){const tk=T[p];isCall=false;switch(tk.k){case'num':p++;return String(tk.v);case'str':p++;return JSON.stringify(tk.v);case'nil':p++;return'undefined';case'true':p++;return'true';case'false':p++;return'false';
+  case'{':return table();case'function':p++;return funcbody();case'...':fail('«...» no está soportado')}const e=suffixed();isCall=!!e.call&&e.code.startsWith('(await __call(');return e.code}
  function bin(op,a,b){switch(op){case'or':{const t=tmp();return`(__T(${t}=${a})?${t}:${b})`}case'and':{const t=tmp();return`(__T(${t}=${a})?${b}:${t})`}
   case'==':return`(${a}===${b})`;case'~=':return`(${a}!==${b})`;case'<':case'>':case'<=':case'>=':return`__cmp(${a},${b},'${op}')`;
   case'..':return`__cat(${a},${b})`;case'^':return`Math.pow(__n(${a}),__n(${b}))`;case'%':return`__mod(${a},${b})`;case'//':return`Math.floor(__n(${a})/__n(${b}))`;default:return`(__n(${a})${op}__n(${b}))`}}
- function expr(lim=0){let l;const tk=T[p];
-  if(tk.k==='not'||tk.k==='-'||tk.k==='#'){p++;const o=expr(UN);l=tk.k==='not'?`(!__T(${o}))`:tk.k==='-'?`(-__n(${o}))`:`__len(${o})`}else l=simple();
-  for(;;){const op=T[p].k,b=BIN[op];if(!b||b[0]<=lim)break;p++;l=bin(op,l,expr(b[1]))}return l}
+ function expr(lim=0){let l,c=false;const tk=T[p];
+  if(tk.k==='not'||tk.k==='-'||tk.k==='#'){p++;const o=expr(UN);l=tk.k==='not'?`(!__T(${o}))`:tk.k==='-'?`(-__n(${o}))`:`__len(${o})`}else{l=simple();c=isCall}
+  for(;;){const op=T[p].k,b=BIN[op];if(!b||b[0]<=lim)break;p++;l=bin(op,l,expr(b[1]));c=false}isCall=c;return l}
  const body=block(['eof']);need('eof');
  const AF=Object.getPrototypeOf(async function(){}).constructor;
- return new AF('G','__rt',`const{__L,__T,__n,__cmp,__cat,__mod,__idx,__set,__call,__mcall,__tab,__len,__iter}=__rt;${fn.temps.length?'let '+fn.temps.join(',')+';':''}\n${body}`)}
+ return new AF('G','__rt',`const{__L,__T,__n,__cmp,__cat,__mod,__idx,__set,__call,__callm,__callr,__mcall,__tab,__len,__iter,__MR}=__rt;${fn.temps.length?'let '+fn.temps.join(',')+';':''}\n${body}`)}
 /* ---- valores y biblioteca estándar ---- */
 const ltype=v=>v==null?'nil':typeof v==='boolean'?'boolean':typeof v==='number'?'number':typeof v==='string'?'string':typeof v==='function'?'function':'table';
 const fmtN=v=>Number.isInteger(v)?String(v):Number.isFinite(v)?String(+v.toPrecision(14)):v>0?'inf':v<0?'-inf':'nan';
@@ -99,7 +101,10 @@ function __mod(a,b){a=__n(a);b=__n(b);return a-Math.floor(a/b)*b}
 const STR={};
 function __idx(o,k){if(o==null)throw new Error(`se intenta indexar un valor nil (campo «${tostr(k)}»)`);if(typeof o==='string')return STR[k];if(typeof o!=='object'&&typeof o!=='function')throw new Error(`se intenta indexar un valor ${ltype(o)}`);return o[k]}
 function __set(o,k,v){if(o==null||typeof o!=='object')throw new Error(`se intenta indexar un valor ${ltype(o)}`);if(k==null)throw new Error('índice de tabla nil');if(v===undefined)delete o[k];else o[k]=v}
-async function __call(f,a,n){if(typeof f!=='function')throw new Error(`se intenta llamar a «${n}», que es ${ltype(f)}`);return await f(...a)}
+class MRet{constructor(v){this.v=v}}const __MR=v=>new MRet(v);
+async function __callr(f,a,n){if(typeof f!=='function')throw new Error(`se intenta llamar a «${n}», que es ${ltype(f)}`);return await f(...a)}
+async function __call(f,a,n){const r=await __callr(f,a,n);return r instanceof MRet?r.v[0]:r}
+async function __callm(f,a,n){const r=await __callr(f,a,n);return r instanceof MRet?r.v:[r]}
 async function __mcall(o,m,a){const f=typeof o==='string'?STR[m]:o&&o[m];return __call(f,[o,...a],m)}
 function __tab(arr,kv){const t={};arr.forEach((v,i)=>{if(v!==undefined)t[i+1]=v});for(const[k,v]of kv)if(v!==undefined)t[k]=v;return t}
 function __len(v){if(typeof v==='string')return v.length;if(v&&typeof v==='object'){let n=0;while(v[n+1]!==undefined)n++;return n}throw new Error(`no se puede obtener la longitud de un valor ${ltype(v)}`)}
@@ -122,4 +127,4 @@ function stdlib(print){let seed=12345;
   pairs:t=>({__it:Object.entries(t||{}).map(([k,v])=>[key(k),v])}),ipairs:t=>{const o=[];for(let i=1;t&&t[i]!==undefined;i++)o.push([i,t[i]]);return{__it:o}},
   error:m=>{throw new Error(tostr(m))},assert:(v,m)=>{if(!__T(v))throw new Error(m==null?'assertion failed!':tostr(m));return v},
   math:MATH,string:STR,table:TABLE}}
-return{compile,lex,rt:{__T,__n,__cmp,__cat,__mod,__idx,__set,__call,__mcall,__tab,__len,__iter},stdlib,tostr,fmtN}})();
+return{compile,lex,MR:__MR,rt:{__T,__n,__cmp,__cat,__mod,__idx,__set,__call,__callm,__callr,__mcall,__tab,__len,__iter,__MR},stdlib,tostr,fmtN}})();
