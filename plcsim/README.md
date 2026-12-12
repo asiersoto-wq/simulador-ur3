@@ -2,11 +2,52 @@
 
 El simulador se comporta como el **dispositivo PROFINET E/S** de un robot UR con PolyScope 5. La pantalla es **Instalación > Bus de campo > PROFINET**, con Habilitar/Deshabilitar, el LED de estado y la acción del programa si se pierde la conexión. Los datos tienen el mismo formato que los módulos del archivo GSDML oficial de Universal Robots. Así, el programa que hagas en TIA Portal para el simulador sirve para un robot real.
 
-El navegador no puede hablar PROFINET. Por eso `puente_plcsim.py` hace de robot: cada 20 ms escribe los 480 bytes del robot en las entradas de la CPU simulada y lee sus 224 bytes de salidas. Después se los pasa a la página por WebSocket (`ws://127.0.0.1:8765`).
+El navegador no puede hablar PROFINET. Por eso el **Puente PLCSIM** (`PuentePLCSIM.exe`, o `puente_plcsim.py` con Python) hace de robot: cada 20 ms escribe los 480 bytes del robot en las entradas de la CPU simulada y lee sus 224 bytes de salidas. Después se los pasa a la página por WebSocket (`ws://127.0.0.1:8765`).
 
 ```
-Simulador (navegador)  ⇄  WebSocket  ⇄  puente_plcsim.py  ⇄  API de PLCSIM Advanced  ⇄  CPU S7-1500 simulada (%I / %Q)
+Simulador (navegador)  ⇄  WebSocket  ⇄  Puente PLCSIM  ⇄  API de PLCSIM Advanced  ⇄  CPU S7-1500 simulada (%I / %Q)
 ```
+
+## Para los alumnos: Puente PLCSIM (sin Python)
+
+**[Descargar PuentePLCSIM.exe](https://github.com/asiersoto-wq/simulador-ur3/releases/download/puente-latest/PuentePLCSIM.exe)** (Windows 10/11 de 64 bits, el mismo PC que PLCSIM Advanced). No hay que instalar nada: es un solo archivo.
+
+1. Guarda `PuentePLCSIM.exe` donde quieras (por ejemplo en el escritorio) y ábrelo con doble clic.
+   La primera vez Windows puede decir «Windows protegió su PC», porque el programa no está firmado. Pulsa **Más información > Ejecutar de todas formas**.
+2. En TIA Portal carga el proyecto en la instancia de PLCSIM Advanced (por ejemplo `PLC_robot`) y pon la CPU en RUN.
+3. En el Puente PLCSIM:
+   - Deja marcado **PLCSIM Advanced**.
+   - Escribe el nombre de la instancia o pulsa **Buscar** para elegirla de la lista.
+   - Deja marcado **Usar las direcciones del simulador**.
+   - Pulsa **Iniciar puente**.
+4. Abre el simulador con el botón **Abrir el simulador** (o el `index.html` descargado). En el robot ve a **Instalación > Bus de campo > PROFINET**. Escribe la primera entrada %IB y la primera salida %QB que tienen los módulos en TIA Portal y pulsa **Habilitar**.
+5. Las dos luces del Puente PLCSIM se ponen en verde:
+   - **PLC**: conectado con la instancia y CPU en RUN (amarillo: CPU en STOP o buscando la instancia; rojo: error, el motivo sale al lado y en el registro).
+   - **Simulador**: la página está conectada (amarillo: falta pulsar Habilitar en la página).
+
+   El LED de la pantalla PROFINET del simulador también se pone en verde.
+
+No cierres la ventana del puente mientras trabajes. El programa recuerda la configuración (se guarda en `%APPDATA%\PuentePLCSIM`).
+
+Otras opciones de la ventana:
+
+- **Idioma**: castellano, English o euskara.
+- **Usar un segundo robot**: el robot 2 del simulador se conecta a `ws://127.0.0.1:8766`, normalmente con otra instancia (`PLC_robot2`).
+- **S7 PUT/GET con un DB**: el modo `db` explicado más abajo (IP de la CPU y número de DB).
+- **Prueba sin PLC**: comprueba que el simulador conecta, sin TIA Portal ni PLCSIM (ver «modo demo» más abajo).
+- **Opciones avanzadas**: ruta de la DLL de la API si PLCSIM Advanced está instalado en otra carpeta, rack/slot del modo DB.
+
+Si algo falla, el registro de la ventana lo explica. Los casos más habituales:
+
+| Mensaje | Qué hacer |
+|---|---|
+| No hay ninguna instancia «…» en marcha | En el panel de PLCSIM Advanced crea la instancia con ese nombre y pulsa Start, o pulsa Buscar. |
+| No encuentro PLCSIM Advanced en este PC | Instala PLCSIM Advanced V6, o indica la DLL en Opciones avanzadas. |
+| Conectado, pero la CPU está en STOP | Pon la CPU en RUN desde TIA Portal o el panel de PLCSIM. |
+| El puerto 8765 ya está ocupado | Ya hay otro puente abierto (quizá minimizado). Ciérralo. |
+| El LED del simulador sigue en amarillo | Abre el simulador desde GitHub Pages o el `index.html` descargado (no dentro de Claude). Chrome puede pedir permiso para acceder a la red local: acéptalo. |
+
+Algunos antivirus desconfían de los programas hechos con PyInstaller. Si lo borran, pide al profesor que lo añada a las excepciones o usa la versión de Python (paso 8 de abajo).
 
 ## Archivos oficiales de Universal Robots (descárgalos tú)
 
@@ -102,15 +143,15 @@ Los registros 0–63 (booleanos) y 0–23 (enteros y flotantes) son los del bus 
    "Robot_ejemplo_DB"(Marcha := ..., E := "Robot_E", S := "Robot_S");
    ```
 7. En el panel de PLCSIM Advanced crea una instancia `PLC_robot` y pulsa **Start**. Carga el proyecto y pon la CPU en RUN. En PLCSIM el robot no existe en la red, así que la CPU puede indicar un error del dispositivo. Aun así, las entradas que escribe el puente llegan al programa.
-8. En el PC (Python 3.9 o posterior, 64 bits):
+8. Abre `PuentePLCSIM.exe` y pulsa **Iniciar puente** (ver la sección de los alumnos). Con Python (3.9 o posterior, 64 bits) es lo mismo:
    ```
-   pip install websockets pythonnet
-   python puente_plcsim.py --instancia PLC_robot --ib 100 --qb 100
+   pip install -r requirements.txt
+   python puente_plcsim.py --instancia PLC_robot
    ```
-   El puente busca la DLL de la API en `C:\Program Files (x86)\Common Files\Siemens\PLCSIMADV\API\<versión>\`. Si no la encuentra, indícala con `--dll`.
+   El puente busca la DLL de la API en `C:\Program Files (x86)\Common Files\Siemens\PLCSIMADV\API\<versión>\`. Si no la encuentra, indícala con `--dll`. Sin `--ib`/`--qb` toma las direcciones de la pantalla PROFINET del simulador; con ellas, las fijas tú (por ejemplo `--ib 200 --qb 200`).
 9. Abre el simulador desde [GitHub Pages](https://asiersoto-wq.github.io/simulador-ur3/) o desde el `index.html` descargado, no dentro de Claude. Ve a **Instalación > Bus de campo > PROFINET** y pulsa **Habilitar**. El LED se pone amarillo mientras espera al PLC y verde cuando la CPU está en RUN. Los datos se ven en vivo en **E/S > Externo > PROFINET**. Chrome puede pedir permiso para acceder a la red local.
 
-Para probar sin PLC: `python puente_plcsim.py --modo demo`. En este modo:
+Para probar sin PLC: **Prueba sin PLC** en la ventana, o `python puente_plcsim.py --modo demo`. En este modo:
 
 - GP_bool_in[1] parpadea cada segundo.
 - GP_int_in[0] cuenta los flancos de GP_bool_out[0].
@@ -127,7 +168,7 @@ python puente_plcsim.py --modo db --ip 192.168.0.1 --db 100
 
 ## Dos robots
 
-Cada brazo usa su propio puerto y su propio nombre de dispositivo. Arranca un puente por robot, cada uno con su instancia de PLCSIM (o con otras direcciones en la misma CPU):
+Cada brazo usa su propio puerto y su propio nombre de dispositivo. En la ventana marca **Usar un segundo robot**. Con Python, arranca un puente por robot, cada uno con su instancia de PLCSIM (o con otras direcciones en la misma CPU):
 
 ```
 python puente_plcsim.py --instancia PLC_robot                    # robot 1, ws://127.0.0.1:8765
@@ -140,6 +181,17 @@ python puente_plcsim.py --instancia PLC_robot2 --puerto 8766     # robot 2, ws:/
 - Los módulos Robot profile, Auxiliary Robot Information y Control.
 - El DCP y la asignación de nombre desde TIA: el nombre se pone a mano en el simulador.
 - El tiempo de ciclo real de 1 ms: el puente trabaja a unos 20–40 ms.
+
+## Cómo se hace el .exe
+
+`puente_gui.py` es la ventana (tkinter) y usa `puente_plcsim.py`. El workflow [`.github/workflows/puente-exe.yml`](../.github/workflows/puente-exe.yml) lo compila con PyInstaller en Windows cada vez que cambia algo en `plcsim/`. Después prueba el `.exe` (`PuentePLCSIM.exe --autotest salida.txt`: carga .NET y snap7 y hace un intercambio en modo demo) y lo sube a la release [`puente-latest`](https://github.com/asiersoto-wq/simulador-ur3/releases/tag/puente-latest). También se puede lanzar a mano desde la pestaña Actions (*Run workflow*).
+
+Para compilarlo en un PC con Windows:
+
+```
+pip install -r requirements.txt pyinstaller
+pyinstaller --onefile --windowed --name PuentePLCSIM --icon puente.ico --add-data "puente.ico;." --collect-all pythonnet --collect-all clr_loader --collect-all snap7 puente_gui.py
+```
 
 ## Seguridad
 

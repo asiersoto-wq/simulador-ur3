@@ -1,0 +1,5 @@
+plcsim/build/
+plcsim/dist/
+plcsim/*.spec
+plcsim/autotest.txt
+__pycache__/

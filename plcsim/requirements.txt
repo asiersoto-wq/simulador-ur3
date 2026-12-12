@@ -1,0 +1,4 @@
+# Para usar el puente con Python (los alumnos no lo necesitan: usan PuentePLCSIM.exe)
+websockets==17.4
+pythonnet==3.2.1
+python-snap7==3.8.0
