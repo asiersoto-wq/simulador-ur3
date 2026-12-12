@@ -62,6 +62,23 @@ function singOf(q){const{F}=fk(q,I());const w=[];if(Math.abs(Math.sin(q[4]))<0.0
 function clampGap(q){const{F}=fk(q,I()),R=mul(inv(F[3]),F[6]);let m=1e9;
  for(let k=0;k<=4;k++)for(let j=0;j<24;j++){const g=j/24*2*PI,p=pos(mul(R,tr(0.0315*Math.cos(g),0.0315*Math.sin(g),-D[5]*k/4))),x=Math.max(0.021,Math.min(-A[2],p[0]));m=Math.min(m,Math.hypot(p[0]-x,p[1],p[2]-0.027))}
  return m-0.027}
-return{D,A,AL,I,mul,rz,rx,tr,inv,pos,col,fk,ik,ikSols,ikAll,rvShow,singOf,clampGap,wrap,m2q,q2m,qmul,qc,q2rv,rv2q,slerp,err};
+
+/* ===== dinámica del UR3e como URControl (comprobado con RTDE en URSim 5.26) =====
+   urcontrol.conf.UR3 [Link]: masas y centros de masa de cada eslabón en el marco DH i (tras la articulación i), g = 9,82.
+   target_moment = Σ pares de masas puntuales (gravedad + aceleración del CdM) + inercia del rotor·reducción²·q̈ (error < 0,001 N·m).
+   actual_momentum = Σ masa·|velocidad del CdM| (eslabones + carga útil). Corriente = par / (constante de par · 101). */
+const LM=[1.98,3.4445,1.437,0.871,0.805,0.261],LC=[[0,-0.02,0],[0.13,0,0.1157],[0.05,0,0.0238],[0,0,0.01],[0,0,0.01],[0,0,-0.02]];
+const GR=101,ROT=[6e-5,6e-5,2.0767e-5,7e-6,7e-6,7e-6].map(v=>v*GR*GR),KT=[0.10756,0.10756,0.07695,0.037542,0.037542,0.037542].map(v=>v*GR),RW=[0.78,0.78,1.65,2.41,2.41,2.41],TMAX=[54,54,28,9,9,9];
+function cdm(q,pl,cog){const{F}=fk(q,I());const ap=(T,v)=>[T[0]*v[0]+T[1]*v[1]+T[2]*v[2]+T[3],T[4]*v[0]+T[5]*v[1]+T[6]*v[2]+T[7],T[8]*v[0]+T[9]*v[1]+T[10]*v[2]+T[11]];
+ const L=LM.map((m,i)=>({m,c:ap(F[i+1],LC[i]),j:i}));if(pl>0)L.push({m:pl,c:ap(F[6],cog||[0,0,0]),j:5});return{F,L}}
+function dyn(q,qd,qdd,pl,cog){const h=1e-3,at=t=>q.map((v,i)=>v+qd[i]*t+0.5*qdd[i]*t*t),A=cdm(at(-h),pl,cog),B=cdm(q,pl,cog),C=cdm(at(h),pl,cog);
+ const v=B.L.map((p,i)=>[0,1,2].map(k=>(C.L[i].c[k]-A.L[i].c[k])/(2*h))),a=B.L.map((p,i)=>[0,1,2].map(k=>(A.L[i].c[k]-2*p.c[k]+C.L[i].c[k])/(h*h)));
+ const tau=[0,1,2,3,4,5].map(j=>{const z=col(B.F[j],2),o=pos(B.F[j]);let t=ROT[j]*qdd[j];B.L.forEach((p,i)=>{if(p.j<j)return;const f=[p.m*a[i][0],p.m*a[i][1],p.m*(a[i][2]+9.82)],r=[p.c[0]-o[0],p.c[1]-o[1],p.c[2]-o[2]],m=cross(r,f);t+=m[0]*z[0]+m[1]*z[1]+m[2]*z[2]});return t});
+ const mom=B.L.reduce((s,p,i)=>s+p.m*Math.hypot(...v[i]),0),pj=tau.map((t,i)=>t*qd[i]),cur=tau.map((t,i)=>t/KT[i]);
+ return{tau,mom,cur,pmec:pj.reduce((s,x)=>s+x,0),pelec:45.5+0.44*cur.reduce((s,c,i)=>s+RW[i]*c*c,0)+0.86*pj.reduce((s,x)=>s+x,0)}}
+/* momento por unidad de velocidad: como el momento es lineal en q̇, sirve para escalar trayectorias */
+function momentum(q,qd,pl,cog){const h=1e-4,A=cdm(q.map((v,i)=>v-qd[i]*h),pl,cog),C=cdm(q.map((v,i)=>v+qd[i]*h),pl,cog);return A.L.reduce((s,p,i)=>s+p.m*Math.hypot(...[0,1,2].map(k=>(C.L[i].c[k]-p.c[k])/(2*h))),0)}
+
+return{dyn,momentum,TMAX,D,A,AL,I,mul,rz,rx,tr,inv,pos,col,fk,ik,ikSols,ikAll,rvShow,singOf,clampGap,wrap,m2q,q2m,qmul,qc,q2rv,rv2q,slerp,err};
 })();
 if(typeof module!=='undefined')module.exports=K;

@@ -131,17 +131,31 @@ function jCap(){const C=safCur(),red=isRed();return(red?C.jvR:C.jvN).map(v=>Math
 const JLIM=6.3355451848;/* ±363°, joint_size*_eseries.conf */
 function moveJ(qt,v=60,a=80,until){const q0=S.q.slice();qt.forEach((x,i)=>{if(Math.abs(x)>JLIM)throw new Error(`Argumento de entrada no válido: movej: la posición ${x.toFixed(4)} de la articulación ${i} está fuera de los límites de la articulación`)});
  const Dq=qt.map((x,i)=>Math.abs(x-q0[i])),D=Math.max(...Dq),cap=jCap();let vv=v*d2r;if(D>1e-9)Dq.forEach((d,i)=>{if(d>1e-9)vv=Math.min(vv,cap[i]*D/d)});
- return tween(trap(D,vv,a*d2r),s=>setQ(q0.map((x,i)=>x+(qt[i]-x)*s),true),{until})}
+ const at=s=>q0.map((x,i)=>x+(qt[i]-x)*s);let pr=trap(D,vv,a*d2r);for(let it=0;it<3;it++){const k=momScale(pr,at);if(k<=1.0001)break;vv/=k*1.003;pr=trap(D,vv,a*d2r)}return tween(pr,s=>setQ(at(s),true),{until})}
 function lineProf(dist,ang,v,a){const p1=trap(dist,v,a),p2=trap(ang,1.05,1.4);return p1.T>=p2.T?p1:p2}
+/* ===== dinámica (pares, corrientes, momento, potencia, fuerza) como URControl ===== */
+const PART_KG=0.05;/* masa de cada pieza naranja */
+const toolKg=()=>(S.grip?0.3:0.1)+(S.held?PART_KG:0);/* carga real: pinza+cámara (0,3 kg) o solo cámara, más la pieza agarrada */
+const cogM=()=>[0,1,2].map(i=>(+(S.inst['cog'+i]??(i===2?60:0))||0)/1000);
+const momCap=()=>{const L=limVals(safCur(),isRed());return Math.max(0.5,L.mo-2.2)};/* URSim: con límite 4 → 1,8; con 8 → 5,6 kg·m/s */
+function dynTick(dt){if(!(dt>0))return;const q=S.q,D0=S.dy||(S.dy={qp:q.slice(),qd:[0,0,0,0,0,0],qdd:[0,0,0,0,0,0]});
+ const qd=q.map((v,i)=>(v-D0.qp[i])/dt),qdd=qd.map((v,i)=>(v-D0.qd[i])/dt);D0.qp=q.slice();
+ D0.qdd=D0.qdd.map((a,i)=>a+(qdd[i]-a)*0.35);D0.qd=qd;if(!S.power){Object.assign(D0,{tau:[0,0,0,0,0,0],cur:[0,0,0,0,0,0],mom:0,pmec:0,pelec:0,force:0});return}
+ const r=K.dyn(q,qd,D0.qdd,S.payload,cogM());Object.assign(D0,r);D0.force=Math.abs(toolKg()-S.payload)*9.82;D0.momMax=Math.max(D0.momMax||0,r.mom);D0.powMax=Math.max(D0.powMax||0,r.pmec)}
+/* escala de tiempo para no pasar del tope de momento (el momento es proporcional a la velocidad) */
+/* como URControl, se baja la velocidad de crucero (no se estira el perfil entero) */
+function momScale(pr,qAt){const cap=momCap(),N=Math.min(120,Math.max(16,Math.ceil(pr.T*40)));let k=1,qa=qAt(0);
+ for(let n=1;n<=N;n++){const t=pr.T*n/N,qb=qAt(pr.f(t));if(!qb)break;const dt=pr.T/N,qd=qb.map((v,i)=>(v-qa[i])/dt);const m=K.momentum(qb,qd,S.payload,cogM());if(m>cap)k=Math.max(k,m/cap);qa=qb}
+ return k}
 const SING_MSG='Parada de protección C154A0: posición en singularidad. El robot no puede realizar un movimiento lineal cerca de una singularidad; use MoverJ o cambie el movimiento';
 function ikStep(T,tcp){const r=K.ik(T,S.q,tcp);if(!r.ok)throw new Error('MoveL: el robot no puede alcanzar esta posición (sin solución de cinemática inversa)');
  if(K.singOf(r.q).length&&!K.singOf(S.q).length||Math.max(...r.q.map((x,i)=>Math.abs(x-S.q[i])))>0.3)throw new Error(SING_MSG);setQ(r.q,true)}
 /* perfil de MoverL estirado si alguna articulación superaría su tope (como el planificador de URControl) */
-function capLine(pr,pathAt,tcp){const cap=jCap();let qa=S.q.slice(),k=1;const N=Math.min(200,Math.max(20,Math.ceil(pr.T*50)));
+function capLine(mk,v,pathAt,tcp){let pr=mk(v);for(let it=0;it<3;it++){const cap=jCap();let qa=S.q.slice(),k=1;const N=Math.min(200,Math.max(20,Math.ceil(pr.T*50)));
  for(let n=1;n<=N;n++){const t=pr.T*n/N,r=K.ik(pathAt(pr.f(t)),qa,tcp);if(!r.ok)break;const dt=pr.T/N;r.q.forEach((x,i)=>{const w=Math.abs(x-qa[i])/dt;if(w>cap[i])k=Math.max(k,w/cap[i])});qa=r.q}
- if(k<=1.0001)return pr;return{T:pr.T*k,f:t=>pr.f(t/k)}}
+ let qs=S.q.slice();k=Math.max(k,momScale(pr,s=>{const r=K.ik(pathAt(s),qs,tcp);if(!r.ok)return null;qs=r.q;return r.q}));if(k<=1.0001)break;v/=k*1.003;pr=mk(v)}return pr}
 function moveL(Tt,v=0.25,a=1.2,until,tcp=tcpM()){const T0=K.fk(S.q,tcp).tool,p0=K.pos(T0),p1=K.pos(Tt),q0=K.m2q(T0),q1=K.m2q(Tt);const dist=Math.hypot(p1[0]-p0[0],p1[1]-p0[1],p1[2]-p0[2]);const dot=Math.min(1,Math.abs(q0.reduce((s,x,i)=>s+x*q1[i],0))),ang=2*Math.acos(dot);
- const at=s=>K.q2m(K.slerp(q0,q1,s),p0.map((x,i)=>x+(p1[i]-x)*s));return tween(capLine(lineProf(dist,ang,v,a),at,tcp),s=>ikStep(at(s),tcp),{until})}
+ const at=s=>K.q2m(K.slerp(q0,q1,s),p0.map((x,i)=>x+(p1[i]-x)*s));return tween(capLine(vv=>lineProf(dist,ang,vv,a),v,at,tcp),s=>ikStep(at(s),tcp),{until})}
 function graspable(){if(!S.grip)return null;const T=FK.tool,p=K.pos(T),z=K.col(T,2),x=K.col(T,0);if(z[2]>-0.95||p[2]<0.003||p[2]>PH+0.004)return null;
  return S.parts.find(c=>!heldElse(c.id)&&Math.hypot(p[0]-c.x,p[1]-c.y)<0.012&&Math.abs(x[0]*-Math.sin(c.a)+x[1]*Math.cos(c.a))>Math.cos(12*d2r))||null}
 function gripper(close){const g0=S.gw;let g1=0.085;
@@ -210,9 +224,11 @@ function callFn(f,a){if(DRY)return 0;const M1={floor:Math.floor,ceil:Math.ceil,r
   if(f==='pose_sub'){const[p,q]=a;pm(p);pm(q);return[p[0]-q[0],p[1]-q[1],p[2]-q[2],...K.q2rv(K.qmul(K.rv2q(p.slice(3)),qc(K.rv2q(q.slice(3)))))]}
   if(f==='pose_dist'){const[p,q]=a;pm(p);pm(q);return Math.hypot(p[0]-q[0],p[1]-q[1],p[2]-q[2])}
   if(f==='interpolate_pose'){const[p,q,t]=a;pm(p);pm(q);const u=num(t);return[0,1,2].map(i=>p[i]+(q[i]-p[i])*u).concat(K.q2rv(K.slerp(K.rv2q(p.slice(3)),K.rv2q(q.slice(3)),u)))}
-  if(f==='get_target_tcp_pose'){const T=FK.tool;return mp(T)}if(f==='get_target_joint_positions')return S.q.slice();if(f==='get_target_tcp_speed'||f==='get_target_joint_speeds'||f==='get_tcp_force')return[0,0,0,0,0,0];if(f==='force')return 0;
+  if(f==='get_target_tcp_pose'){const T=FK.tool;return mp(T)}if(f==='get_target_joint_positions')return S.q.slice();if(f==='get_target_tcp_speed')return[0,0,0,0,0,0];if(f==='get_target_joint_speeds'||f==='get_actual_joint_speeds')return S.dy?S.dy.qd.slice():[0,0,0,0,0,0];if(f==='force')return(S.dy&&S.power)?Math.abs(toolKg()-S.payload)*9.82:0;
   if(f==='get_inverse_kin'||f==='get_inverse_kin_has_solution'){const qn=Array.isArray(a[1])&&a[1].length===6?a[1].map(num):S.q,tc=Array.isArray(a[4])?pm(a[4]):tcpM(),r=K.ik(pm(a[0]),qn,tc);
    if(f==='get_inverse_kin_has_solution')return r.ok;if(!r.ok)throw new Error('El robot no puede alcanzar esta posición. La función de script get_inverse_kin no puede encontrar una solución de la cinemática inversa');return r.q}
+  if(f==='get_tcp_force'){const fz=-((S.dy&&S.power)?(toolKg()-S.payload)*9.82:0);return[0,0,fz,0,0,0]}
+  if(f==='get_joint_torques')return[0,0,0,0,0,0];/* como URSim: par externo (sin gravedad ni inercia) */
   if(f==='get_forward_kin'){const q=Array.isArray(a[0])?a[0].map(num):S.q,tc=Array.isArray(a[1])?pm(a[1]):tcpM();return mp(K.fk(q,tc).tool)}
   if(f==='integer_to_binary_list'){const n=Math.round(num(a[0]));return[...Array(32).keys()].map(i=>!!(n>>>i&1))}if(f==='binary_list_to_integer'){if(!Array.isArray(a[0]))throw new Error('binary_list_to_integer: se esperaba una lista');return a[0].reduce((s,b,i)=>s|(truthy(b)?1<<i:0),0)}
   if(f==='get_standard_analog_out')return S.AO[num(a[0])]||0;if(f==='get_tool_analog_in')return S.TAI[num(a[0])]||0}
@@ -1478,11 +1494,11 @@ const JT=[25.5,25,24.5,24,23.5,23];let tPrev=0;
 function readings(now){const dt=tPrev?(now-tPrev)/1000:0;tPrev=now;const F=FK.F,tp=K.pos(FK.tool),hz=(a,b)=>Math.hypot(a[0]-b[0],a[1]-b[1]),pl=S.payload+0.2;
  const qd=qPrev&&dt>0?S.q.map((q,i)=>Math.abs(q-qPrev[i])/dt):[0,0,0,0,0,0];qPrev=S.q.slice();
  const st=[0,1.1*hz(K.pos(F[1]),tp)*(1+pl)+0.25,0.9*hz(K.pos(F[2]),tp)*(1+pl)+0.1,0.6*hz(K.pos(F[3]),tp)*(1+pl)+0.05,0.02,0.01];
- for(let i=0;i<6;i++){const tgt=S.power?st[i]+qd[i]*(i<3?0.6:0.25):0;JI[i]+=(tgt-JI[i])*0.35;JA[i]+=((JT[i]+6*JI[i]*JI[i])-JA[i])*Math.min(1,dt*0.02)}
- const tot=JI.reduce((a,b)=>a+b,0)+(S.power?0.15:0),io=0.02*S.DO.filter(Boolean).length+0.02*S.CO.filter(Boolean).length,tool=S.grip&&S.power?(mo&&mo.grip?600:40):0;ctlT+=((24+tot*2)-ctlT)*Math.min(1,dt*0.01);
+ const DY=S.dy||{};for(let i=0;i<6;i++){const tgt=S.power&&DY.cur?DY.cur[i]:0;JI[i]+=(tgt-JI[i])*0.5;JA[i]+=((JT[i]+6*JI[i]*JI[i])-JA[i])*Math.min(1,dt*0.02)}
+ const tot=S.power?(DY.pelec||45.5)/48:0,io=0.02*S.DO.filter(Boolean).length+0.02*S.CO.filter(Boolean).length,tool=S.grip&&S.power?(mo&&mo.grip?600:40):0;ctlT+=((24+tot*2)-ctlT)*Math.min(1,dt*0.01);
  if($('#pg-log').hidden)return;
- $('#rd').innerHTML=[['Temp. del controlador',ctlT.toFixed(1)+' °C'],['Tensión principal',(S.power?48:0).toFixed(1)+' V'],['Potencia media del robot',Math.round(S.power?tot*48*0.6:0)+' W'],['Corriente',tot.toFixed(1)+' A'],['Corriente de E/S',io.toFixed(1)+' A'],['Corriente de herramienta',tool+' mA']].map(([a,b])=>`<tr><td>${a}</td><td class="n">${b}</td></tr>`).join('');
- $('#jl').innerHTML=JN.map((n,i)=>`<tr><td class="nm"><b>${i}</b>${n}</td><td>${S.col?'<span style="color:var(--bad)">Colisión</span>':'OK'}</td><td class="bars">${bar(JI[i]/3,JI[i].toFixed(1)+' A')}${bar((JA[i]-15)/40,JA[i].toFixed(1)+' °C')}</td><td class="n">${(S.power?48:0).toFixed(1)} V</td></tr>`).join('');
+ $('#rd').innerHTML=[['Temp. del controlador',ctlT.toFixed(1)+' °C'],['Tensión principal',(S.power?48:0).toFixed(1)+' V'],['Potencia media del robot',Math.round(S.power?tot*48:0)+' W'],['Corriente',tot.toFixed(1)+' A'],['Momento',(DY.mom||0).toFixed(2)+' kg·m/s (tope '+momCap().toFixed(1)+')'],['Potencia mecánica de las articulaciones',(Math.round(DY.pmec||0)+0).toFixed(0)+' W'],['Fuerza estimada en el TCP',(DY.force||0).toFixed(1)+' N'],['Corriente de E/S',io.toFixed(1)+' A'],['Corriente de herramienta',tool+' mA']].map(([a,b])=>`<tr><td>${a}</td><td class="n">${b}</td></tr>`).join('');
+ $('#jl').innerHTML=JN.map((n,i)=>`<tr><td class="nm"><b>${i}</b>${n}</td><td>${S.col?'<span style="color:var(--bad)">Colisión</span>':'OK'}</td><td class="bars">${bar(Math.abs(JI[i])/3,JI[i].toFixed(2)+' A')}${bar(Math.abs((DY.tau||[])[i]||0)/K.TMAX[i],((DY.tau||[])[i]||0).toFixed(2)+' N·m')}${bar((JA[i]-15)/40,JA[i].toFixed(1)+' °C')}</td><td class="n">${(S.power?48:0).toFixed(1)} V</td></tr>`).join('');
  const t=new Date();$('#lgDate').textContent=`${t.getFullYear()}-${String(t.getMonth()+1).padStart(2,'0')}-${String(t.getDate()).padStart(2,'0')} ${hms(t)}`}
 $('#power').onclick=()=>openInit();
 const spd=$('#spd');spd.oninput=()=>{S.speed=spd.value/100;spdLbl()};
@@ -1568,7 +1584,7 @@ function safPanel(im){const u=SAFU&&SAFU.r===UIR,c=u?SAFU.c:safCur(),dis=u?'':' 
   b=`<div class="dng"><h4><span class="wtri">!</span> PELIGRO</h4><p>Usar parámetros de la configuración de seguridad distintos de los que define la evaluación de riesgos puede provocar peligros que no se eliminan razonablemente o riesgos que no se reducen lo suficiente.</p></div><div class="seg"><label><input type="radio" name="lm" data-sf="lm" value="pre"${pre?' checked':''}> Valores de fábrica</label><label><input type="radio" name="lm" data-sf="lm" value="cus"${pre?'':' checked'}> Personalizado</label></div>
   ${pre?`<label class="f"><span>Más restringido ← → Menos restringido</span><input type="range" min="0" max="3" value="${c.pre}" data-sf="pre" aria-label="Valores de fábrica"></label>`:''}
   <table class="jlt"><thead><tr><th>Límite</th><th>Normal</th><th>Reducido</th><th></th></tr></thead><tbody>${LIMK.map(([k,n,un])=>`<tr><td>${n}</td><td>${pre?`<span class="n">${vn[k]}</span>`:num('ln.'+k,vn[k],' min="0"')}</td><td>${pre?`<span class="n">${vr[k]}</span>`:num('lr.'+k,vr[k],' min="0"'+(trig?'':' disabled'))}</td><td class="mut">${un}</td></tr>`).join('')}</tbody></table>
-  <p class="mut">Los valores de fábrica son solo sugerencias y no sustituyen la evaluación de riesgos. Los campos de Reducido solo se usan si un plano o una entrada de seguridad activa el modo reducido. El simulador aplica la velocidad de la herramienta (limita la velocidad de los movimientos); fuerza, potencia, momento y parada solo se guardan.</p>`}
+  <p class="mut">Los valores de fábrica son solo sugerencias y no sustituyen la evaluación de riesgos. Los campos de Reducido solo se usan si un plano o una entrada de seguridad activa el modo reducido. El simulador calcula como URSim los pares, el momento (Σ masa·velocidad de cada eslabón y de la carga) y la potencia de las articulaciones (Σ par·velocidad). Aplica la velocidad de la herramienta y, como URSim, ralentiza los movimientos para que el momento no pase de su tope (unos 2,2 kg·m/s por debajo del límite). La potencia y la fuerza se muestran en el Registro: igual que en URSim, en movimiento libre no frenan el robot. Tiempo y distancia de parada solo se guardan.</p>`}
  if(im==='jlim')b=`<table class="jlt"><thead><tr><th rowspan="2">Articulación</th><th colspan="2">Velocidad máx. (°/s)</th><th colspan="2">Rango de posición Normal (°)</th><th colspan="2">Rango de posición Reducido (°)</th></tr><tr><th>Normal</th><th>Reducido</th><th>Mín.</th><th>Máx.</th><th>Mín.</th><th>Máx.</th></tr></thead><tbody>${JN.map((n,i)=>{const w=i===5&&c.w3free,rd=trig?'':' disabled';return`<tr><td>${n}</td><td>${num('jvN.'+i,c.jvN[i],' min="0" max="360"')}</td><td>${num('jvR.'+i,c.jvR[i],' min="0" max="360"'+rd)}</td><td>${num('jminN.'+i,c.jminN[i],' min="-363" max="363"'+(w?' disabled':''))}</td><td>${num('jmaxN.'+i,c.jmaxN[i],' min="-363" max="363"'+(w?' disabled':''))}</td><td>${num('jminR.'+i,c.jminR[i],' min="-363" max="363"'+(w?' disabled':rd))}</td><td>${num('jmaxR.'+i,c.jmaxR[i],' min="-363" max="363"'+(w?' disabled':rd))}</td></tr>`}).join('')}</tbody></table>
   <label class="chk"><input type="checkbox" data-sf="w3free"${c.w3free?' checked':''}> Rango sin restricción para la muñeca 3</label><p class="mut">Si hay cables hacia la herramienta, quita el rango sin restricción de la muñeca 3. Al superar un rango de posición el robot hace una parada; en la pestaña Mover el rango aparece en rojo en la barra de cada articulación. La velocidad máxima solo se guarda.</p>`;
  if(im==='planes'){const s=u?Math.min(SAFU.sel||0,c.planes.length-1):0,P=c.planes[s];
@@ -1814,6 +1830,7 @@ function stepRobot(r,now){activate(r);const dt=Math.min(0.05,(now-r.last)/1000);
   if(S.running){for(const k in timers)if(timers[k].run){timers[k].t+=dt;V[k]=+timers[k].t.toFixed(2)}pollEvents();ifwTick()}}
  if(mo&&!(S.running&&S.paused)){const ns=mo.until?12:1,h=dt*(S.running&&!mo.real?spdF():1)/ns;try{for(let i=0;i<ns&&mo;i++){mo.t+=h;mo.step(mo.f(mo.t));if(mo.until&&mo.until()){const rs=mo.res;mo=null;rs('until')}}}catch(e){stopMotion(e.message)}if(mo&&mo.t>=mo.T){const rs=mo.res;mo=null;rs()}}
  else if(!S.running&&!mo&&S.power&&r===UIR){if(S.jog)jogStep(dt);else if(S.jj)jointStep(dt)}
+ dynTick(dt);
  drawRobot();trail(K.pos(FK.tool));r.g=camGeom();r.st=camState(r.g)}
 function frame(now){activate(UIR);wiring();safIO();activate(UIR);drawParts();const g=UIR.g||camGeom(),st=UIR.st||camState(g);
  const ivc=$('#ivC'),wzc=W&&$('#wzC');
