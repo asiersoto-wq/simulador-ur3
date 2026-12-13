@@ -35,6 +35,11 @@ Ejemplos:
   python puente_plcsim.py --instancia PLC_robot --modulos-e 100,132,200,304,380,388,484 --modulos-s 100,124,224
   python puente_plcsim.py --modo db --ip 192.168.0.1 --db 100
   python puente_plcsim.py --modo demo
+  python puente_plcsim.py --instancia PLC_robot --mps      (robot y estaciones MPS)
+  python puente_plcsim.py --instancia PLC_mps --solo-mps   (solo las estaciones MPS)
+
+Estaciones MPS (puerto 8770): la página manda las direcciones %IB/%QB de cada estación y el puente
+escribe sus entradas (sensores y pupitre, 2 bytes) y lee sus salidas (2 bytes) en la instancia.
 """
 import argparse, asyncio, glob, json, math, os, struct, sys, time
 
@@ -339,6 +344,177 @@ async def serve(a, log=print, on_change=None, stop=None, bridge=None):
         log('Puente del puerto %d parado' % a.puerto)
 
 
+# ---------------------------------------------------------------- estaciones MPS (puerto 8770)
+class MpsDemo:
+    """PLC de prueba para las estaciones: el piloto de MARCHA (Q1.0) parpadea y la cinta (Q0.0)
+    avanza mientras se pulsa MARCHA (I1.0). Sirve para comprobar la conexión sin TIA Portal."""
+    def __init__(self, a): self.i = {}
+    def open(self, inst=None): return 'PLC de prueba (modo demo)'
+    def state(self, inst=None): return 'RUN'
+    def write(self, inst, addr, b): self.i[addr] = bytes(b)
+    def read(self, inst, addr, n, ib=None):
+        i = self.i.get(ib, b'\0\0')
+        q = bytearray(n)
+        if n > 1: q[1] = int(time.time() * 2) & 1
+        q[0] = 1 if len(i) > 1 and i[1] & 1 else 0
+        return bytes(q)
+    def close(self): pass
+
+
+class MpsApi:
+    """API de PLCSIM Advanced para las estaciones: cada estación puede usar su instancia (o la del puente)."""
+    def __init__(self, a): self.a = a; self.api = None; self.inst = {}
+    def open(self, inst=None):
+        if self.api is None:
+            self.api = cargar_api(self.a.dll)
+            from System import Array, Byte
+            self.Array, self.Byte = Array, Byte
+        name = inst or self.a.instancia
+        if name not in self.inst:
+            names = [str(x.Name) for x in self.api.RegisteredInstanceInfo]
+            if name not in names:
+                raise PuenteError('no_instance', 'No hay ninguna instancia «%s» en marcha en PLCSIM Advanced. Instancias: %s'
+                                  % (name, ', '.join(names) or 'ninguna'), name=name, names=names)
+            self.inst[name] = self.api.CreateInterface(name)
+        return 'PLCSIM Advanced, instancia %s' % name
+    def state(self, inst=None):
+        return str(self.inst[inst or self.a.instancia].OperatingState)
+    def write(self, inst, addr, b):
+        self.inst[inst or self.a.instancia].InputArea.WriteBytes(addr, self.Array[self.Byte](list(b)))
+    def read(self, inst, addr, n, ib=None):
+        return bytes(self.inst[inst or self.a.instancia].OutputArea.ReadBytes(addr, n))
+    def close(self): self.inst = {}
+
+
+class MpsBridge:
+    """Estaciones MPS del simulador: la página manda {t:'hola', kind:'mps', st:[{id, inst, ib, qb, ni, nq}]}
+    y {t:'out', st:{id:[bytes de entradas]}}; el puente escribe esas entradas en %IB<ib>… del PLC y
+    devuelve {t:'in', st:{id:[bytes de %QB<qb>…]}}. Mismo formato de estado que Bridge."""
+    def __init__(self, a, log=print, on_change=None):
+        self.a = a; self.log = log or (lambda *_: None); self.on_change = on_change
+        if a.modo == 'db':
+            self.log('Las estaciones MPS necesitan PLCSIM Advanced (modo api) o el modo de prueba: con S7 PUT/GET se usa el PLC de prueba')
+        self.plc = MpsApi(a) if a.modo == 'api' else MpsDemo(a)
+        self.st = []; self.inb = {}; self.clients = set(); self.ok = False; self.run = False
+        self.info = 'Esperando a la página del simulador…'; self.err = None; self.cycles = 0; self.last = None; self.last_tx = 0
+        self.dev = ''; self.cpu = ''
+
+    def estado(self):
+        plc = 'err' if self.err is not None else 'wait' if not self.ok else 'run' if self.run else 'stop'
+        return {'plc': plc, 'txt': self.info, 'err': self.err, 'clients': len(self.clients), 'dev': self.dev,
+                'where': self.info if self.ok else '', 'cpu': self.cpu, 'cycles': self.cycles, 'ib': None, 'qb': None,
+                'n': len(self.st)}
+
+    def changed(self):
+        if self.on_change:
+            try: self.on_change(self.estado())
+            except Exception: pass
+
+    async def send_all(self, msg):
+        data = json.dumps(msg)
+        for ws in list(self.clients):
+            try: await ws.send(data)
+            except Exception: self.clients.discard(ws)
+
+    async def status(self):
+        self.changed()
+        await self.send_all({'t': 'info', 'ok': self.ok and self.run, 'txt': self.info, 'cpu': self.cpu})
+
+    async def plc_loop(self):
+        while True:
+            if not self.st:
+                await asyncio.sleep(0.2); continue
+            try:
+                where = [self.plc.open(s.get('inst') or None) for s in self.st]
+                if not self.ok:
+                    self.ok = True; self.err = None; self.info = where[0]
+                    self.log('PLC: ' + '; '.join(sorted(set(where)))); await self.status()
+                out = {}; run = True; cpu = ''
+                for s in self.st:
+                    inst = s.get('inst') or None
+                    b = self.inb.get(s['id'])
+                    if b is not None: self.plc.write(inst, s['ib'], b)
+                    out[s['id']] = list(self.plc.read(inst, s['qb'], s['nq'], s['ib']))
+                    c = self.plc.state(inst); cpu = cpu or c
+                    if not ('Run' in c or c == 'RUN'): run = False; cpu = c
+                self.cycles += 1
+                if run != self.run or cpu != self.cpu:
+                    self.run = run; self.cpu = cpu
+                    self.info = self.info.split(' · ')[0] + ('' if run else ' · CPU en %s' % cpu)
+                    self.log('CPU en RUN' if run else 'CPU en %s' % cpu); await self.status()
+                now = time.monotonic()
+                if out != self.last or now - self.last_tx > 0.2:
+                    self.last = out; self.last_tx = now
+                    await self.send_all({'t': 'in', 'st': out}); self.changed()
+            except Exception as e:
+                msg = 'sin PLC: %s' % e
+                if msg != self.info: self.log(msg)
+                self.ok = False; self.run = False; self.err = e; self.info = msg
+                self.plc.close(); await self.status(); await asyncio.sleep(2); continue
+            await asyncio.sleep(0.02)
+
+    async def handler(self, ws, path=None):
+        self.clients.add(ws); self.log('Simulador conectado (estaciones MPS)'); self.changed()
+        await ws.send(json.dumps({'t': 'info', 'ok': self.ok and self.run, 'txt': self.info, 'cpu': self.cpu}))
+        try:
+            async for raw in ws:
+                try: m = json.loads(raw)
+                except ValueError: continue
+                if not isinstance(m, dict): continue
+                if m.get('t') == 'hola' and m.get('kind') == 'mps' and isinstance(m.get('st'), list):
+                    st = []
+                    for s in m['st'][:16]:
+                        try:
+                            st.append({'id': str(s['id'])[:16], 'name': str(s.get('name', ''))[:40], 'inst': str(s.get('inst') or '')[:64],
+                                       'ib': max(0, min(65535, int(s['ib']))), 'qb': max(0, min(65535, int(s['qb']))),
+                                       'ni': max(1, min(64, int(s.get('ni', 2)))), 'nq': max(1, min(64, int(s.get('nq', 2))))})
+                        except (KeyError, TypeError, ValueError):
+                            pass
+                    self.st = st; self.dev = ', '.join(s['name'] or s['id'] for s in st)
+                    for s in st:
+                        self.log('Estación %s: %%IB%d… y %%QB%d…%s' % (s['name'] or s['id'], s['ib'], s['qb'],
+                                 ' (instancia %s)' % s['inst'] if s['inst'] else ''))
+                    self.ok = False; await self.status()
+                if m.get('t') == 'out' and isinstance(m.get('st'), dict):
+                    for k, v in m['st'].items():
+                        if isinstance(v, list):
+                            n = next((s['ni'] for s in self.st if s['id'] == k), 2)
+                            self.inb[str(k)] = bytes(int(x) & 255 for x in v[:n]).ljust(n, b'\0')
+        except Exception:
+            pass
+        finally:
+            self.clients.discard(ws); self.log('Simulador desconectado (estaciones MPS)'); self.changed()
+
+
+async def serve_mps(a, log=print, on_change=None, stop=None):
+    """Como serve(), pero para las estaciones MPS (puerto a.puerto_mps, 8770 por defecto)."""
+    try:
+        import websockets
+    except ImportError:
+        raise PuenteError('no_websockets', 'Falta la librería websockets: pip install websockets')
+    br = MpsBridge(a, log, on_change)
+    origins = None if a.cualquier_origen else ORIGENES + list(a.origen)
+    try:
+        server = await websockets.serve(br.handler, '127.0.0.1', a.puerto_mps, origins=origins)
+    except OSError as e:
+        raise PuenteError('port_busy', 'No se puede abrir el puerto %d (¿hay otro puente abierto?): %s'
+                          % (a.puerto_mps, e), port=a.puerto_mps, err=str(e))
+    log('Estaciones MPS: puente escuchando en ws://127.0.0.1:%d' % a.puerto_mps)
+    task = asyncio.ensure_future(br.plc_loop())
+    try:
+        if stop is None: await task
+        else: await stop.wait()
+    finally:
+        task.cancel()
+        try: await task
+        except (asyncio.CancelledError, Exception): pass
+        server.close()
+        try: await server.wait_closed()
+        except Exception: pass
+        br.plc.close()
+        log('Puente de las estaciones MPS parado')
+
+
 def opciones(argv=None):
     p = argparse.ArgumentParser(description='Puente PLCSIM Advanced <-> simulador UR3 (mapa PROFINET de UR)')
     p.add_argument('--modo', choices=['api', 'db', 'demo'], default='api')
@@ -352,6 +528,9 @@ def opciones(argv=None):
     p.add_argument('--rack', type=int, default=0); p.add_argument('--slot', type=int, default=1)
     p.add_argument('--db', type=int, default=100, help='número del DB (modo db)')
     p.add_argument('--puerto', type=int, default=8765)
+    p.add_argument('--mps', action='store_true', help='también las estaciones MPS (puerto --puerto-mps)')
+    p.add_argument('--solo-mps', action='store_true', help='solo las estaciones MPS, sin robot')
+    p.add_argument('--puerto-mps', type=int, default=8770)
     p.add_argument('--origen', action='append', default=[], help='otra página web permitida (p. ej. https://midominio)')
     p.add_argument('--cualquier-origen', action='store_true', help='aceptar cualquier página (no recomendado)')
     return p.parse_args(argv)
@@ -360,8 +539,12 @@ def opciones(argv=None):
 if __name__ == '__main__':
     a = opciones()
     print('Ctrl+C para salir')
+    async def todo():
+        if a.solo_mps: await serve_mps(a)
+        elif a.mps: await asyncio.gather(serve(a), serve_mps(a))
+        else: await serve(a)
     try:
-        asyncio.run(serve(a))
+        asyncio.run(todo())
     except KeyboardInterrupt:
         pass
     except PuenteError as e:

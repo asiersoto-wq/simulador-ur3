@@ -662,6 +662,492 @@ I18N.load({"en": {
  "Iniciar puente": "Abiarazi zubia",
  "Error: no hay puente en *. Abre el Puente PLCSIM y pulsa «Iniciar puente».": "Errorea: ez dago zubirik hemen: *. Ireki PLCSIM zubia eta sakatu «Abiarazi zubia»."
 }});
+/* textos de las estaciones MPS y del editor GRAFCET (v24) */
+I18N.load({"en":{"Distribución":"Distributing",
+"MARCHA":"START",
+"REARME":"RESET",
+"PARADA":"E-STOP",
+"Almacén":"Magazine",
+"Meter una pieza roja en el tubo":"Put a red workpiece in the tube",
+"+ roja":"+ red",
+"Meter una pieza negra en el tubo":"Put a black workpiece in the tube",
+"+ negra":"+ black",
+"Meter una pieza plateada en el tubo":"Put a silver workpiece in the tube",
+"+ plateada":"+ silver",
+"Vaciar el tubo del almacén":"Empty the magazine tube",
+"Vaciar":"Empty",
+"Quitar todas las piezas de la cinta y las que están sueltas":"Remove all workpieces from the conveyor and the loose ones",
+"Retirar piezas":"Remove workpieces",
+"Simula la señal de la estación siguiente (I0.7) si no hay otra estación conectada":"Simulates the next-station signal (I0.7) when no other station is linked",
+"Estación siguiente lista":"Next station ready",
+"Añadir otro grafcet que funciona en paralelo":"Add another grafcet that runs in parallel",
+"＋ Grafcet":"＋ Grafcet",
+"(fin de ciclo)":"(end of cycle)",
+"(emergencia)":"(emergency)",
+"(siguiente lista)":"(next ready)",
+"(retirada)":"(removed)",
+"Esperando rearme":"Waiting for reset",
+"Preparada":"Ready",
+"Ciclo":"Cycle",
+"Reposo":"Idle",
+"Expulsar":"Eject",
+"Retroceder":"Retract",
+"Transportar":"Transport",
+"Al final":"At the end",
+"Entregar":"Deliver",
+"Cada pestaña es un grafcet. Todos funcionan a la vez (en paralelo) y pueden leer las etapas de los otros con":"Each tab is a grafcet. They all run at the same time (in parallel) and can read the steps of the others with",
+"o forzarlos.":"or force them.",
+"Receptividades":"Receptivities",
+"(debajo de cada transición):":"(under each transition):",
+"Y":"AND",
+"O":"OR",
+"NO":"NOT",
+"flanco de subida":"rising edge",
+"flanco de bajada":"falling edge",
+"la etapa 3 lleva 2 s activa":"step 3 has been active for 2 s",
+"la etapa 12 está activa":"step 12 is active",
+"comparación de un contador":"counter comparison",
+"siempre verdadera":"always true",
+"(una por línea, en la etapa):":"(one per line, in the step):",
+"continua: vale 1 mientras la etapa está activa":"continuous: 1 while the step is active",
+"condicional (también":"conditional (also",
+"memorizada: activa o desactiva al entrar en la etapa":"stored: sets or resets when the step is entered",
+"asignación al activarse la etapa":"assignment when the step is activated",
+"asignación al desactivarse":"assignment when it is deactivated",
+"forzado: G2 queda en la etapa 10 mientras esta etapa esté activa (":"forcing: G2 stays in step 10 while this step is active (",
+"todas inactivas,":"all inactive,",
+"congelado)":"frozen)",
+"Variables:":"Variables:",
+", marcas":", memory bits",
+", contadores":", counters",
+", etapas":", steps",
+"n, y los símbolos de la estación:":"n, and the station symbols:",
+"Doble línea debajo de una transición = divergencia en Y (varias etapas a la vez). Varias transiciones debajo de una etapa = divergencia en O. Con «Unir» puedes hacer bucles hacia arriba.":"Double line under a transition = AND divergence (several steps at once). Several transitions under a step = OR divergence. With «Link» you can make loops back up.",
+"Pieza al inicio de la cinta":"Workpiece at start of conveyor",
+"Pieza en posición intermedia (delante del separador)":"Workpiece at intermediate position (in front of the separator)",
+"La pieza NO está al final de la cinta (barrera de luz)":"Workpiece NOT at end of conveyor (light barrier)",
+"Corredera retraída":"Slide retracted",
+"Corredera extendida":"Slide advanced",
+"Almacén vacío":"Magazine empty",
+"Estación siguiente lista (simulador)":"Next station ready (simulator)",
+"Pupitre: pulsador MARCHA (START, NA)":"Console: START push button (NO)",
+"Pupitre: pulsador PARO (STOP, NC: 0 = pulsado)":"Console: STOP push button (NC: 0 = pressed)",
+"Pupitre: llave AUTO/MAN (1 = automático)":"Console: AUTO/MAN key switch (1 = automatic)",
+"Pupitre: pulsador REARME (RESET)":"Console: RESET push button",
+"Parada de emergencia (1 = desenclavada)":"Emergency stop (1 = released)",
+"Cinta avanza (hacia el final)":"Conveyor forward (towards the end)",
+"Cinta retrocede":"Conveyor reverse",
+"Avance del separador (retiene la pieza)":"Advance feed separator (holds the workpiece)",
+"Avance de la corredera (expulsar pieza)":"Advance slide (eject workpiece)",
+"Estación lista para recibir (simulador)":"Station ready to receive (simulator)",
+"Pupitre: piloto de MARCHA":"Console: START lamp",
+"Pupitre: piloto de REARME":"Console: RESET lamp",
+"Pupitre: piloto Q1":"Console: Q1 lamp",
+"Pupitre: piloto Q2":"Console: Q2 lamp",
+"En marcha · X0 X10":"Running · X0 X10",
+"En marcha":"Running",
+"Direcciones según la tabla de ocupación de contactos del manual (SysLink): byte 0 = estación, byte 1 = pupitre de mando. La dirección %I/%Q es la del PLC con las direcciones de la pestaña «PLC / PROFINET».":"Addresses from the pin allocation table in the manual (SysLink): byte 0 = station, byte 1 = control console. The %I/%Q address is the PLC one, with the addresses from the «PLC / PROFINET» tab.",
+"Símbolo":"Symbol",
+"Significado":"Meaning",
+"Forzar la entrada: automático → 1 → 0":"Force the input: automatic → 1 → 0",
+"Forzar":"Force",
+"libre":"free",
+"(cableada)":"(wired)",
+"(forzada)":"(forced)",
+"Poner a 1":"Set to 1",
+"Poner a 0":"Set to 0",
+"Con la seta pulsada se cortan los 24 V de las salidas de la estación (byte 0); los pilotos del pupitre siguen funcionando. Para poner salidas a mano elige «Manual» en Control.":"With the emergency stop pressed the 24 V of the station outputs (byte 0) are cut; the console lamps keep working. To set outputs by hand choose «Manual» in Control.",
+"Con la seta pulsada se cortan los 24 V de las salidas de la estación (byte 0); los pilotos del pupitre siguen funcionando.":"With the emergency stop pressed the 24 V of the station outputs (byte 0) are cut; the console lamps keep working.",
+"Como en las estaciones reales, el PLC lee los sensores en sus entradas y mueve los actuadores con sus salidas. El navegador no puede hablar PROFINET, así que el":"As in the real stations, the PLC reads the sensors on its inputs and drives the actuators with its outputs. The browser cannot speak PROFINET, so the",
+"(el mismo programa que usan los robots) copia cada 20 ms las entradas de la estación en las %I de la CPU de PLCSIM Advanced y lee sus %Q.":"(the same program the robots use) copies the station inputs into the %I of the PLCSIM Advanced CPU every 20 ms and reads its %Q.",
+"Dirección de entradas":"Input address",
+"Dirección de salidas":"Output address",
+"Instancia de PLCSIM":"PLCSIM instance",
+"la del puente (p. ej. PLC_robot)":"the bridge one (e.g. PLC_robot)",
+"Puente":"Bridge",
+"Conectar con el Puente PLCSIM (ws://127.0.0.1:8770)":"Connect to the PLCSIM Bridge (ws://127.0.0.1:8770)",
+"Desconectado":"Disconnected",
+"Pasos":"Steps",
+"En TIA Portal, con la CPU 1512C-1 PN, abre las propiedades de su":"In TIA Portal, with the CPU 1512C-1 PN, open the properties of its integrated",
+"integrada y pon la dirección inicial de entradas y de salidas en":"and set the start address of inputs and outputs to",
+"(o escribe aquí las que tenga). Así el programa usa las mismas direcciones que los ejemplos de Festo: I0.x/Q0.x la estación e I1.x/Q1.x el pupitre.":"(or type here the ones it has). Then the program uses the same addresses as the Festo examples: I0.x/Q0.x the station and I1.x/Q1.x the console.",
+"Carga el programa en la instancia de PLCSIM Advanced y pon la CPU en RUN.":"Download the program to the PLCSIM Advanced instance and set the CPU to RUN.",
+"Abre":"Open",
+", marca":", tick",
+"y pulsa":"and press",
+". Si la estación usa otra instancia, escríbela arriba.":". If the station uses another instance, type it above.",
+"Aquí: elige":"Here: choose",
+"y marca":"and tick",
+"Conectar con el Puente PLCSIM":"Connect to the PLCSIM Bridge",
+"Puedes usar otra CPU o una ET 200SP: pon aquí las direcciones %IB/%QB que tengan sus módulos de 16 entradas y 16 salidas. Con el robot UR en la misma CPU, sus módulos empiezan en 200 y no se pisan. Ejemplo en SCL:":"You can use another CPU or an ET 200SP: type here the %IB/%QB addresses of its 16-input and 16-output modules. With the UR robot on the same CPU, its modules start at 200 and do not overlap. SCL example:",
+"del repositorio.":"in the repository.",
+"Distribución/cinta":"Distributing/conveyor",
+"6 entradas, 4 salidas · 24 V DC · 6 bar":"6 inputs, 4 outputs · 24 V DC · 6 bar",
+"Situación":"Location",
+"Soporte":"Mounting",
+"Sobre la mesa del robot":"On the robot table",
+"Carro propio":"Own trolley",
+"Velocidad de la cinta (m/s)":"Conveyor speed (m/s)",
+"Tiempo de la corredera (s)":"Slide time (s)",
+"Las coordenadas son las del robot 1. La cinta de la estación por defecto termina cerca del robot para que pueda coger las piezas. Las estaciones se enlazan solas si la salida de una cinta queda junto a la entrada de otra: entonces la pieza pasa a la siguiente e I0.7 de la primera es Q0.7 de la segunda.":"Coordinates are those of robot 1. The conveyor of the default station ends near the robot so it can pick the workpieces. Stations link by themselves if the exit of one conveyor is next to the entry of another: the workpiece then passes to the next one and I0.7 of the first is Q0.7 of the second.",
+"Estaciones":"Stations",
+"+ Añadir estación de distribución":"+ Add distributing station",
+"Quitar esta estación":"Remove this station",
+"Restablecer el GRAFCET de ejemplo":"Restore the example GRAFCET",
+"Exportar GRAFCET (.json)":"Export GRAFCET (.json)",
+"Importar GRAFCET":"Import GRAFCET",
+"Próximas estaciones (verificación, procesamiento, manipulación, clasificación…) se añadirán como nuevos tipos con el mismo sistema: su modelo 3D, sus E/S según el manual y el paso de piezas por la entrada y la salida.":"Further stations (testing, processing, handling, sorting…) will be added as new types with the same system: their 3D model, their I/O from the manual and workpiece transfer through the entry and the exit.",
+"Funcionamiento (manual de Festo, apartado 9)":"Operation (Festo manual, section 9)",
+"Condiciones iniciales: no hay pieza al principio de la cinta y hay al menos una pieza en el almacén. Posición inicial: corredera retraída y motor de la cinta parado.":"Start-up prerequisites: no workpiece at the start of the conveyor and at least one workpiece in the magazine. Initial position: slide retracted and conveyor motor off.",
+"En automático, mientras haya piezas en el almacén, se expulsa una.":"In automatic mode, while there are workpieces in the magazine, one is ejected.",
+"La corredera se extiende y empuja la pieza a la cinta.":"The slide advances and pushes the workpiece onto the conveyor.",
+"Cuando la corredera vuelve atrás, se enciende la cinta.":"When the slide is back, the conveyor switches on.",
+"Cuando la pieza llega a la barrera de luz del final, la cinta se para.":"When the workpiece reaches the light barrier at the end, the conveyor stops.",
+"Si la estación siguiente está lista, la pieza pasa a ella. Si no, se puede retirar a mano (o con el robot).":"If the next station is ready, the workpiece passes to it. Otherwise it can be removed by hand (or with the robot).",
+"Puesta en marcha con el pupitre":"Starting with the control console",
+"Comprueba la alimentación y el aire (casilla «Aire 6 bar»).":"Check the power and air supply («Air 6 bar» box).",
+"Mete piezas en el almacén.":"Put workpieces in the magazine.",
+"Pulsa REARME cuando su piloto se encienda: la estación va a la posición inicial.":"Press RESET when its lamp lights up: the station goes to the initial position.",
+"Cuando se encienda el piloto de MARCHA, púlsalo: empieza el ciclo. Con la llave en MAN hace un solo ciclo.":"When the START lamp lights up, press it: the cycle starts. With the key on MAN it runs a single cycle.",
+"PARO para al terminar el ciclo; la seta para en el acto.":"STOP stops at the end of the cycle; the emergency stop stops at once.",
+"GRAFCET de ejemplo":"Example GRAFCET",
+"G1 · Modos de marcha":"G1 · Operating modes",
+": espera el rearme (X0), lleva la estación a la posición inicial forzando G2 (X1), queda preparada (X2) y pasa a ciclo con MARCHA (X3). La seta vuelve a X0 desde cualquier etapa.":": waits for the reset (X0), takes the station to the initial position forcing G2 (X1), is ready (X2) and enters the cycle with START (X3). The emergency stop returns to X0 from any step.",
+"G2 · Producción":"G2 · Production",
+": con X3, si hay piezas y el principio de la cinta está libre, expulsa (X11), retrocede (X12), transporta hasta la barrera de luz (X13) y espera (X14). Divergencia en O: si la estación siguiente está lista entrega la pieza (X15); si alguien la retira, vuelve al reposo.":": with X3, if there are workpieces and the start of the conveyor is free, it ejects (X11), retracts (X12), transports to the light barrier (X13) and waits (X14). OR divergence: if the next station is ready it delivers the workpiece (X15); if someone removes it, it goes back to idle.",
+"Con los robots":"With the robots",
+"Los robots UR pueden coger las piezas del final de la cinta o de cualquier sitio: baja la pinza en vertical hasta la mitad de la pieza y ciérrala. Si sueltas una pieza encima del tubo del almacén, entra en él; si la sueltas en la cinta, la cinta la lleva.":"The UR robots can pick the workpieces at the end of the conveyor or anywhere else: lower the gripper vertically to half the workpiece height and close it. If you release a workpiece above the magazine tube, it goes into it; if you release it on the conveyor, the conveyor carries it.",
+"En el robot,":"On the robot,",
+"Instalación > Cableado de E/S":"Installation > I/O wiring",
+"tiene todas las señales de la estación: por ejemplo,":"has all the station signals: for example,",
+"del robot para saber si hay una pieza esperando, y":"of the robot to know whether a workpiece is waiting, and",
+"del robot →":"of the robot →",
+"para pedir la siguiente.":"to ask for the next one.",
+"Simplificaciones":"Simplifications",
+"Cotas, velocidad de la cinta y tiempo del cilindro aproximados. Las piezas no chocan con los robots. I0.7 y Q0.7 son señales del simulador para enlazar estaciones (en el sistema real se usa un acoplador óptico). La seta corta las salidas de la estación (byte 0).":"Dimensions, conveyor speed and cylinder time are approximate. Workpieces do not collide with the robots. I0.7 and Q0.7 are simulator signals to link stations (the real system uses an optical coupler). The emergency stop cuts the station outputs (byte 0).",
+"Esperando al PLC":"Waiting for the PLC",
+"PLC conectado":"PLC connected",
+"GRAFCET con errores":"GRAFCET with errors",
+"GRAFCET parado":"GRAFCET stopped",
+"¡bucle sin fin!":"endless loop!",
+"Sin puente en":"No bridge at",
+"Abre el Puente PLCSIM y marca «Estaciones MPS».":"Open the PLCSIM Bridge and tick «MPS stations».",
+"Conectando con el Puente PLCSIM…":"Connecting to the PLCSIM Bridge…",
+"Conectado con el puente":"Connected to the bridge",
+"Acción no válida":"Invalid action",
+"Carácter no válido":"Invalid character",
+"El forzado":"The forcing",
+"Etapa no válida en el forzado":"Invalid step in the forcing",
+"No es un archivo de GRAFCET":"This is not a GRAFCET file",
+"No existe el grafcet":"The grafcet does not exist",
+"No existe la etapa":"The step does not exist",
+"No se esperaba":"Unexpected",
+"Número de etapa repetido":"Repeated step number",
+"Receptividad vacía (escribe 1 para «siempre»)":"Empty receptivity (type 1 for «always»)",
+"Se esperaba":"Expected",
+"Sobra texto":"Extra text",
+"Solo se puede asignar a Q, M o C":"Only Q, M or C can be assigned",
+"Solo se puede memorizar una salida Q o una marca M":"Only a Q output or an M bit can be stored",
+"Transición":"Transition",
+"Transición sin etapa anterior":"Transition without a previous step",
+"Transición sin etapa siguiente":"Transition without a next step",
+"Una acción continua solo puede ser una salida Q o una marca M":"A continuous action can only be a Q output or an M bit",
+"Variable desconocida":"Unknown variable",
+"no tiene etapa inicial":"has no initial step",
+"usa una etapa que no es de ese grafcet":"uses a step that is not in that grafcet",
+"Seleccionar y mover (arrastra los elementos)":"Select and move (drag the elements)",
+"↖ Mover":"↖ Move",
+"Clic en el lienzo para poner una etapa":"Click on the canvas to place a step",
+"□ Etapa":"□ Step",
+"Clic en el lienzo para poner una transición":"Click on the canvas to place a transition",
+"┼ Transición":"┼ Transition",
+"Une una etapa con una transición, o una transición con una etapa: clic en el origen y después en el destino":"Links a step to a transition, or a transition to a step: click the source and then the target",
+"↧ Unir":"↧ Link",
+"Añade debajo de la etapa seleccionada una transición y una etapa nuevas":"Adds a new transition and a new step under the selected step",
+"＋ Etapa siguiente":"＋ Next step",
+"Borrar el elemento seleccionado (Supr)":"Delete the selected element (Del)",
+"✕ Borrar":"✕ Delete",
+"Acercar":"Zoom in",
+"Alejar":"Zoom out",
+"Sintaxis de receptividades y acciones":"Syntax of receptivities and actions",
+"? Ayuda":"? Help",
+"Etapa":"Step",
+"Número":"Number",
+"Etapa inicial":"Initial step",
+"Acciones (una por línea)":"Actions (one per line)",
+"＋ Rama en Y":"＋ AND branch",
+"Añade una transición con dos etapas en paralelo (divergencia en Y)":"Adds a transition with two parallel steps (AND divergence)",
+"Receptividad":"Receptivity",
+"Etapas anteriores":"Previous steps",
+"Etapas siguientes":"Next steps",
+"Quitar la unión":"Remove the link",
+"ninguna":"none",
+"Estación":"Station",
+"Control:":"Control:",
+"Quién controla la estación":"Who controls the station",
+"GRAFCET (en la página)":"GRAFCET (in the page)",
+"PLC (TIA Portal / PLCSIM)":"PLC (TIA Portal / PLCSIM)",
+"Manual (forzar salidas)":"Manual (force outputs)",
+"Arrancar los grafcets desde la situación inicial":"Start the grafcets from the initial situation",
+"▶ Arrancar":"▶ Start",
+"Parar los grafcets (salidas a 0)":"Stop the grafcets (outputs to 0)",
+"■ Parar":"■ Stop",
+"Aire 6 bar":"Air 6 bar",
+"Vista 3D de la estación":"3D view of the station",
+"Célula":"Cell",
+"Clic en una pieza: retirarla a mano · clic en el pupitre: pulsar":"Click a workpiece: remove it by hand · click the console: press",
+"Entradas y salidas":"Inputs and outputs",
+"Estación MPS":"MPS station",
+"Abrir las estaciones MPS (GRAFCET, E/S y PLC)":"Open the MPS stations (GRAFCET, I/O and PLC)",
+"Pieza MPS metida en el almacén":"MPS workpiece put into the magazine",
+"Pieza MPS dejada en la cinta":"MPS workpiece left on the conveyor",
+"Pinza cerrada: pieza MPS {n} agarrada":"Gripper closed: MPS workpiece {n} gripped",
+"Estaciones MPS":"MPS stations",
+"Control: PLC":"Control: PLC",
+"Borrar este grafcet":"Delete this grafcet",
+"¿Seguro? Pulsa otra vez":"Sure? Press again"},"eu":{"Distribución":"Banaketa",
+"MARCHA":"MARTXA",
+"REARME":"BERRABIARAZI",
+"PARADA":"LARRIALDIA",
+"Almacén":"Biltegia",
+"Meter una pieza roja en el tubo":"Sartu pieza gorri bat hodian",
+"+ roja":"+ gorria",
+"Meter una pieza negra en el tubo":"Sartu pieza beltz bat hodian",
+"+ negra":"+ beltza",
+"Meter una pieza plateada en el tubo":"Sartu pieza zilarkara bat hodian",
+"+ plateada":"+ zilarkara",
+"Vaciar el tubo del almacén":"Hustu biltegiko hodia",
+"Vaciar":"Hustu",
+"Quitar todas las piezas de la cinta y las que están sueltas":"Kendu zintako pieza guztiak eta solte daudenak",
+"Retirar piezas":"Kendu piezak",
+"Simula la señal de la estación siguiente (I0.7) si no hay otra estación conectada":"Hurrengo estazioaren seinalea (I0.7) simulatzen du beste estaziorik lotuta ez badago",
+"Estación siguiente lista":"Hurrengo estazioa prest",
+"Añadir otro grafcet que funciona en paralelo":"Gehitu paraleloan dabilen beste grafcet bat",
+"＋ Grafcet":"＋ Grafcet",
+"(fin de ciclo)":"(zikloaren amaiera)",
+"(emergencia)":"(larrialdia)",
+"(siguiente lista)":"(hurrengoa prest)",
+"(retirada)":"(kenduta)",
+"Esperando rearme":"Berrabiarazteko zain",
+"Preparada":"Prest",
+"Ciclo":"Zikloa",
+"Reposo":"Atseden",
+"Expulsar":"Kanporatu",
+"Retroceder":"Atzera egin",
+"Transportar":"Garraiatu",
+"Al final":"Amaieran",
+"Entregar":"Entregatu",
+"Cada pestaña es un grafcet. Todos funcionan a la vez (en paralelo) y pueden leer las etapas de los otros con":"Fitxa bakoitza grafcet bat da. Guztiak batera dabiltza (paraleloan) eta besteen etapak irakur ditzakete honela:",
+"o forzarlos.":"edo behartu.",
+"Receptividades":"Harkortasunak",
+"(debajo de cada transición):":"(trantsizio bakoitzaren azpian):",
+"Y":"ETA",
+"O":"EDO",
+"NO":"EZ",
+"flanco de subida":"igoera-ertza",
+"flanco de bajada":"jaitsiera-ertza",
+"la etapa 3 lleva 2 s activa":"3. etapa 2 s daramatza aktibo",
+"la etapa 12 está activa":"12. etapa aktibo dago",
+"comparación de un contador":"kontagailu baten konparazioa",
+"siempre verdadera":"beti egia",
+"(una por línea, en la etapa):":"(bat lerro bakoitzeko, etapan):",
+"continua: vale 1 mientras la etapa está activa":"jarraitua: 1 da etapa aktibo dagoen bitartean",
+"condicional (también":"baldintzazkoa (baita ere",
+"memorizada: activa o desactiva al entrar en la etapa":"memorizatua: etapan sartzean aktibatu edo desaktibatzen du",
+"asignación al activarse la etapa":"esleipena etapa aktibatzean",
+"asignación al desactivarse":"esleipena desaktibatzean",
+"forzado: G2 queda en la etapa 10 mientras esta etapa esté activa (":"behartzea: G2 10. etapan geratzen da etapa hau aktibo dagoen bitartean (",
+"todas inactivas,":"denak inaktibo,",
+"congelado)":"izoztuta)",
+"Variables:":"Aldagaiak:",
+", marcas":", markak",
+", contadores":", kontagailuak",
+", etapas":", etapak",
+"n, y los símbolos de la estación:":"n, eta estazioaren sinboloak:",
+"Doble línea debajo de una transición = divergencia en Y (varias etapas a la vez). Varias transiciones debajo de una etapa = divergencia en O. Con «Unir» puedes hacer bucles hacia arriba.":"Trantsizio baten azpiko lerro bikoitza = ETA dibergentzia (hainbat etapa batera). Etapa baten azpian hainbat trantsizio = EDO dibergentzia. «Lotu» erabiliz gora begiztak egin ditzakezu.",
+"Pieza al inicio de la cinta":"Pieza zintaren hasieran",
+"Pieza en posición intermedia (delante del separador)":"Pieza tarteko posizioan (bereizgailuaren aurrean)",
+"La pieza NO está al final de la cinta (barrera de luz)":"Pieza EZ dago zintaren amaieran (argi-hesia)",
+"Corredera retraída":"Lerragailua atzera",
+"Corredera extendida":"Lerragailua aurrera",
+"Almacén vacío":"Biltegia hutsik",
+"Estación siguiente lista (simulador)":"Hurrengo estazioa prest (simulagailua)",
+"Pupitre: pulsador MARCHA (START, NA)":"Kontsola: MARTXA pultsadorea (START, NI)",
+"Pupitre: pulsador PARO (STOP, NC: 0 = pulsado)":"Kontsola: GELDITU pultsadorea (STOP, NC: 0 = sakatuta)",
+"Pupitre: llave AUTO/MAN (1 = automático)":"Kontsola: AUTO/MAN giltza (1 = automatikoa)",
+"Pupitre: pulsador REARME (RESET)":"Kontsola: BERRABIARAZI pultsadorea (RESET)",
+"Parada de emergencia (1 = desenclavada)":"Larrialdiko geldialdia (1 = askatuta)",
+"Cinta avanza (hacia el final)":"Zinta aurrera (amaierarantz)",
+"Cinta retrocede":"Zinta atzera",
+"Avance del separador (retiene la pieza)":"Bereizgailua aurrera (pieza atxikitzen du)",
+"Avance de la corredera (expulsar pieza)":"Lerragailua aurrera (pieza kanporatu)",
+"Estación lista para recibir (simulador)":"Estazioa jasotzeko prest (simulagailua)",
+"Pupitre: piloto de MARCHA":"Kontsola: MARTXA argia",
+"Pupitre: piloto de REARME":"Kontsola: BERRABIARAZI argia",
+"Pupitre: piloto Q1":"Kontsola: Q1 argia",
+"Pupitre: piloto Q2":"Kontsola: Q2 argia",
+"En marcha · X0 X10":"Martxan · X0 X10",
+"En marcha":"Martxan",
+"Direcciones según la tabla de ocupación de contactos del manual (SysLink): byte 0 = estación, byte 1 = pupitre de mando. La dirección %I/%Q es la del PLC con las direcciones de la pestaña «PLC / PROFINET».":"Eskuliburuko kontaktuen esleipen-taularen araberako helbideak (SysLink): 0. bytea = estazioa, 1. bytea = aginte-kontsola. %I/%Q helbidea PLCarena da, «PLC / PROFINET» fitxako helbideekin.",
+"Símbolo":"Sinboloa",
+"Significado":"Esanahia",
+"Forzar la entrada: automático → 1 → 0":"Behartu sarrera: automatikoa → 1 → 0",
+"Forzar":"Behartu",
+"libre":"libre",
+"(cableada)":"(kableatuta)",
+"(forzada)":"(behartuta)",
+"Poner a 1":"1 jarri",
+"Poner a 0":"0 jarri",
+"Con la seta pulsada se cortan los 24 V de las salidas de la estación (byte 0); los pilotos del pupitre siguen funcionando. Para poner salidas a mano elige «Manual» en Control.":"Larrialdiko botoia sakatuta, estazioaren irteeren 24 V-ak mozten dira (0. bytea); kontsolako argiek funtzionatzen jarraitzen dute. Irteerak eskuz jartzeko aukeratu «Eskuz» Kontrolean.",
+"Con la seta pulsada se cortan los 24 V de las salidas de la estación (byte 0); los pilotos del pupitre siguen funcionando.":"Larrialdiko botoia sakatuta, estazioaren irteeren 24 V-ak mozten dira (0. bytea); kontsolako argiek funtzionatzen jarraitzen dute.",
+"Como en las estaciones reales, el PLC lee los sensores en sus entradas y mueve los actuadores con sus salidas. El navegador no puede hablar PROFINET, así que el":"Benetako estazioetan bezala, PLCak sentsoreak irakurtzen ditu bere sarreretan eta eragingailuak mugitzen ditu bere irteerekin. Nabigatzaileak ezin du PROFINET hitz egin, beraz",
+"(el mismo programa que usan los robots) copia cada 20 ms las entradas de la estación en las %I de la CPU de PLCSIM Advanced y lee sus %Q.":"(robotek erabiltzen duten programa bera) estazioaren sarrerak PLCSIM Advanced PUZaren %I-etan kopiatzen ditu 20 ms-ro eta haren %Q irakurtzen ditu.",
+"Dirección de entradas":"Sarreren helbidea",
+"Dirección de salidas":"Irteeren helbidea",
+"Instancia de PLCSIM":"PLCSIM instantzia",
+"la del puente (p. ej. PLC_robot)":"zubiarena (adib. PLC_robot)",
+"Puente":"Zubia",
+"Conectar con el Puente PLCSIM (ws://127.0.0.1:8770)":"Konektatu PLCSIM zubiarekin (ws://127.0.0.1:8770)",
+"Desconectado":"Deskonektatuta",
+"Pasos":"Urratsak",
+"En TIA Portal, con la CPU 1512C-1 PN, abre las propiedades de su":"TIA Portalen, 1512C-1 PN PUZarekin, ireki bere",
+"integrada y pon la dirección inicial de entradas y de salidas en":"integratuaren propietateak eta jarri sarreren eta irteeren hasierako helbidea",
+"(o escribe aquí las que tenga). Así el programa usa las mismas direcciones que los ejemplos de Festo: I0.x/Q0.x la estación e I1.x/Q1.x el pupitre.":"balioan (edo idatzi hemen dituenak). Horrela programak Festoren adibideen helbide berak erabiltzen ditu: I0.x/Q0.x estazioa eta I1.x/Q1.x kontsola.",
+"Carga el programa en la instancia de PLCSIM Advanced y pon la CPU en RUN.":"Kargatu programa PLCSIM Advanced instantzian eta jarri PUZa RUN moduan.",
+"Abre":"Ireki",
+", marca":", markatu",
+"y pulsa":"eta sakatu",
+". Si la estación usa otra instancia, escríbela arriba.":". Estazioak beste instantzia bat erabiltzen badu, idatzi goian.",
+"Aquí: elige":"Hemen: aukeratu",
+"y marca":"eta markatu",
+"Conectar con el Puente PLCSIM":"Konektatu PLCSIM zubiarekin",
+"Puedes usar otra CPU o una ET 200SP: pon aquí las direcciones %IB/%QB que tengan sus módulos de 16 entradas y 16 salidas. Con el robot UR en la misma CPU, sus módulos empiezan en 200 y no se pisan. Ejemplo en SCL:":"Beste PUZ bat edo ET 200SP bat erabil dezakezu: jarri hemen 16 sarrerako eta 16 irteerako moduluen %IB/%QB helbideak. UR robota PUZ berean badago, bere moduluak 200etik hasten dira eta ez dira gainjartzen. SCL adibidea:",
+"del repositorio.":"biltegian.",
+"Distribución/cinta":"Banaketa/zinta",
+"6 entradas, 4 salidas · 24 V DC · 6 bar":"6 sarrera, 4 irteera · 24 V DC · 6 bar",
+"Situación":"Kokapena",
+"Soporte":"Euskarria",
+"Sobre la mesa del robot":"Robotaren mahai gainean",
+"Carro propio":"Gurdi propioa",
+"Velocidad de la cinta (m/s)":"Zintaren abiadura (m/s)",
+"Tiempo de la corredera (s)":"Lerragailuaren denbora (s)",
+"Las coordenadas son las del robot 1. La cinta de la estación por defecto termina cerca del robot para que pueda coger las piezas. Las estaciones se enlazan solas si la salida de una cinta queda junto a la entrada de otra: entonces la pieza pasa a la siguiente e I0.7 de la primera es Q0.7 de la segunda.":"Koordenatuak 1. robotarenak dira. Lehenetsitako estazioaren zinta robotetik gertu amaitzen da piezak har ditzan. Estazioak bakarrik lotzen dira zinta baten irteera beste baten sarreraren ondoan badago: orduan pieza hurrengora pasatzen da eta lehenengoaren I0.7 bigarrenaren Q0.7 da.",
+"Estaciones":"Estazioak",
+"+ Añadir estación de distribución":"+ Gehitu banaketa-estazioa",
+"Quitar esta estación":"Kendu estazio hau",
+"Restablecer el GRAFCET de ejemplo":"Berrezarri adibideko GRAFCETa",
+"Exportar GRAFCET (.json)":"Esportatu GRAFCETa (.json)",
+"Importar GRAFCET":"Inportatu GRAFCETa",
+"Próximas estaciones (verificación, procesamiento, manipulación, clasificación…) se añadirán como nuevos tipos con el mismo sistema: su modelo 3D, sus E/S según el manual y el paso de piezas por la entrada y la salida.":"Hurrengo estazioak (egiaztapena, prozesatzea, manipulazioa, sailkapena…) mota berri gisa gehituko dira sistema berarekin: beren 3D eredua, eskuliburuko S/I-ak eta piezak sarreratik eta irteeratik pasatzea.",
+"Funcionamiento (manual de Festo, apartado 9)":"Funtzionamendua (Festoren eskuliburua, 9. atala)",
+"Condiciones iniciales: no hay pieza al principio de la cinta y hay al menos una pieza en el almacén. Posición inicial: corredera retraída y motor de la cinta parado.":"Hasierako baldintzak: ez dago piezarik zintaren hasieran eta gutxienez pieza bat dago biltegian. Hasierako posizioa: lerragailua atzera eta zintaren motorra geldirik.",
+"En automático, mientras haya piezas en el almacén, se expulsa una.":"Automatikoan, biltegian piezak dauden bitartean, bat kanporatzen da.",
+"La corredera se extiende y empuja la pieza a la cinta.":"Lerragailua aurrera doa eta pieza zintara bultzatzen du.",
+"Cuando la corredera vuelve atrás, se enciende la cinta.":"Lerragailua atzera itzultzean, zinta pizten da.",
+"Cuando la pieza llega a la barrera de luz del final, la cinta se para.":"Pieza amaierako argi-hesira iristean, zinta gelditzen da.",
+"Si la estación siguiente está lista, la pieza pasa a ella. Si no, se puede retirar a mano (o con el robot).":"Hurrengo estazioa prest badago, pieza hara pasatzen da. Bestela, eskuz ken daiteke (edo robotarekin).",
+"Puesta en marcha con el pupitre":"Kontsolarekin abiaraztea",
+"Comprueba la alimentación y el aire (casilla «Aire 6 bar»).":"Egiaztatu elikadura eta airea («Airea 6 bar» laukia).",
+"Mete piezas en el almacén.":"Sartu piezak biltegian.",
+"Pulsa REARME cuando su piloto se encienda: la estación va a la posición inicial.":"Sakatu BERRABIARAZI bere argia pizten denean: estazioa hasierako posiziora doa.",
+"Cuando se encienda el piloto de MARCHA, púlsalo: empieza el ciclo. Con la llave en MAN hace un solo ciclo.":"MARTXA argia pizten denean, sakatu: zikloa hasten da. Giltza MAN posizioan badago, ziklo bakarra egiten du.",
+"PARO para al terminar el ciclo; la seta para en el acto.":"GELDITU botoiak zikloaren amaieran gelditzen du; larrialdikoak berehala.",
+"GRAFCET de ejemplo":"Adibideko GRAFCETa",
+"G1 · Modos de marcha":"G1 · Martxa-moduak",
+": espera el rearme (X0), lleva la estación a la posición inicial forzando G2 (X1), queda preparada (X2) y pasa a ciclo con MARCHA (X3). La seta vuelve a X0 desde cualquier etapa.":": berrabiaraztearen zain dago (X0), estazioa hasierako posiziora eramaten du G2 behartuz (X1), prest geratzen da (X2) eta MARTXArekin ziklora pasatzen da (X3). Larrialdiko botoiak X0-ra itzultzen du edozein etapatatik.",
+"G2 · Producción":"G2 · Ekoizpena",
+": con X3, si hay piezas y el principio de la cinta está libre, expulsa (X11), retrocede (X12), transporta hasta la barrera de luz (X13) y espera (X14). Divergencia en O: si la estación siguiente está lista entrega la pieza (X15); si alguien la retira, vuelve al reposo.":": X3rekin, piezak badaude eta zintaren hasiera libre badago, kanporatzen du (X11), atzera egiten du (X12), argi-hesiraino garraiatzen du (X13) eta itxaron egiten du (X14). EDO dibergentzia: hurrengo estazioa prest badago pieza entregatzen du (X15); norbaitek kentzen badu, atsedenera itzultzen da.",
+"Con los robots":"Robotekin",
+"Los robots UR pueden coger las piezas del final de la cinta o de cualquier sitio: baja la pinza en vertical hasta la mitad de la pieza y ciérrala. Si sueltas una pieza encima del tubo del almacén, entra en él; si la sueltas en la cinta, la cinta la lleva.":"UR robotek piezak zintaren amaieratik edo edozein lekutatik har ditzakete: jaitsi pintza bertikalki piezaren erdiraino eta itxi. Pieza bat biltegiko hodiaren gainean askatzen baduzu, barrura sartzen da; zintan askatzen baduzu, zintak eramaten du.",
+"En el robot,":"Robotean,",
+"Instalación > Cableado de E/S":"Instalazioa > S/I kableatua",
+"tiene todas las señales de la estación: por ejemplo,":"estazioaren seinale guztiak ditu: adibidez,",
+"del robot para saber si hay una pieza esperando, y":"robotarena pieza bat zain dagoen jakiteko, eta",
+"del robot →":"robotarena →",
+"para pedir la siguiente.":"hurrengoa eskatzeko.",
+"Simplificaciones":"Sinplifikazioak",
+"Cotas, velocidad de la cinta y tiempo del cilindro aproximados. Las piezas no chocan con los robots. I0.7 y Q0.7 son señales del simulador para enlazar estaciones (en el sistema real se usa un acoplador óptico). La seta corta las salidas de la estación (byte 0).":"Neurriak, zintaren abiadura eta zilindroaren denbora gutxi gorabeherakoak dira. Piezek ez dute robotekin talka egiten. I0.7 eta Q0.7 simulagailuaren seinaleak dira estazioak lotzeko (benetako sisteman akoplagailu optiko bat erabiltzen da). Larrialdiko botoiak estazioaren irteerak mozten ditu (0. bytea).",
+"Esperando al PLC":"PLCaren zain",
+"PLC conectado":"PLCa konektatuta",
+"GRAFCET con errores":"GRAFCETak akatsak ditu",
+"GRAFCET parado":"GRAFCETa geldirik",
+"¡bucle sin fin!":"amaierarik gabeko begizta!",
+"Sin puente en":"Ez dago zubirik hemen:",
+"Abre el Puente PLCSIM y marca «Estaciones MPS».":"Ireki PLCSIM zubia eta markatu «MPS estazioak».",
+"Conectando con el Puente PLCSIM…":"PLCSIM zubiarekin konektatzen…",
+"Conectado con el puente":"Zubiarekin konektatuta",
+"Acción no válida":"Ekintza baliogabea",
+"Carácter no válido":"Karaktere baliogabea",
+"El forzado":"Behartzeak",
+"Etapa no válida en el forzado":"Etapa baliogabea behartzean",
+"No es un archivo de GRAFCET":"Hau ez da GRAFCET fitxategi bat",
+"No existe el grafcet":"Ez dago grafcet hori",
+"No existe la etapa":"Ez dago etapa hori",
+"No se esperaba":"Ez zen espero",
+"Número de etapa repetido":"Etapa-zenbaki errepikatua",
+"Receptividad vacía (escribe 1 para «siempre»)":"Harkortasun hutsa (idatzi 1 «beti»rako)",
+"Se esperaba":"Hau espero zen:",
+"Sobra texto":"Testua soberan",
+"Solo se puede asignar a Q, M o C":"Q, M edo C soilik eslei daitezke",
+"Solo se puede memorizar una salida Q o una marca M":"Q irteera bat edo M marka bat soilik memoriza daiteke",
+"Transición":"Trantsizioa",
+"Transición sin etapa anterior":"Aurreko etaparik gabeko trantsizioa",
+"Transición sin etapa siguiente":"Hurrengo etaparik gabeko trantsizioa",
+"Una acción continua solo puede ser una salida Q o una marca M":"Ekintza jarraitua Q irteera bat edo M marka bat soilik izan daiteke",
+"Variable desconocida":"Aldagai ezezaguna",
+"no tiene etapa inicial":"ez du hasierako etaparik",
+"usa una etapa que no es de ese grafcet":"grafcet horretakoa ez den etapa bat erabiltzen du",
+"Seleccionar y mover (arrastra los elementos)":"Hautatu eta mugitu (arrastatu elementuak)",
+"↖ Mover":"↖ Mugitu",
+"Clic en el lienzo para poner una etapa":"Egin klik oihalean etapa bat jartzeko",
+"□ Etapa":"□ Etapa",
+"Clic en el lienzo para poner una transición":"Egin klik oihalean trantsizio bat jartzeko",
+"┼ Transición":"┼ Trantsizioa",
+"Une una etapa con una transición, o una transición con una etapa: clic en el origen y después en el destino":"Etapa bat trantsizio batekin edo trantsizio bat etapa batekin lotzen du: egin klik jatorrian eta gero helmugan",
+"↧ Unir":"↧ Lotu",
+"Añade debajo de la etapa seleccionada una transición y una etapa nuevas":"Hautatutako etaparen azpian trantsizio eta etapa berriak gehitzen ditu",
+"＋ Etapa siguiente":"＋ Hurrengo etapa",
+"Borrar el elemento seleccionado (Supr)":"Ezabatu hautatutako elementua (Supr)",
+"✕ Borrar":"✕ Ezabatu",
+"Acercar":"Hurbildu",
+"Alejar":"Urrundu",
+"Sintaxis de receptividades y acciones":"Harkortasunen eta ekintzen sintaxia",
+"? Ayuda":"? Laguntza",
+"Etapa":"Etapa",
+"Número":"Zenbakia",
+"Etapa inicial":"Hasierako etapa",
+"Acciones (una por línea)":"Ekintzak (bat lerro bakoitzeko)",
+"＋ Rama en Y":"＋ ETA adarra",
+"Añade una transición con dos etapas en paralelo (divergencia en Y)":"Bi etapa paraleloko trantsizio bat gehitzen du (ETA dibergentzia)",
+"Receptividad":"Harkortasuna",
+"Etapas anteriores":"Aurreko etapak",
+"Etapas siguientes":"Hurrengo etapak",
+"Quitar la unión":"Kendu lotura",
+"ninguna":"bat ere ez",
+"Estación":"Estazioa",
+"Control:":"Kontrola:",
+"Quién controla la estación":"Nork kontrolatzen duen estazioa",
+"GRAFCET (en la página)":"GRAFCET (orrian)",
+"PLC (TIA Portal / PLCSIM)":"PLC (TIA Portal / PLCSIM)",
+"Manual (forzar salidas)":"Eskuz (behartu irteerak)",
+"Arrancar los grafcets desde la situación inicial":"Abiarazi grafcetak hasierako egoeratik",
+"▶ Arrancar":"▶ Abiarazi",
+"Parar los grafcets (salidas a 0)":"Gelditu grafcetak (irteerak 0ra)",
+"■ Parar":"■ Gelditu",
+"Aire 6 bar":"Airea 6 bar",
+"Vista 3D de la estación":"Estazioaren 3D ikuspegia",
+"Célula":"Zelula",
+"Clic en una pieza: retirarla a mano · clic en el pupitre: pulsar":"Klik pieza batean: eskuz kendu · klik kontsolan: sakatu",
+"Entradas y salidas":"Sarrerak eta irteerak",
+"Estación MPS":"MPS estazioa",
+"Abrir las estaciones MPS (GRAFCET, E/S y PLC)":"Ireki MPS estazioak (GRAFCET, S/I eta PLC)",
+"Pieza MPS metida en el almacén":"MPS pieza biltegian sartuta",
+"Pieza MPS dejada en la cinta":"MPS pieza zintan utzita",
+"Pinza cerrada: pieza MPS {n} agarrada":"Pintza itxita: {n}. MPS pieza helduta",
+"Estaciones MPS":"MPS estazioak",
+"Control: PLC":"Kontrola: PLC",
+"Borrar este grafcet":"Ezabatu grafcet hau",
+"¿Seguro? Pulsa otra vez":"Ziur? Sakatu berriro"}});
 {
 const $=s=>document.querySelector(s),$$=s=>[...document.querySelectorAll(s)];
 const PI=Math.PI,d2r=PI/180,r2d=180/PI;
@@ -823,10 +1309,10 @@ function moveL(Tt,v=0.25,a=1.2,until,tcp=tcpM()){const T0=K.fk(S.q,tcp).tool,p0=
 function graspable(){if(!S.grip)return null;const T=FK.tool,p=K.pos(T),z=K.col(T,2),x=K.col(T,0);if(z[2]>-0.95||p[2]<0.003||p[2]>PH+0.004)return null;
  return S.parts.find(c=>!heldElse(c.id)&&Math.hypot(p[0]-c.x,p[1]-c.y)<0.012&&Math.abs(x[0]*-Math.sin(c.a)+x[1]*Math.cos(c.a))>Math.cos(12*d2r))||null}
 function gripper(close){const g0=S.gw;let g1=0.085;
- if(close){const p=graspable();if(p){g1=PD;S.held={id:p.id,rel:K.mul(K.inv(FK.F[6]),partT(p))};log(`Pinza cerrada: pieza ${p.id} agarrada`,'o')}else{g1=0;log('Pinza cerrada sin pieza')}}
+ if(close){const p=graspable();const m=!p&&S.grip&&window.MPS?MPS.grab('R'+(CUR.i+1),K.mul(baseM(CUR),FK.tool)):null;if(p){g1=PD;S.held={id:p.id,rel:K.mul(K.inv(FK.F[6]),partT(p))};log(`Pinza cerrada: pieza ${p.id} agarrada`,'o')}else if(m){g1=m.w;S.held={id:m.id,mps:1,rel:K.mul(K.inv(FK.F[6]),K.mul(K.inv(baseM(CUR)),m.M))};log(`Pinza cerrada: pieza MPS ${m.id.slice(1)} agarrada`,'o')}else{g1=0;log('Pinza cerrada sin pieza')}}
  else if(S.held){const id=S.held.id;release();log(`Pinza abierta: pieza ${id} soltada`)}
  return tween(cosP(0.6),s=>{S.gw=g0+(g1-g0)*s},{real:true})}
-function release(){const T=K.mul(FK.F[6],S.held.rel),p=S.parts.find(x=>x.id===S.held.id);S.held=null;if(p){p.x=T[3];p.y=T[7];p.a=Math.atan2(T[4],T[0])}save()}
+function release(){const T=K.mul(FK.F[6],S.held.rel);if(S.held.mps){const id=S.held.id;S.held=null;if(window.MPS){const w=MPS.release(id,K.mul(baseM(CUR),T));if(w==='mag')log('Pieza MPS metida en el almacén');else if(w==='belt')log('Pieza MPS dejada en la cinta')}if(window.MPS)MPS.save();return}const p=S.parts.find(x=>x.id===S.held.id);S.held=null;if(p){p.x=T[3];p.y=T[7];p.a=Math.atan2(T[4],T[0])}save()}
 function contact(){const f=FK.F[6],tip=apply(f,[0,0,S.grip?0.1635:CAM_Z]);let surf=0;for(const p of S.parts){if(S.held&&S.held.id===p.id||heldElse(p.id))continue;const dx=tip[0]-p.x,dy=tip[1]-p.y,c=Math.cos(p.a),s=Math.sin(p.a);if(Math.abs(dx*c+dy*s)<PW/2&&Math.abs(-dx*s+dy*c)<PD/2)surf=PH}return tip[2]<=surf+0.0008}
 /* trayectorias con mezcla (blend) */
 const lerpV=(a,b,t)=>a.map((v,i)=>v+(b[i]-v)*t),d3=(a,b)=>Math.hypot(a[0]-b[0],a[1]-b[1],a[2]-b[2]);
@@ -1134,7 +1620,7 @@ const selNode=()=>sel&&sel[0]==='n'?find(+sel.slice(1)):null;
 const snapshot=()=>JSON.stringify(root);
 function mutate(fn){if(S.running){log('Detén el programa antes de editarlo','e');return false}undoS.push(snapshot());if(undoS.length>60)undoS.shift();redoS=[];fn();save();renderTree();return true}
 function reid(n){n.id=nid++;if(n.t==='cam'){const o=n.fv;n.fv=uniqueFv();setFeat(n,o,n.fv)}if(n.t==='wp'&&/^Punto_\d+$/.test(n.name))n.name='Punto_'+n.id;(n.kids||[]).forEach(reid);if(n.t==='pal'){n.uid=uid();const pats=kidOf(n,'palpats'),lay=kidOf(n,'pallay'),mp={};if(pats)pats.kids.forEach(x=>{if(x.t==='palpat'){const o=x.uid;x.uid=uid();mp[o]=x.uid}});if(lay)lay.layers.forEach(L=>{if(mp[L.pat])L.pat=mp[L.pat]});if(root&&palNames().includes(n.name)){const o=n.name,v='Pallet_'+freeNo('Pallet','pal');setFeat(n,o,v);if(n.cnt===o+'_cnt')n.cnt=v+'_cnt';n.name=v}}return n}
-function demo(){nid=1;S.tcpZ=0.15;S.grip=true;SH.parts=DEF_PARTS.map((p,i)=>({id:i+1,...p}));S.pid=4;S.held=null;S.gw=0.085;syncMeshes();
+function demo(){if(S.held&&S.held.mps&&window.MPS)MPS.lost(S.held.id);nid=1;S.tcpZ=0.15;S.grip=true;SH.parts=DEF_PARTS.map((p,i)=>({id:i+1,...p}));S.pid=4;S.held=null;S.gw=0.085;syncMeshes();
  let s=READY;const go=T=>{const q=ikAny(T,[s,READY,HOME]);if(!q)throw new Error('IK demo');s=q;return q};
  const P0={...w2l(CUR,DEF_PARTS[0])},ya=P0.a+PI/2;
  const qSnap=go(down(SNAP_C[0],SNAP_C[1]+SENS[1],SNAP_C[2]-(S.tcpZ-CAM_Z),0));
@@ -2496,7 +2982,7 @@ function stepRobot(r,now){activate(r);const dt=Math.min(0.05,(now-r.last)/1000);
  else if(!S.running&&!mo&&S.power&&r===UIR){if(S.jog)jogStep(dt);else if(S.jj)jointStep(dt)}
  dynTick(dt);
  drawRobot();trail(K.pos(FK.tool));r.g=camGeom();r.st=camState(r.g)}
-function frame(now){scanTick(now);if(window.CR5)CR5.tick(now);activate(UIR);wiring();safIO();activate(UIR);drawParts();const g=UIR.g||camGeom(),st=UIR.st||camState(g);
+function frame(now){scanTick(now);if(window.CR5)CR5.tick(now);if(window.MPS)MPS.tick(now);activate(UIR);wiring();safIO();activate(UIR);drawParts();const g=UIR.g||camGeom(),st=UIR.st||camState(g);
  const ivc=$('#ivC'),wzc=W&&$('#wzC');
  if(!stage.hidden||ivc||wzc){if(!stage.hidden)R.render(scene,cam);R2.render(scene,wc);drawOverlay(st);
   if(ivc){const X=ivc.getContext('2d');X.drawImage(R2.domElement,0,0,ivc.width,ivc.height);liveOverlay(X,g,st)}
@@ -2507,8 +2993,8 @@ function frame(now){scanTick(now);if(window.CR5)CR5.tick(now);activate(UIR);wiri
 for(const ev of['pointerdown','pointerup','click','change','input','keydown','keyup','wheel','dblclick'])window.addEventListener(ev,()=>activate(UIR),true);
 
 /* ================= varios robots ================= */
-function renderRSel(){$('#rsel').innerHTML=ROBOTS.map(r=>`<button data-rs="${r.i}" aria-pressed="${r===UIR}">${r.name}</button>`).join('')+(ROBOTS.length<2?'<button data-rs="add" title="Añadir otro brazo">+ Robot</button>':'')+(window.CR5?'<button data-rs="cr5" title="Abrir el entorno de programación del CR5 (la otra mesa)">CR5</button>':'')}
-$('#rsel').addEventListener('click',e=>{const b=e.target.closest('[data-rs]');if(!b)return;if(b.dataset.rs==='cr5'){CR5.open();return}if(b.dataset.rs==='add')addRobot2();else selectRobot(ROBOTS[+b.dataset.rs])});
+function renderRSel(){$('#rsel').innerHTML=ROBOTS.map(r=>`<button data-rs="${r.i}" aria-pressed="${r===UIR}">${r.name}</button>`).join('')+(ROBOTS.length<2?'<button data-rs="add" title="Añadir otro brazo">+ Robot</button>':'')+(window.CR5?'<button data-rs="cr5" title="Abrir el entorno de programación del CR5 (la otra mesa)">CR5</button>':'')+(window.MPS?'<button data-rs="mps" title="Abrir las estaciones MPS (GRAFCET, E/S y PLC)">MPS</button>':'')}
+$('#rsel').addEventListener('click',e=>{const b=e.target.closest('[data-rs]');if(!b)return;if(b.dataset.rs==='cr5'){CR5.open();return}if(b.dataset.rs==='mps'){MPS.open();return}if(b.dataset.rs==='add')addRobot2();else selectRobot(ROBOTS[+b.dataset.rs])});
 function selectRobot(r){if(!r||r===UIR)return;if(PEND)endTeach(false);if(W)closePopup(false);UIR=r;activate(r);lastIO=lastIO==='ext'||lastIO==='panel'?lastIO:'';lastBadge='';
  renderTree();renderInst();renderRSel();const sp=$('#spd');sp.value=Math.round(S.speed*100);spdLbl();updPw();
  if(lastIO==='ext')$('#iomenu [data-iom="ext"]').click()}
@@ -2517,7 +3003,7 @@ async function removeRobot2(){const r=ROBOTS[1];if(!r)return;if(!await confirmBo
  withRobot(r,()=>{stopRun();if(PN.ws){PN.ws.onclose=null;PN.ws.close()}if(S.held)release()});r.heldId=null;r.heldM=null;if(UIR===r)selectRobot(ROBOTS[0]);activate(ROBOTS[0]);
  rg.remove(r.v.RG);scene.remove(r.v.frL);scene.remove(r.v.fpM);ROBOTS.pop();WIRE.list=WIRE.list.filter(w=>!w.f.startsWith('R2.')&&!w.t.startsWith('R2.'));save();renderRSel();renderInst();log('Robot 2 quitado')}
 function pickRobot(e){const b=view.getBoundingClientRect(),rc2=new THREE.Raycaster();rc2.setFromCamera(new THREE.Vector2((e.clientX-b.left)/b.width*2-1,-(e.clientY-b.top)/b.height*2+1),cam);
- let best=null;for(const r of ROBOTS){const h=rc2.intersectObjects([...r.v.LINKS.map(o=>o.m),r.v.fl],true)[0];if(h&&(!best||h.distance<best.d))best={r,d:h.distance}}const hc=window.CR5&&CR5.hit(e,cam,view);if(hc&&(!best||hc.distance<best.d)){CR5.open();return}if(best)selectRobot(best.r)}
+ let best=null;for(const r of ROBOTS){const h=rc2.intersectObjects([...r.v.LINKS.map(o=>o.m),r.v.fl],true)[0];if(h&&(!best||h.distance<best.d))best={r,d:h.distance}}const hc=window.CR5&&CR5.hit(e,cam,view);const hm=window.MPS&&MPS.hit(e,cam,view);if(hm&&(!best||hm.distance<best.d)&&(!hc||hm.distance<hc.distance)){hm.act();return}if(hc&&(!best||hc.distance<best.d)){CR5.open();return}if(best)selectRobot(best.r)}
 function robotsPanel(){return`<h2>Robots</h2><p>Haz clic en un brazo en la vista 3D, o en su nombre en la barra de arriba, para configurarlo y programarlo. Cada uno tiene su programa, su instalación, sus E/S y su puerto PROFINET.</p>
  <table><thead><tr><th>Robot</th><th>Base X</th><th>Base Y</th><th>Giro</th><th>Puerto del puente</th></tr></thead><tbody>${ROBOTS.map(r=>`<tr><td><b>${r.name}</b></td>${r.i===0?`<td class="n">0</td><td class="n">0</td><td class="n">0°</td>`:['x','y','a'].map(k=>`<td><input type="number" data-rb="${k}" value="${k==='a'?Math.round(r.base.a*r2d):Math.round(r.base[k]*1000)}" aria-label="Base ${k} del robot 2" style="width:90px"> ${k==='a'?'°':'mm'}</td>`).join('')}<td class="n">${8765+r.i}</td></tr>`).join('')}</tbody></table>
  <div class="row">${ROBOTS.length<2?'<button class="btn pri" data-ia="r2add">Añadir robot 2</button>':'<button class="btn dan" data-ia="r2del">Quitar robot 2</button>'}</div>
@@ -2534,13 +3020,13 @@ function panelHit(e){const b=view.getBoundingClientRect(),r=new THREE.Raycaster(
 function panelUp(){if(pressB!=null){pressBtn(pressB,false);pressB=null}}
 window.addEventListener('pointerup',panelUp);
 const SIGS_R=['DO','CO','TDO'],RLAB={run:'programa en marcha',held:'pieza en la pinza',fault:'fallo'};
-function srcList(){const o=[];ROBOTS.forEach(r=>{const p='R'+(r.i+1);for(let k=0;k<8;k++)o.push([p+'.DO'+k,r.name+' · DO'+k]);for(let k=0;k<8;k++)o.push([p+'.CO'+k,r.name+' · CO'+k]);o.push([p+'.TDO0',r.name+' · TDO0'],[p+'.TDO1',r.name+' · TDO1']);for(const k in RLAB)o.push([p+'.'+k,r.name+' · '+RLAB[k]])});WIRE.btn.forEach((b,i)=>o.push(['B'+(i+1),`Pulsador ${i+1} (${b.n})`]));if(SCAN.on)o.push(...SC_SRC);if(window.CR5)o.push(...CR5.src());return o}
-function dstList(){const o=[];ROBOTS.forEach(r=>{const p='R'+(r.i+1);for(let k=0;k<8;k++)o.push([p+'.DI'+k,r.name+' · DI'+k]);for(let k=0;k<8;k++)o.push([p+'.CI'+k,r.name+' · CI'+k]);for(let k=0;k<4;k++)o.push([p+'.CP'+k,`${r.name} · config_in[${2*k}]+[${2*k+1}] (par de seguridad)`])});if(SCAN.on)o.push(['SC.reset','Escáner · Rearme']);if(window.CR5)o.push(...CR5.dst());LNAME.forEach((n,i)=>o.push(['L'+(i+1),`Luz ${i+1} (${n})`]));return o}
+function srcList(){const o=[];ROBOTS.forEach(r=>{const p='R'+(r.i+1);for(let k=0;k<8;k++)o.push([p+'.DO'+k,r.name+' · DO'+k]);for(let k=0;k<8;k++)o.push([p+'.CO'+k,r.name+' · CO'+k]);o.push([p+'.TDO0',r.name+' · TDO0'],[p+'.TDO1',r.name+' · TDO1']);for(const k in RLAB)o.push([p+'.'+k,r.name+' · '+RLAB[k]])});WIRE.btn.forEach((b,i)=>o.push(['B'+(i+1),`Pulsador ${i+1} (${b.n})`]));if(SCAN.on)o.push(...SC_SRC);if(window.CR5)o.push(...CR5.src());if(window.MPS)o.push(...MPS.src());return o}
+function dstList(){const o=[];ROBOTS.forEach(r=>{const p='R'+(r.i+1);for(let k=0;k<8;k++)o.push([p+'.DI'+k,r.name+' · DI'+k]);for(let k=0;k<8;k++)o.push([p+'.CI'+k,r.name+' · CI'+k]);for(let k=0;k<4;k++)o.push([p+'.CP'+k,`${r.name} · config_in[${2*k}]+[${2*k+1}] (par de seguridad)`])});if(SCAN.on)o.push(['SC.reset','Escáner · Rearme']);if(window.CR5)o.push(...CR5.dst());if(window.MPS)o.push(...MPS.dst());LNAME.forEach((n,i)=>o.push(['L'+(i+1),`Luz ${i+1} (${n})`]));return o}
 const sigLab=(id,l)=>(l.find(x=>x[0]===id)||[0,id+' (no existe)'])[1];
-function sigVal(id){if(id.startsWith('C5.'))return window.CR5?CR5.val(id):false;if(id.startsWith('SC.'))return id==='SC.ossd'?SCR.ossd:id==='SC.warn'?SCR.warn:false;if(id[0]==='B')return!!BON[+id.slice(1)-1];const m=id.match(/^R(\d)\.([A-Za-z]+)(\d*)$/);if(!m)return false;const r=ROBOTS[+m[1]-1];if(!r)return false;const s=r.v.S;
+function sigVal(id){if(id.startsWith('C5.'))return window.CR5?CR5.val(id):false;if(id.startsWith('MPS'))return window.MPS?MPS.val(id):false;if(id.startsWith('SC.'))return id==='SC.ossd'?SCR.ossd:id==='SC.warn'?SCR.warn:false;if(id[0]==='B')return!!BON[+id.slice(1)-1];const m=id.match(/^R(\d)\.([A-Za-z]+)(\d*)$/);if(!m)return false;const r=ROBOTS[+m[1]-1];if(!r)return false;const s=r.v.S;
  switch(m[2]){case'DO':return!!s.DO[+m[3]];case'CO':return!!s.CO[+m[3]];case'TDO':return!!s.TDO[+m[3]];case'run':return!!s.running;case'held':return!!s.held;case'fault':return!!(s.err||s.col)}return false}
-function wiring(){for(const r of ROBOTS){r.v.S.DIw.fill(false);r.v.S.CIw.fill(false)}LON.fill(false);SCR.rstIn=false;if(window.CR5)CR5.clearIn(WIRE.list.map(w=>w.t));
- for(const w of WIRE.list){if(!sigVal(w.f))continue;if(w.t.startsWith('C5.')){if(window.CR5)CR5.setIn(w.t);continue}if(w.t[0]==='L'){LON[+w.t.slice(1)-1]=true;continue}if(w.t==='SC.reset'){SCR.rstIn=true;continue}{const c=w.t.match(/^R(\d)\.CP(\d)$/),r=c&&ROBOTS[+c[1]-1];if(c){if(r){r.v.S.CIw[2*c[2]]=true;r.v.S.CIw[2*c[2]+1]=true}continue}}const m=w.t.match(/^R(\d)\.(DI|CI)(\d)$/);const r=m&&ROBOTS[+m[1]-1];if(r)r.v.S[m[2]+'w'][+m[3]]=true}
+function wiring(){for(const r of ROBOTS){r.v.S.DIw.fill(false);r.v.S.CIw.fill(false)}LON.fill(false);SCR.rstIn=false;if(window.CR5)CR5.clearIn(WIRE.list.map(w=>w.t));if(window.MPS)MPS.clearIn();
+ for(const w of WIRE.list){if(!sigVal(w.f))continue;if(w.t.startsWith('C5.')){if(window.CR5)CR5.setIn(w.t);continue}if(w.t.startsWith('MPS')){if(window.MPS)MPS.setIn(w.t);continue}if(w.t[0]==='L'){LON[+w.t.slice(1)-1]=true;continue}if(w.t==='SC.reset'){SCR.rstIn=true;continue}{const c=w.t.match(/^R(\d)\.CP(\d)$/),r=c&&ROBOTS[+c[1]-1];if(c){if(r){r.v.S.CIw[2*c[2]]=true;r.v.S.CIw[2*c[2]+1]=true}continue}}const m=w.t.match(/^R(\d)\.(DI|CI)(\d)$/);const r=m&&ROBOTS[+m[1]-1];if(r)r.v.S[m[2]+'w'][+m[3]]=true}
  lampMat.forEach((m,i)=>{m.emissiveIntensity=LON[i]?1.4:0;m.opacity=LON[i]?1:0.55})}
 function wiresTxt(){return WIRE.list.length?'<ul>'+WIRE.list.map(w=>`<li>${esc(sigLab(w.f,srcList()))} → ${esc(sigLab(w.t,dstList()))}</li>`).join('')+'</ul><p class="mut">Se cambian en Instalación &gt; Escena &gt; Cableado de E/S.</p>':'<p class="mut">No hay conexiones. Añádelas en Instalación &gt; Escena &gt; Cableado de E/S.</p>'}
 function panelHTML(){return`<div class="pmode" id="pmode">${WIRE.btn.map((b,i)=>`<figure><button class="pbt" data-pb="${i}" style="background:${BCOL[i]}" aria-pressed="${BON[i]}" aria-label="Pulsador ${i+1}: ${esc(b.n)}"></button><figcaption>${i+1}. ${esc(b.n)}<br><span class="mut">${b.latch?'interruptor':'pulsador'}</span></figcaption></figure>`).join('')}
@@ -2705,7 +3191,7 @@ if(!SH.parts.length&&!localStorage.getItem('ur3sim.v2'))SH.parts=DEF_PARTS.map((
 buildFields();scPlace();activate(UIR);setQ(S.q||READY,false);renderTree();renderInst();renderRSel();bg();applyCam();setRT('gfx');
 log('Listo. Pulsa ▶ en la barra inferior para ejecutar el ejemplo: Cam Locate coge las tres piezas y las deja en el palé.');
 $('#langSel').value=I18N.lang;$('#langSel').onchange=e=>I18N.set(e.target.value);$('#mB').addEventListener('change',e=>{if(e.target.id==='prefLang')I18N.set(e.target.value)});I18N.start();if(I18N.lang!=='es')I18N.set(I18N.lang);
-window.UR3SIM={I18N,scene,rg,renderRSel,urLinks:()=>ROBOTS.flatMap(r=>(r===CUR?LINKS:r.v&&r.v.LINKS)||[]),save:()=>save(),run:(...a)=>run(...a),setPw:v=>setPw(v),moveJ:(...a)=>moveJ(...a),moveL:(...a)=>moveL(...a),K,check,get FK(){return FK},get root(){return root},mk,urpXml,gzipBytes,zipFiles,urscript,renderTree,get LOG(){return LOG},get V(){return V},get S(){return S},palSeq,urpImport,adopt,down,ikAny,setQ,READY};
+window.UR3SIM={I18N,scene,rg,baseM:r=>baseM(r||CUR),gripper:c=>gripper(c),heldM:id=>{const r=ROBOTS.find(r=>r.heldId===id);return r?r.heldM:null},renderRSel,urLinks:()=>ROBOTS.flatMap(r=>(r===CUR?LINKS:r.v&&r.v.LINKS)||[]),save:()=>save(),run:(...a)=>run(...a),setPw:v=>setPw(v),moveJ:(...a)=>moveJ(...a),moveL:(...a)=>moveL(...a),K,check,get FK(){return FK},get root(){return root},mk,urpXml,gzipBytes,zipFiles,urscript,renderTree,get LOG(){return LOG},get V(){return V},get S(){return S},palSeq,urpImport,adopt,down,ikAny,setQ,READY};
 requestAnimationFrame(frame);
 setTimeout(gsDlg,300);
 }
@@ -4111,4 +4597,681 @@ function hit(e,cam,el){const b=el.getBoundingClientRect(),rc=new THREE.Raycaster
 draw();renderTop();renderJog();
 return{tick,open:openEnv,close,hit,src,dst,val,clearIn,setIn,get isOpen(){return open},ST,RUN,fk,ik,m2p,p2m,curPose,runProg,stopAll,LUA,BL,show,COM,get QN(){return QU.length+ACT.length},setDrag,dyn,thr,TRAYS,dashRun,SAF,TH,acode,robotMode,openSet,get BACK(){return BACK}}})();
 if(CR5&&window.UR3SIM){window.CR5=CR5;window.UR3SIM.CR5=CR5;if(window.UR3SIM.renderRSel)window.UR3SIM.renderRSel()}
+/* ================= GRAFCET (IEC 60848): motor de ejecución y editor gráfico (v24) ================= */
+// Cada estación MPS se programa con uno o varios grafcets que evolucionan en paralelo (G1, G2…).
+// Reglas de evolución de la norma: una transición es franqueable si todas sus etapas anteriores están activas y su
+// receptividad es verdadera; todas las transiciones franqueables se franquean a la vez; si una etapa se activa y se
+// desactiva a la vez, queda activa. Se repite hasta que la situación es estable (evolución fugaz): las acciones continuas
+// solo se aplican en la situación estable y los flancos (↑ ↓) solo valen en la primera iteración del ciclo.
+// Sintaxis (ver la ayuda del editor):
+//   receptividad: I0.4 & !I0.6 · ↑I1.0 · t/X3/2s · C1 >= 3 · X12 · 1      (& * · = Y, | + = O, ! / ¬ NOT = NO)
+//   acciones (una por línea): Q0.0 (continua) · Q0.0 ? I0.1 (condicional) · S Q0.4 / R Q0.4 (memorizada)
+//                             C1 := C1 + 1 (al activarse) · ↓ C1 := 0 (al desactivarse) · F/G2:{10} (forzado)
+const GRAF=(()=>{
+const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const T=s=>window.I18N?I18N.tr(s):s;
+/* ---------------- análisis de expresiones ---------------- */
+class GErr extends Error{constructor(m,pos){super(m);this.pos=pos}}
+function lex(src){const t=[];let i=0;const s=String(src);
+ while(i<s.length){const c=s[i];if(/\s/.test(c)){i++;continue}
+  if(s.startsWith('//',i))break;
+  let m=/^t\s*\/\s*X?(\d+)\s*\/\s*(\d+(?:[.,]\d+)?)\s*(ms|s)?/i.exec(s.slice(i));
+  if(m){t.push({k:'tim',n:+m[1],d:parseFloat(m[2].replace(',','.'))*(m[3]&&m[3].toLowerCase()==='ms'?0.001:1),p:i});i+=m[0].length;continue}
+  m=/^\d+(?:[.,]\d+)?/.exec(s.slice(i));
+  if(m){t.push({k:'num',v:parseFloat(m[0].replace(',','.')),p:i});i+=m[0].length;continue}
+  m=/^[A-Za-z_ÁÉÍÓÚáéíóúÑñ][A-Za-z0-9_ÁÉÍÓÚáéíóúÑñ]*(?:\.\d+)?/.exec(s.slice(i));
+  if(m){const w=m[0],u=w.toUpperCase();if(u==='NOT'||u==='AND'||u==='OR'||u==='RE'||u==='FE'||u==='TRUE'||u==='FALSE')t.push({k:u,p:i});else t.push({k:'id',v:w,p:i});i+=w.length;continue}
+  const two=s.substr(i,2);if([':=','<=','>=','<>','!=','=='].includes(two)){t.push({k:two==='=='?'=':two==='!='?'<>':two,p:i});i+=2;continue}
+  if('&*·|+!/¬()↑↓=<>-,?{}:'.includes(c)){t.push({k:c,p:i});i++;continue}
+  throw new GErr(T('Carácter no válido')+' «'+c+'»',i)}
+ t.push({k:'eof',p:s.length});return t}
+function parser(toks){let i=0;const pk=()=>toks[i],nx=()=>toks[i++],is=(...k)=>k.includes(toks[i].k);
+ const need=k=>{if(toks[i].k!==k)throw new GErr(T('Se esperaba')+' «'+k+'»',toks[i].p);return toks[i++]};
+ function bor(){let a=band();while(is('|','+','OR')){nx();a={o:'or',a,b:band()}}return a}
+ function band(){let a=bun();while(is('&','*','·','AND')){nx();a={o:'and',a,b:bun()}}return a}
+ function bun(){if(is('!','/','¬','NOT')){nx();return{o:'not',a:bun()}}if(is('↑','RE')){nx();return{o:'re',a:bun()}}if(is('↓','FE')){nx();return{o:'fe',a:bun()}}return cmp()}
+ function cmp(){const a=prim();if(is('=','<>','<','<=','>','>=')){const op=nx().k;return{o:'cmp',op,a,b:sum()}}return a}
+ function prim(){const t=pk();if(t.k==='('){nx();const e=bor();need(')');return e}
+  if(t.k==='tim'){nx();return{o:'tim',n:t.n,d:t.d}}if(t.k==='num'){nx();return{o:'num',v:t.v}}
+  if(t.k==='TRUE'){nx();return{o:'num',v:1}}if(t.k==='FALSE'){nx();return{o:'num',v:0}}
+  if(t.k==='id'){nx();return{o:'id',v:t.v,p:t.p}}
+  throw new GErr(t.k==='eof'?T('Expresión incompleta'):T('No se esperaba')+' «'+(t.v??t.k)+'»',t.p)}
+ function sum(){let a=prod();while(is('+','-')){const op=nx().k;a={o:'ar',op,a,b:prod()}}return a}
+ function prod(){let a=fac();while(is('*','/')){const op=nx().k;a={o:'ar',op,a,b:fac()}}return a}
+ function fac(){const t=pk();if(t.k==='-'){nx();return{o:'ar',op:'-',a:{o:'num',v:0},b:fac()}}if(t.k==='('){nx();const e=sum();need(')');return e}
+  if(t.k==='num'){nx();return{o:'num',v:t.v}}if(t.k==='id'){nx();return{o:'id',v:t.v,p:t.p}}if(t.k==='tim'){nx();return{o:'tim',n:t.n,d:t.d}}
+  if(t.k==='TRUE'){nx();return{o:'num',v:1}}if(t.k==='FALSE'){nx();return{o:'num',v:0}}
+  throw new GErr(t.k==='eof'?T('Expresión incompleta'):T('No se esperaba')+' «'+(t.v??t.k)+'»',t.p)}
+ return{bor,sum,pk,nx,is,need,get i(){return i}}}
+function parseBool(src){const s=String(src||'').trim();if(!s)throw new GErr(T('Receptividad vacía (escribe 1 para «siempre»)'),0);const P=parser(lex(s));const e=P.bor();if(P.pk().k!=='eof')throw new GErr(T('Sobra texto')+' «'+s.slice(P.pk().p)+'»',P.pk().p);return e}
+function parseNum(src){const P=parser(lex(src));const e=P.sum();if(P.pk().k!=='eof')throw new GErr(T('Sobra texto')+' «'+String(src).slice(P.pk().p)+'»',P.pk().p);return e}
+/* variables: I0.0…I1.7, Q0.0…Q1.7, M0…M63, C0…C15, X<n>, más los símbolos de la estación */
+function norm(name,sym){const k=String(name).trim();const s=sym&&sym[k.toLowerCase()];if(s)return s;
+ let m=/^([IQ])(\d)\.([0-7])$/i.exec(k);if(m&&+m[2]<2)return m[1].toUpperCase()+m[2]+'.'+m[3];
+ m=/^([MCX])(\d+)$/i.exec(k);if(m){const t=m[1].toUpperCase(),n=+m[2];if(t==='M'&&n<64||t==='C'&&n<16||t==='X')return t+n}
+ return null}
+function bind(e,sym,used){if(!e)return;if(e.o==='id'){const r=norm(e.v,sym);if(!r)throw new GErr(T('Variable desconocida')+' «'+e.v+'»',e.p);e.r=r;used&&used.add(r)}
+ if(e.a)bind(e.a,sym,used);if(e.b)bind(e.b,sym,used)}
+function ev(e,c){switch(e.o){case'num':return e.v;case'id':return c.get(e.r);case'tim':return c.tim(e.n,e.d)?1:0;
+ case'not':return ev(e.a,c)?0:1;case'and':return ev(e.a,c)&&ev(e.b,c)?1:0;case'or':return ev(e.a,c)||ev(e.b,c)?1:0;
+ case're':{const v=ev(e.a,c)?1:0;return c.it===0&&v&&!e.pv?1:0}case'fe':{const v=ev(e.a,c)?1:0;return c.it===0&&!v&&e.pv?1:0}
+ case'cmp':{const a=+ev(e.a,c),b=+ev(e.b,c);switch(e.op){case'=':return a===b?1:0;case'<>':return a!==b?1:0;case'<':return a<b?1:0;case'<=':return a<=b?1:0;case'>':return a>b?1:0;case'>=':return a>=b?1:0}return 0}
+ case'ar':{const a=+ev(e.a,c),b=+ev(e.b,c);return e.op==='+'?a+b:e.op==='-'?a-b:e.op==='*'?a*b:b?Math.trunc(a/b):0}}return 0}
+function edges(e,out){if(!e)return out;if(e.o==='re'||e.o==='fe')out.push(e);edges(e.a,out);edges(e.b,out);return out}
+/* acciones */
+function parseAct(line,sym,used){let s=String(line).replace(/\/\/.*$/,'').trim();if(!s)return null;
+ let m=/^F\s*\/\s*G(\w+)\s*:\s*\{([^}]*)\}$/i.exec(s);
+ if(m){const body=m[2].trim();if(body==='*')return{k:'F',g:'G'+m[1],frz:true};const st=body?body.split(/[\s,;]+/).map(x=>{const n=+String(x).replace(/^X/i,'');if(!Number.isInteger(n))throw new GErr(T('Etapa no válida en el forzado')+' «'+x+'»',0);return n}):[];return{k:'F',g:'G'+m[1],st}}
+ let when='a';if(/^(↓|al salir:)/i.test(s)){when='d';s=s.replace(/^(↓|al salir:)\s*/i,'')}else if(/^↑/.test(s))s=s.slice(1).trim();
+ m=/^([SR])\s+([A-Za-z_ÁÉÍÓÚáéíóúÑñ][\w.ÁÉÍÓÚáéíóúÑñ]*)$/.exec(s);
+ if(m){const r=norm(m[2],sym);if(!r||!/^[QM]/.test(r))throw new GErr(T('Solo se puede memorizar una salida Q o una marca M')+': «'+m[2]+'»',0);used&&used.add(r);return{k:'set',r,v:{o:'num',v:m[1]==='S'?1:0},when}}
+ m=/^([A-Za-z_ÁÉÍÓÚáéíóúÑñ][\w.ÁÉÍÓÚáéíóúÑñ]*)\s*:=\s*(.+)$/.exec(s);
+ if(m){const r=norm(m[1],sym);if(!r||!/^[QMC]/.test(r))throw new GErr(T('Solo se puede asignar a Q, M o C')+': «'+m[1]+'»',0);const v=/^[QM]/.test(r)?parseBool(m[2]):parseNum(m[2]);bind(v,sym,used);used&&used.add(r);return{k:'set',r,v,when}}
+ m=/^([A-Za-z_ÁÉÍÓÚáéíóúÑñ][\w.ÁÉÍÓÚáéíóúÑñ]*)\s*(?:\?|\s+si\s+|\s+if\s+|\s+baldin\s+)(.+)$/i.exec(s);
+ if(m){const r=norm(m[1],sym);if(!r||!/^[QM]/.test(r))throw new GErr(T('Una acción continua solo puede ser una salida Q o una marca M')+': «'+m[1]+'»',0);const c=parseBool(m[2]);bind(c,sym,used);used&&used.add(r);return{k:'N',r,c}}
+ if(/^[A-Za-z_ÁÉÍÓÚáéíóúÑñ][\w.ÁÉÍÓÚáéíóúÑñ]*$/.test(s)){const r=norm(s,sym);if(!r||!/^[QM]/.test(r))throw new GErr(T('Una acción continua solo puede ser una salida Q o una marca M')+': «'+s+'»',0);used&&used.add(r);return{k:'N',r}}
+ throw new GErr(T('Acción no válida')+': «'+s+'»',0)}
+/* ---------------- compilación de un conjunto de grafcets ---------------- */
+// prog = {charts:[{name, steps:[{id,n,init,x,y,acts,cmt}], trans:[{id,x,y,cond,up:[stepId],dn:[stepId],cmt}]}]}
+function compile(prog,sym){const errs=[],steps=new Map(),trs=[],num=new Map(),used=new Set();
+ for(const ch of prog.charts){for(const s of ch.steps){if(num.has(s.n))errs.push({ch:ch.name,id:s.id,msg:T('Número de etapa repetido')+': X'+s.n});num.set(s.n,{s,ch:ch.name})}}
+ for(const ch of prog.charts){if(!ch.steps.some(s=>s.init))errs.push({ch:ch.name,msg:ch.name+': '+T('no tiene etapa inicial')});
+  for(const s of ch.steps){const acts=[];String(s.acts||'').split('\n').forEach((l,li)=>{try{const a=parseAct(l,sym,used);if(a){if(a.k==='F'&&!prog.charts.some(c=>c.name===a.g))throw new GErr(T('No existe el grafcet')+' '+a.g,0);a.line=li;acts.push(a)}}catch(e){errs.push({ch:ch.name,id:s.id,msg:'X'+s.n+': '+e.message})}});
+   steps.set(s.id,{n:s.n,ch:ch.name,init:!!s.init,acts,id:s.id})}
+  for(const t of ch.trans){let c=null;try{c=parseBool(t.cond);bind(c,sym,used);(function chk(e){if(!e)return;if(e.o==='id'&&e.r[0]==='X'&&!num.has(+e.r.slice(1)))throw new GErr(T('No existe la etapa')+' '+e.r,e.p);if(e.o==='tim'&&!num.has(e.n))throw new GErr(T('No existe la etapa')+' X'+e.n,0);chk(e.a);chk(e.b)})(c)}catch(e){errs.push({ch:ch.name,id:t.id,msg:T('Transición')+': '+e.message});c=null}
+   const up=t.up.filter(id=>steps.has(id)||ch.steps.some(s=>s.id===id)),dn=t.dn.filter(id=>ch.steps.some(s=>s.id===id));
+   if(!up.length)errs.push({ch:ch.name,id:t.id,msg:T('Transición sin etapa anterior')});if(!dn.length)errs.push({ch:ch.name,id:t.id,msg:T('Transición sin etapa siguiente')});
+   trs.push({id:t.id,ch:ch.name,c,up,dn,ed:edges(c,[])})}}
+ for(const a of[...steps.values()].flatMap(s=>s.acts))if(a.k==='F')a.ids=a.frz?null:(a.st||[]).map(n=>{const x=num.get(n);if(!x||x.ch!==a.g){errs.push({msg:T('El forzado')+' F/'+a.g+' '+T('usa una etapa que no es de ese grafcet')+': X'+n});return null}return x.s.id}).filter(Boolean);
+ const allEd=[...trs.flatMap(t=>t.ed),...[...steps.values()].flatMap(s=>s.acts.flatMap(a=>edges(a.c,edges(a.v,[]))))];
+ return{errs,steps,trs,num,used,allEd,charts:prog.charts.map(c=>c.name)}}
+/* ---------------- motor ---------------- */
+function Engine(){const E={cp:null,act:new Set(),tAct:new Map(),M:Array(64).fill(0),C:Array(16).fill(0),Qs:Array(16).fill(0),Q:Array(16).fill(0),run:false,t:0,scans:0,err:'',fired:new Set(),ok:new Set(),forced:new Set(),hist:[]};
+ const qi=r=>(+r[1])*8+(+r[3]);
+ E.load=(cp)=>{E.cp=cp};
+ E.reset=()=>{E.act=new Set();E.tAct=new Map();if(E.cp)for(const s of E.cp.steps.values())if(s.init){E.act.add(s.id);E.tAct.set(s.id,E.t)}E.M.fill(0);E.C.fill(0);E.Qs.fill(0);E.Q.fill(0);E.scans=0;E.hist=[];
+  if(E.cp)for(const e of E.cp.allEd)e.pv=0;E.initial=true};
+ E.start=()=>{E.reset();E.run=true};E.stop=()=>{E.run=false;E.Q.fill(0);E.act=new Set();E.fired.clear();E.ok.clear();E.forced.clear()};
+ // I: array de 16 booleanos (I0.0…I1.7); now: tiempo en s
+ E.scan=(I,now)=>{if(!E.run||!E.cp||E.cp.errs.length)return E.Q;E.t=now;const cp=E.cp;
+  const ctx={it:0,get:r=>{switch(r[0]){case'I':return I[qi(r)]?1:0;case'Q':return E.Q[qi(r)]?1:0;case'M':return E.M[+r.slice(1)];case'C':return E.C[+r.slice(1)];case'X':{const x=cp.num.get(+r.slice(1));return x&&E.act.has(x.s.id)?1:0}}return 0},
+   tim:(n,d)=>{const x=cp.num.get(n);return!!x&&E.act.has(x.s.id)&&now-(E.tAct.get(x.s.id)??now)>=d-1e-9}};
+  const stored=(id,when)=>{const s=cp.steps.get(id);for(const a of s.acts)if(a.k==='set'&&a.when===when){const v=ev(a.v,ctx);if(a.r[0]==='Q')E.Qs[qi(a.r)]=v?1:0;else if(a.r[0]==='M')E.M[+a.r.slice(1)]=v?1:0;else E.C[+a.r.slice(1)]=Math.round(+v)|0}};
+  if(E.initial){E.initial=false;for(const id of E.act)stored(id,'a')}
+  E.fired.clear();
+  const forcing=()=>{E.forced.clear();const ord=[];for(const id of E.act)for(const a of cp.steps.get(id).acts)if(a.k==='F')ord.push(a);
+   for(const a of ord){E.forced.add(a.g);if(a.ids){for(const s of cp.steps.values())if(s.ch===a.g){const want=a.ids.includes(s.id);if(want&&!E.act.has(s.id)){E.act.add(s.id);E.tAct.set(s.id,now);stored(s.id,'a')}else if(!want&&E.act.has(s.id)){E.act.delete(s.id);stored(s.id,'d')}}}}};
+  let it=0;for(;it<60;it++){ctx.it=it;forcing();
+   const fire=cp.trs.filter(t=>t.c&&!E.forced.has(t.ch)&&t.up.every(id=>E.act.has(id))&&ev(t.c,ctx));
+   if(!fire.length)break;const off=new Set(),on=new Set();for(const t of fire){t.up.forEach(id=>off.add(id));t.dn.forEach(id=>on.add(id));E.fired.add(t.id)}
+   for(const id of off)if(!on.has(id)){E.act.delete(id);stored(id,'d')}
+   for(const id of on){const was=E.act.has(id)&&!off.has(id);if(!was||off.has(id)){E.act.add(id);E.tAct.set(id,now);stored(id,'a')}}
+   E.hist.push({t:now,f:fire.map(t=>t.id)});if(E.hist.length>200)E.hist.shift()}
+  E.loop=it>=60;
+  // salidas: memorizadas + continuas de la situación estable
+  const Q=E.Qs.slice(),Mc=[];ctx.it=1;
+  for(const id of E.act)for(const a of cp.steps.get(id).acts)if(a.k==='N'&&(!a.c||ev(a.c,ctx))){if(a.r[0]==='Q')Q[qi(a.r)]=1;else Mc.push(+a.r.slice(1))}
+  E.Mc=new Set(Mc);E.Q=Q;
+  // transiciones validadas (para el dibujo) y memoria de los flancos
+  ctx.it=1;E.ok=new Set(cp.trs.filter(t=>t.c&&t.up.every(id=>E.act.has(id))&&ev(t.c,ctx)).map(t=>t.id));
+  ctx.it=0;for(const e of cp.allEd)e.pv=ev(e.a,ctx)?1:0;
+  E.scans++;return Q};
+ E.mget=i=>E.M[i]||(E.Mc&&E.Mc.has(i)?1:0);
+ return E}
+/* ---------------- editor gráfico (SVG) ---------------- */
+const G=20,SW=44,TW=30;  // rejilla, lado de la etapa, ancho de la transición
+const uid=p=>p+Math.random().toString(36).slice(2,9);
+function newChart(name){const s={id:uid('s'),n:0,init:true,x:120,y:60,acts:'',cmt:''};return{name,steps:[s],trans:[]}}
+const css=`.gf{display:flex;flex-direction:column;height:100%;min-height:0;font-size:14px}
+.gf-tb{display:flex;flex-wrap:wrap;gap:4px;align-items:center;padding:6px;border-bottom:1px solid var(--line);background:var(--soft)}
+.gf-tb button{min-height:34px;padding:0 10px;border:1px solid var(--line);background:var(--pan);color:var(--ink);border-radius:4px;cursor:pointer;font-size:14px}
+.gf-tb button[aria-pressed=true]{background:var(--blue);color:#fff;border-color:var(--blueD)}
+.gf-tb .sep{width:1px;align-self:stretch;background:var(--line);margin:0 4px}
+.gf-tabs{display:flex;gap:2px;padding:4px 6px 0;border-bottom:1px solid var(--line);overflow-x:auto}
+.gf-tabs button{border:1px solid var(--line);border-bottom:0;background:var(--soft);color:var(--ink);padding:6px 12px;border-radius:6px 6px 0 0;cursor:pointer;font-size:14px;white-space:nowrap}
+.gf-tabs button[aria-selected=true]{background:var(--pan);font-weight:700;box-shadow:inset 0 3px 0 var(--blue)}
+.gf-body{flex:1;display:flex;min-height:0}
+.gf-cv{flex:1;overflow:auto;background:var(--pan);position:relative;min-width:0}
+.gf-cv svg{display:block;user-select:none;touch-action:none}
+.gf-pr{width:300px;flex:none;border-left:1px solid var(--line);overflow:auto;padding:8px;background:var(--pan)}
+.gf-pr h4{margin:4px 0 8px;font-size:15px}.gf-pr label{display:block;margin:8px 0 2px;font-size:13px;color:var(--mut)}
+.gf-pr textarea,.gf-pr input[type=text],.gf-pr input[type=number]{width:100%;font-family:ui-monospace,Consolas,monospace;font-size:14px;min-height:34px}
+.gf-pr textarea{min-height:110px}.gf-pr .row{display:flex;gap:6px;flex-wrap:wrap;margin-top:8px}.gf-pr .row button{min-height:32px}
+.gf-pr .err{color:var(--bad);font-size:13px;white-space:pre-wrap}.gf-pr .hint{color:var(--mut);font-size:12.5px;line-height:1.35}
+.gf-pr code{font-size:12.5px;background:var(--soft);padding:0 3px;border-radius:3px}
+.gf-errs{max-height:90px;overflow:auto;border-top:1px solid var(--line);padding:4px 8px;font-size:13px;color:var(--bad);background:var(--pan)}
+.gf-errs:empty{display:none}
+.gf svg text{font-family:ui-monospace,Consolas,monospace;fill:var(--ink)}
+.gf .stp rect{fill:var(--pan);stroke:var(--ink);stroke-width:1.6}.gf .stp.act rect.o{fill:#ffd84d}.gf .stp.sel rect.o{stroke:var(--blue);stroke-width:3}
+.gf .stp text.n{font-weight:700;font-size:15px}.gf .tok{fill:#d42a2a}
+.gf .acb rect{fill:var(--pan);stroke:var(--ink);stroke-width:1.2}.gf .acb.on rect{fill:#e8f6e8}.gf .acb text{font-size:12.5px}
+.gf .tr line.b{stroke:var(--ink);stroke-width:3.5}.gf .tr.sel line.b{stroke:var(--blue);stroke-width:5}.gf .tr.ok line.b{stroke:#1d9a4b}.gf .tr.val line.b{stroke:#e08a00}
+.gf .tr text{font-size:13px}.gf .tr .lb{fill:var(--mut);font-size:11px;font-family:system-ui,sans-serif}
+.gf .lk{fill:none;stroke:var(--ink);stroke-width:1.4}.gf .dbl{stroke:var(--ink);stroke-width:1.4}
+.gf .bad rect.o,.gf .bad line.b{stroke:var(--bad)!important}
+.gf .hl{fill:none;stroke:var(--blue);stroke-width:1.5;stroke-dasharray:4 3}
+.gf-help{font-size:13px;line-height:1.45}.gf-help code{background:var(--soft);padding:0 3px;border-radius:3px}
+.gf-help table{border-collapse:collapse;margin:4px 0}.gf-help td{border-bottom:1px solid var(--line);padding:2px 6px;vertical-align:top}`;
+let cssDone=false;
+// opts: {prog, sym (mapa minúsculas→ref), symList [[nombre, ref, texto]], onChange(prog), engine() → Engine, readonly()}
+function Editor(host,opts){if(!cssDone){const st=document.createElement('style');st.textContent=css;document.head.appendChild(st);cssDone=true}
+ const ED={ci:0,sel:null,mode:'sel',linkFrom:null,zoom:1,drag:null,help:false};
+ host.innerHTML=`<div class="gf"><div class="gf-tabs" role="tablist"></div><div class="gf-tb">
+  <button data-m="sel" title="Seleccionar y mover (arrastra los elementos)">↖ Mover</button>
+  <button data-m="step" title="Clic en el lienzo para poner una etapa">□ Etapa</button>
+  <button data-m="trans" title="Clic en el lienzo para poner una transición">┼ Transición</button>
+  <button data-m="link" title="Une una etapa con una transición, o una transición con una etapa: clic en el origen y después en el destino">↧ Unir</button>
+  <button data-a="next" title="Añade debajo de la etapa seleccionada una transición y una etapa nuevas">＋ Etapa siguiente</button>
+  <button data-a="del" title="Borrar el elemento seleccionado (Supr)">✕ Borrar</button><span class="sep"></span>
+  <button data-a="zin" title="Acercar">＋</button><button data-a="zout" title="Alejar">－</button><span class="sep"></span>
+  <button data-a="help" title="Sintaxis de receptividades y acciones">? Ayuda</button></div>
+  <div class="gf-body"><div class="gf-cv" tabindex="0"><svg></svg></div><div class="gf-pr"></div></div><div class="gf-errs"></div></div>`;
+ const tabs=host.querySelector('.gf-tabs'),cv=host.querySelector('.gf-cv'),svg=host.querySelector('svg'),pr=host.querySelector('.gf-pr'),errB=host.querySelector('.gf-errs');
+ const P=()=>opts.prog(),CH=()=>P().charts[Math.min(ED.ci,P().charts.length-1)];
+ const ro=()=>opts.readonly&&opts.readonly();
+ const changed=(re=true)=>{opts.onChange&&opts.onChange(P());if(re)render()};
+ const snap=v=>Math.round(v/G)*G;
+ const stepOf=id=>CH().steps.find(s=>s.id===id),trOf=id=>CH().trans.find(t=>t.id===id);
+ const nextN=()=>{let m=-1;for(const c of P().charts)for(const s of c.steps)m=Math.max(m,s.n);return m+1};
+ function renderTabs(){tabs.innerHTML=P().charts.map((c,i)=>`<button role="tab" data-ci="${i}" aria-selected="${i===ED.ci}" class="notr">${esc(c.name)}${c.cmt?' · '+esc(c.cmt):''}</button>`).join('')+`<button data-ci="add" title="Añadir otro grafcet que funciona en paralelo">＋ Grafcet</button>`}
+ tabs.onclick=e=>{const b=e.target.closest('[data-ci]');if(!b)return;if(b.dataset.ci==='add'){if(ro())return;const used=new Set(P().charts.map(c=>c.name));let k=1;while(used.has('G'+k))k++;const c=newChart('G'+k);c.steps[0].n=nextN();P().charts.push(c);ED.ci=P().charts.length-1;ED.sel=null;changed();return}ED.ci=+b.dataset.ci;ED.sel=null;render()};
+ host.querySelector('.gf-tb').onclick=e=>{const b=e.target.closest('button');if(!b)return;if(b.dataset.m){ED.mode=b.dataset.m;ED.linkFrom=null;render();return}
+  const a=b.dataset.a;if(a==='zin'){ED.zoom=Math.min(2,ED.zoom*1.2);render()}if(a==='zout'){ED.zoom=Math.max(0.4,ED.zoom/1.2);render()}if(a==='help'){ED.help=!ED.help;ED.sel=null;renderPr()}
+  if(a==='del')del();if(a==='next')addNext()};
+ function del(){if(ro()||!ED.sel)return;const c=CH();if(ED.sel.k==='s'){const id=ED.sel.id;c.steps=c.steps.filter(s=>s.id!==id);for(const t of c.trans){t.up=t.up.filter(x=>x!==id);t.dn=t.dn.filter(x=>x!==id)}}else c.trans=c.trans.filter(t=>t.id!==ED.sel.id);ED.sel=null;changed()}
+ function addNext(){if(ro())return;const c=CH();let s=ED.sel&&ED.sel.k==='s'?stepOf(ED.sel.id):null;if(!s){s=c.steps.reduce((a,b)=>!a||b.y>a.y?b:a,null);if(!s)return}
+  let y=s.y+100;while(c.steps.some(o=>Math.abs(o.x-s.x)<SW&&Math.abs(o.y-y)<SW))y+=100;
+  const t={id:uid('t'),x:s.x,y:s.y+50,cond:'1',up:[s.id],dn:[],cmt:''},n={id:uid('s'),n:nextN(),init:false,x:s.x,y,acts:'',cmt:''};if(y-s.y>100)t.y=y-50;t.dn=[n.id];c.trans.push(t);c.steps.push(n);ED.sel={k:'t',id:t.id};changed()}
+ cv.addEventListener('keydown',e=>{if((e.key==='Delete'||e.key==='Backspace')&&ED.sel&&e.target===cv){e.preventDefault();del()}});
+ /* dibujo */
+ function geom(){const c=CH(),S=new Map(c.steps.map(s=>[s.id,s]));return{c,S}}
+ function linkPath(a,b,side,rx){// de (a.x,a.y) hacia abajo hasta (b.x,b.y)
+  if(b[1]>=a[1]+8){const my=(a[1]+b[1])/2;return`M${a[0]},${a[1]}V${my}H${b[0]}V${b[1]}`}
+  // retorno hacia arriba: baja, va a un lado (a la derecha si viene de la derecha), sube y entra por arriba
+  const x=rx!=null&&a[0]>b[0]+10?rx+(side||0):Math.min(a[0],b[0])-SW-70-(side||0);return`M${a[0]},${a[1]}V${a[1]+14}H${x}V${b[1]-14}H${b[0]}V${b[1]}`}
+ const txW=t=>Math.max(...String(t.cond||'').split('\n').map(l=>l.length*7.9))+(t.cmt?String(t.cmt).length*6.7+14:0);
+ function render(){renderTabs();host.querySelectorAll('.gf-tb [data-m]').forEach(b=>b.setAttribute('aria-pressed',b.dataset.m===ED.mode));
+  const{c,S}=geom(),E=opts.engine&&opts.engine(),act=E&&E.run?E.act:new Set(),ok=E&&E.run?E.ok:new Set(),bad=new Set((ED.errs||[]).map(x=>x.id).filter(Boolean));
+  let maxX=600,maxY=400;for(const s of c.steps){maxX=Math.max(maxX,s.x+420);maxY=Math.max(maxY,s.y+160)}for(const t of c.trans){maxX=Math.max(maxX,t.x+420);maxY=Math.max(maxY,t.y+120)}
+  const z=ED.zoom;svg.setAttribute('width',maxX*z);svg.setAttribute('height',maxY*z);svg.setAttribute('viewBox',`0 0 ${maxX} ${maxY}`);
+  let h=`<defs><marker id="gfA" viewBox="0 0 10 10" refX="5" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0L10,5L0,10z" fill="currentColor"/></marker><pattern id="gfG" width="${G}" height="${G}" patternUnits="userSpaceOnUse"><circle cx="1" cy="1" r="0.9" fill="var(--line)"/></pattern></defs><rect width="100%" height="100%" fill="url(#gfG)" data-bg="1"/>`;
+  // uniones
+  let back=0;
+  for(const t of c.trans){const ups=t.up.map(id=>S.get(id)).filter(Boolean),dns=t.dn.map(id=>S.get(id)).filter(Boolean);
+   const top=[t.x,t.y-12],bot=[t.x,t.y+12];
+   if(ups.length>1){const yb=t.y-26,xs=[...ups.map(s=>s.x),t.x];h+=`<line class="dbl" x1="${Math.min(...xs)-8}" x2="${Math.max(...xs)+8}" y1="${yb}" y2="${yb}"/><line class="dbl" x1="${Math.min(...xs)-8}" x2="${Math.max(...xs)+8}" y1="${yb+4}" y2="${yb+4}"/><path class="lk" d="M${t.x},${yb+4}V${top[1]}"/>`;
+    for(const s of ups)h+=`<path class="lk" d="${s.y+SW/2<yb?`M${s.x},${s.y+SW/2}V${yb}`:linkPath([s.x,s.y+SW/2],[s.x,yb],back+=8)}"/>`}
+   else for(const s of ups){const up=s.y+SW/2>top[1];h+=`<path class="lk" d="${linkPath([s.x,s.y+SW/2],top,up?(back+=10):null)}"${up?' marker-end="url(#gfA)" style="color:var(--ink)"':''}/>`}
+   if(dns.length>1){const yb=t.y+26,xs=[...dns.map(s=>s.x),t.x];h+=`<path class="lk" d="M${t.x},${bot[1]}V${yb}"/><line class="dbl" x1="${Math.min(...xs)-8}" x2="${Math.max(...xs)+8}" y1="${yb}" y2="${yb}"/><line class="dbl" x1="${Math.min(...xs)-8}" x2="${Math.max(...xs)+8}" y1="${yb+4}" y2="${yb+4}"/>`;
+    for(const s of dns)h+=`<path class="lk" d="${s.y-SW/2>yb+4?`M${s.x},${yb+4}V${s.y-SW/2}`:linkPath([s.x,yb+4],[s.x,s.y-SW/2],back+=8)}"/>`}
+   else for(const s of dns){const up=s.y-SW/2<bot[1];h+=`<path class="lk" d="${linkPath(bot,[s.x,s.y-SW/2],up?(back+=10):null,t.x+TW/2+16+txW(t))}"${up?' marker-end="url(#gfA)" style="color:var(--ink)"':''}/>`}}
+  // transiciones
+  for(const t of c.trans){const cls=['tr',ED.sel&&ED.sel.k==='t'&&ED.sel.id===t.id?'sel':'',ok.has(t.id)?'ok':t.up.length&&t.up.every(id=>act.has(id))?'val':'',bad.has(t.id)?'bad':''].join(' ');
+   const lines=String(t.cond||'').split('\n');h+=`<g class="${cls}" data-t="${t.id}"><rect x="${t.x-TW/2-6}" y="${t.y-12}" width="${TW+12}" height="24" fill="transparent"/><line class="b" x1="${t.x-TW/2}" x2="${t.x+TW/2}" y1="${t.y}" y2="${t.y}"/><line class="lk" x1="${t.x}" x2="${t.x}" y1="${t.y-12}" y2="${t.y+12}"/>`+
+    lines.map((l,i)=>`<text x="${t.x+TW/2+8}" y="${t.y+5+(i-(lines.length-1)/2)*15}"><tspan class="notr">${esc(l)}</tspan>${t.cmt&&i===lines.length-1?`<tspan class="lb" dx="10">(${esc(t.cmt)})</tspan>`:''}</text>`).join('')+`</g>`}
+  // etapas y acciones
+  for(const s of c.steps){const on=act.has(s.id),cls=['stp',on?'act':'',ED.sel&&ED.sel.k==='s'&&ED.sel.id===s.id?'sel':'',bad.has(s.id)?'bad':''].join(' ');
+   h+=`<g class="${cls}" data-s="${s.id}"><rect class="o" x="${s.x-SW/2}" y="${s.y-SW/2}" width="${SW}" height="${SW}"/>${s.init?`<rect x="${s.x-SW/2+4}" y="${s.y-SW/2+4}" width="${SW-8}" height="${SW-8}" fill="none"/>`:''}<text class="n notr" x="${s.x}" y="${s.y+5}" text-anchor="middle">${s.n}</text>${on?`<circle class="tok" cx="${s.x}" cy="${s.y+SW/2-8}" r="4"/>`:''}`;
+   const al=String(s.acts||'').split('\n').filter(l=>l.trim());
+   if(al.length){const w=Math.max(70,...al.map(l=>l.length*7.6+12)),hh=al.length*18+6;h+=`<line class="lk" x1="${s.x+SW/2}" x2="${s.x+SW/2+16}" y1="${s.y}" y2="${s.y}"/><g class="acb${on?' on':''}"><rect x="${s.x+SW/2+16}" y="${s.y-hh/2}" width="${w}" height="${hh}"/>`+
+    al.map((l,i)=>`<line class="lk" x1="${s.x+SW/2+16}" x2="${s.x+SW/2+16+w}" y1="${s.y-hh/2+i*18+3}" y2="${s.y-hh/2+i*18+3}" style="${i?'':'display:none'}"/><text class="notr" x="${s.x+SW/2+22}" y="${s.y-hh/2+i*18+17}">${esc(l)}</text>`).join('')+`</g>`}
+   if(s.cmt)h+=`<text x="${s.x+SW/2+5}" y="${s.y-SW/2-4}" style="font-size:11px;fill:var(--mut);font-family:system-ui,sans-serif">${esc(s.cmt)}</text>`;h+=`</g>`}
+  if(ED.linkFrom){const o=ED.linkFrom.k==='s'?S.get(ED.linkFrom.id):trOf(ED.linkFrom.id);if(o)h+=`<rect class="hl" x="${o.x-SW/2-5}" y="${o.y-SW/2-5}" width="${SW+10}" height="${SW+10}"/>`}
+  svg.innerHTML=h;renderPr();renderErr()}
+ function renderErr(){errB.innerHTML=(ED.errs||[]).filter(e=>!e.ch||e.ch===CH().name||!CH()).map(e=>`<div>⚠ ${esc(e.msg)}</div>`).join('')}
+ function symHelp(){const L=opts.symList?opts.symList():[];return L.length?`<table>${L.map(([n,r,t])=>`<tr><td><code class="notr">${esc(n)}</code></td><td class="notr">${esc(r)}</td><td>${esc(t)}</td></tr>`).join('')}</table>`:''}
+ function renderPr(){if(document.activeElement&&pr.contains(document.activeElement)&&document.activeElement.matches('textarea,input[type=text],input[type=number]'))return;
+  if(ED.help||!ED.sel){const ch=CH();pr.innerHTML=`<div class="gf-help"><h4>Grafcet <span class="notr">${esc(ch.name)}</span></h4><label>Comentario</label><input type="text" data-g="cmt" value="${esc(ch.cmt||'')}" maxlength="30"${ro()?' disabled':''}>
+   ${P().charts.length>1&&!ro()?`<div class="row"><button class="btn" data-g="del">Borrar este grafcet</button></div>`:''}<h4 style="margin-top:14px">GRAFCET</h4><p>Cada pestaña es un grafcet. Todos funcionan a la vez (en paralelo) y pueden leer las etapas de los otros con <code>X12</code> o forzarlos.</p>
+   <p><b>Receptividades</b> (debajo de cada transición):</p><table><tr><td><code>&amp;</code> <code>*</code> <code>·</code></td><td>Y</td></tr><tr><td><code>|</code> <code>+</code></td><td>O</td></tr><tr><td><code>!</code> <code>/</code> <code>NOT</code></td><td>NO</td></tr><tr><td><code>↑I1.0</code> <code>RE I1.0</code></td><td>flanco de subida</td></tr><tr><td><code>↓I1.0</code> <code>FE I1.0</code></td><td>flanco de bajada</td></tr><tr><td><code>t/X3/2s</code></td><td>la etapa 3 lleva 2 s activa</td></tr><tr><td><code>X12</code></td><td>la etapa 12 está activa</td></tr><tr><td><code>C1 &gt;= 3</code></td><td>comparación de un contador</td></tr><tr><td><code>1</code></td><td>siempre verdadera</td></tr></table>
+   <p><b>Acciones</b> (una por línea, en la etapa):</p><table><tr><td><code>Q0.0</code></td><td>continua: vale 1 mientras la etapa está activa</td></tr><tr><td><code>Q0.0 ? I0.1</code></td><td>condicional (también <code>Q0.0 si I0.1</code>)</td></tr><tr><td><code>S Q0.4</code> / <code>R Q0.4</code></td><td>memorizada: activa o desactiva al entrar en la etapa</td></tr><tr><td><code>C1 := C1 + 1</code></td><td>asignación al activarse la etapa</td></tr><tr><td><code>↓ C1 := 0</code></td><td>asignación al desactivarse</td></tr><tr><td><code>F/G2:{10}</code></td><td>forzado: G2 queda en la etapa 10 mientras esta etapa esté activa (<code>{}</code> todas inactivas, <code>{*}</code> congelado)</td></tr></table>
+   <p>Variables: <code>I0.0</code>…<code>I1.7</code>, <code>Q0.0</code>…<code>Q1.7</code>, marcas <code>M0</code>…<code>M63</code>, contadores <code>C0</code>…<code>C15</code>, etapas <code>X</code>n, y los símbolos de la estación:</p>${symHelp()}
+   <p class="hint">Doble línea debajo de una transición = divergencia en Y (varias etapas a la vez). Varias transiciones debajo de una etapa = divergencia en O. Con «Unir» puedes hacer bucles hacia arriba.</p></div>`;return}
+  const dis=ro()?' disabled':'';
+  if(ED.sel.k==='s'){const s=stepOf(ED.sel.id);if(!s){ED.sel=null;renderPr();return}
+   pr.innerHTML=`<h4>Etapa <span class="notr">X${s.n}</span></h4><label>Número</label><input type="number" data-f="n" value="${s.n}" min="0" max="999"${dis}>
+    <label class="chk"><input type="checkbox" data-f="init"${s.init?' checked':''}${dis}> Etapa inicial</label>
+    <label>Acciones (una por línea)</label><textarea data-f="acts" spellcheck="false" class="notr"${dis}>${esc(s.acts||'')}</textarea>
+    <label>Comentario</label><input type="text" data-f="cmt" value="${esc(s.cmt||'')}" maxlength="40"${dis}>
+    <div class="err">${esc((ED.errs||[]).filter(e=>e.id===s.id).map(e=>e.msg).join('\n'))}</div>
+    <div class="row"><button class="btn" data-pa="next"${dis}>＋ Etapa siguiente</button><button class="btn" data-pa="par"${dis} title="Añade una transición con dos etapas en paralelo (divergencia en Y)">＋ Rama en Y</button></div>
+    <p class="hint">Ejemplos: <code>Cinta_adelante</code> · <code>Separador ? B_medio</code> · <code>S Corredera</code></p>`}
+  else{const t=trOf(ED.sel.id);if(!t){ED.sel=null;renderPr();return}const nm=id=>{const s=CH().steps.find(x=>x.id===id);return s?'X'+s.n:'?'};
+   pr.innerHTML=`<h4>Transición</h4><label>Receptividad</label><textarea data-f="cond" spellcheck="false" class="notr" style="min-height:60px"${dis}>${esc(t.cond||'')}</textarea>
+    <label>Comentario</label><input type="text" data-f="cmt" value="${esc(t.cmt||'')}" maxlength="40"${dis}>
+    <div class="err">${esc((ED.errs||[]).filter(e=>e.id===t.id).map(e=>e.msg).join('\n'))}</div>
+    <label>Etapas anteriores</label><div class="row">${t.up.map(id=>`<button class="btn" data-un="up:${id}"${dis} title="Quitar la unión">${nm(id)} ✕</button>`).join('')||'<span class="hint">ninguna</span>'}</div>
+    <label>Etapas siguientes</label><div class="row">${t.dn.map(id=>`<button class="btn" data-un="dn:${id}"${dis} title="Quitar la unión">${nm(id)} ✕</button>`).join('')||'<span class="hint">ninguna</span>'}</div>
+    <p class="hint">Ejemplos: <code>B_inicio &amp; !Almacen_vacio</code> · <code>↑Marcha</code> · <code>t/X3/2s</code></p>`}}
+ pr.addEventListener('input',e=>{if(e.target.dataset.g==='cmt'&&!ro()){CH().cmt=e.target.value;changed(false);renderTabs();return}const f=e.target.dataset.f;if(!f||ro())return;const o=ED.sel.k==='s'?stepOf(ED.sel.id):trOf(ED.sel.id);if(!o)return;
+  if(f==='n'){const v=parseInt(e.target.value);if(!Number.isInteger(v)||v<0)return;o.n=v}else if(f==='init')o.init=e.target.checked;else o[f]=e.target.value;changed()});
+ pr.addEventListener('focusout',()=>setTimeout(()=>{if(!pr.contains(document.activeElement))render()},0));
+ pr.addEventListener('click',e=>{const b=e.target.closest('button');if(!b||ro())return;
+  if(b.dataset.g==='del'){if(!b.dataset.ok){b.dataset.ok=1;b.textContent=T('¿Seguro? Pulsa otra vez');return}P().charts.splice(ED.ci,1);ED.ci=0;ED.sel=null;changed();return}if(b.dataset.pa==='next')addNext();
+  if(b.dataset.pa==='par'){const c=CH(),s=stepOf(ED.sel.id);const t={id:uid('t'),x:s.x,y:s.y+50,cond:'1',up:[s.id],dn:[],cmt:''};const a={id:uid('s'),n:nextN(),init:false,x:s.x-60,y:s.y+110,acts:'',cmt:''};c.steps.push(a);const b2={id:uid('s'),n:nextN(),init:false,x:s.x+100,y:s.y+110,acts:'',cmt:''};c.steps.push(b2);t.dn=[a.id,b2.id];c.trans.push(t);ED.sel={k:'t',id:t.id};changed()}
+  if(b.dataset.un){const[k,id]=b.dataset.un.split(':'),t=trOf(ED.sel.id);t[k]=t[k].filter(x=>x!==id);changed()}});
+ /* ratón */
+ const pt=e=>{const r=svg.getBoundingClientRect();return[(e.clientX-r.left)/ED.zoom,(e.clientY-r.top)/ED.zoom]};
+ svg.addEventListener('pointerdown',e=>{cv.focus({preventScroll:true});const p=pt(e),gs=e.target.closest('[data-s]'),gt=e.target.closest('[data-t]');const hit=gs?{k:'s',id:gs.dataset.s}:gt?{k:'t',id:gt.dataset.t}:null;const c=CH();
+  if(ED.mode==='step'&&!hit){if(ro())return;const s={id:uid('s'),n:nextN(),init:!c.steps.length,x:snap(p[0]),y:snap(p[1]),acts:'',cmt:''};c.steps.push(s);ED.sel={k:'s',id:s.id};ED.mode='sel';changed();return}
+  if(ED.mode==='trans'&&!hit){if(ro())return;const t={id:uid('t'),x:snap(p[0]),y:snap(p[1]),cond:'1',up:[],dn:[],cmt:''};c.trans.push(t);ED.sel={k:'t',id:t.id};ED.mode='link';ED.linkFrom=null;changed();return}
+  if(ED.mode==='link'){if(!hit){ED.linkFrom=null;render();return}if(ro())return;
+   if(!ED.linkFrom){ED.linkFrom=hit;ED.sel=hit;render();return}const a=ED.linkFrom,b=hit;ED.linkFrom=null;
+   if(a.k==='s'&&b.k==='t'){const t=trOf(b.id);if(!t.up.includes(a.id))t.up.push(a.id)}else if(a.k==='t'&&b.k==='s'){const t=trOf(a.id);if(!t.dn.includes(b.id))t.dn.push(b.id)}
+   else if(a.k==='s'&&b.k==='s'&&a.id!==b.id){const s1=stepOf(a.id),s2=stepOf(b.id);const t={id:uid('t'),x:s1.x,y:s2.y>s1.y?snap((s1.y+s2.y)/2):s1.y+50,cond:'1',up:[a.id],dn:[b.id],cmt:''};c.trans.push(t);ED.sel={k:'t',id:t.id}}
+   ED.sel=ED.sel||b;changed();return}
+  ED.sel=hit;if(hit&&!ro()){const o=hit.k==='s'?stepOf(hit.id):trOf(hit.id);ED.drag={o,dx:p[0]-o.x,dy:p[1]-o.y,moved:false};try{svg.setPointerCapture(e.pointerId)}catch{}}render()});
+ svg.addEventListener('pointermove',e=>{if(!ED.drag)return;const p=pt(e),d=ED.drag,nx=snap(p[0]-d.dx),ny=snap(p[1]-d.dy);if(nx!==d.o.x||ny!==d.o.y){d.o.x=Math.max(G*2,nx);d.o.y=Math.max(G*2,ny);d.moved=true;render()}});
+ svg.addEventListener('pointerup',()=>{if(ED.drag&&ED.drag.moved)changed(false);ED.drag=null});
+ svg.addEventListener('dblclick',e=>{const ta=pr.querySelector('textarea');if(ta)ta.focus()});
+ ED.render=render;ED.setErrs=errs=>{ED.errs=errs;render()};
+ ED.live=()=>{if(!ED.drag)render()};  // el panel no se rehace mientras se escribe en él
+ ED.select=(ci)=>{ED.ci=ci;ED.sel=null;render()};
+ render();return ED}
+return{parseBool,parseNum,parseAct,compile,Engine,Editor,newChart,norm,uid,GErr}})();
+/* ================= Estaciones MPS (gemelo digital) — v24: estación de distribución/cinta 8034566 ================= */
+// Datos del manual de Festo Didactic 8034662 (MPS-D, estación de distribución/cinta), sus módulos y componentes:
+//  · Almacén apilador: tubo para 7 piezas como máximo, barrera de luz «almacén vacío», cilindro de doble efecto (DSNU) con
+//    detectores de posición (SME-8) y válvula de 5/2 monoestable (terminal VAVE-L1). La pieza de abajo se empuja hasta la cinta.
+//  · Cinta: motorreductor de 24 V DC (374134: relación 62:1, 80 min⁻¹) con controlador de motor (8064398: horario / antihorario,
+//    las dos entradas a la vez = parada rápida), sensores de fibra óptica al principio, antes del separador y barrera de luz al final;
+//    separador con imán giratorio (665109: 45°, muelle de retorno) y detectores inductivos (SIEN-M5B).
+//  · Tabla de ocupación de contactos (SysLink, apartado 5.2): I0 pieza al inicio · I1 pieza en posición intermedia · I2 la pieza
+//    NO está al final · I4 corredera retraída · I5 corredera extendida · I6 almacén vacío · Q0 cinta avanza · Q1 cinta retrocede ·
+//    Q2 avance del separador · Q4 avance de la corredera. Pupitre de mando en el byte 1 (I1.x/Q1.x); seta de emergencia en I1.5.
+// Lo que es del simulador (no está en el manual): I0.7 «estación siguiente lista» y Q0.7 «lista para recibir» para enlazar
+// estaciones; las cotas, la velocidad de la cinta (0,12 m/s) y los tiempos del cilindro (0,5 s) son aproximados.
+const MPS=(()=>{
+const U=window.UR3SIM;if(!U||!U.scene)return null;
+const PI=Math.PI,d2r=PI/180,r2d=180/PI,$=s=>document.querySelector(s);
+const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const T=s=>window.I18N?I18N.tr(s):s;
+const rg=U.rg;
+/* ---------------- piezas (cuerpo de 40 mm de diámetro y 25 mm de alto, como en el conjunto «cuerpo básico») ---------------- */
+const WR=0.02,WH=0.025,COLS={r:{n:'roja',c:0xc4232b,m:0.1},n:{n:'negra',c:0x1d1f22,m:0.1},p:{n:'plateada',c:0xc9ced3,m:0.85}};
+// pieza: {id, col, loc}; loc = {k:'mag', s} | {k:'fx', s} | {k:'belt', s, x} | {k:'free', x,y,z,a} | {k:'held', by}
+const WP=[];let wpN=1;
+const wpMat={},wpGeo=new THREE.CylinderGeometry(WR,WR,WH,40),boreGeo=new THREE.CylinderGeometry(0.013,0.013,0.0012,32),boreMat=new THREE.MeshStandardMaterial({color:0x0b0c0d,roughness:0.9});
+for(const k in COLS)wpMat[k]=new THREE.MeshStandardMaterial({color:COLS[k].c,roughness:k==='p'?0.25:0.5,metalness:COLS[k].m});
+const wpMesh=new Map();
+function meshOf(w){let g=wpMesh.get(w.id);if(!g){g=new THREE.Group();const b=new THREE.Mesh(wpGeo,wpMat[w.col]);b.rotation.x=PI/2;b.position.z=WH/2;b.castShadow=b.receiveShadow=true;g.add(b);
+  const h=new THREE.Mesh(boreGeo,boreMat);h.rotation.x=PI/2;h.position.z=WH+0.0004;g.add(h);g.userData.wp=w.id;b.userData.wp=w.id;h.userData.wp=w.id;rg.add(g);wpMesh.set(w.id,g)}return g}
+function delWp(w){const i=WP.indexOf(w);if(i>=0)WP.splice(i,1);const g=wpMesh.get(w.id);if(g){rg.remove(g);wpMesh.delete(w.id)}}
+/* ---------------- utilidades de matrices (K de kin.js, filas, 4×4) ---------------- */
+const stM=s=>K.mul(K.tr(s.x,s.y,s.z),K.rz(s.a));
+const ap=(M,p)=>[M[0]*p[0]+M[1]*p[1]+M[2]*p[2]+M[3],M[4]*p[0]+M[5]*p[1]+M[6]*p[2]+M[7],M[8]*p[0]+M[9]*p[1]+M[10]*p[2]+M[11]];
+const l2w=(s,p)=>ap(stM(s),p),w2l=(s,p)=>ap(K.inv(stM(s)),p);
+/* ---------------- materiales y piezas 3D ---------------- */
+const MAT=(c,o={})=>new THREE.MeshStandardMaterial({color:c,roughness:0.55,metalness:0.12,...o});
+const mAlu=MAT(0xc3c8cc,{metalness:0.55,roughness:0.35}),mAluD=MAT(0x8d949a,{metalness:0.5,roughness:0.4}),mBlk=MAT(0x202326,{roughness:0.6}),mBelt=MAT(0x1b1c1e,{roughness:0.95}),
+ mWhite=MAT(0xeef0f1,{roughness:0.4}),mBlue=MAT(0x2c6fb7,{roughness:0.4}),mTube=MAT(0xf2f4f6,{transparent:true,opacity:0.35,roughness:0.1,depthWrite:false}),mSteel=MAT(0xd4d8db,{metalness:0.8,roughness:0.25}),
+ mRed=MAT(0xd0242b),mGreen=MAT(0x1f9d4a),mYel=MAT(0xf2c418),mGrey=MAT(0x5a6066);
+function bx(par,w,d,h,mat,x,y,z){const m=new THREE.Mesh(new THREE.BoxGeometry(w,d,h),mat);m.position.set(x,y,z);m.castShadow=m.receiveShadow=true;par.add(m);return m}
+function cy(par,r,l,mat,x,y,z,ax='z'){const m=new THREE.Mesh(new THREE.CylinderGeometry(r,r,l,24),mat);if(ax==='z')m.rotation.x=PI/2;else if(ax==='x')m.rotation.z=PI/2;m.position.set(x,y,z);m.castShadow=m.receiveShadow=true;par.add(m);return m}
+function led(par,x,y,z,col=0xffc400){const m=new THREE.Mesh(new THREE.SphereGeometry(0.0028,10,8),new THREE.MeshStandardMaterial({color:0x444444,emissive:0,roughness:0.3}));m.position.set(x,y,z);par.add(m);m.userData.on=col;return m}
+const setLed=(m,on)=>{if(!m)return;const c=on?m.userData.on:0;if(m.material.emissive.getHex()!==c){m.material.emissive.setHex(c);m.material.color.setHex(on?m.userData.on:0x444444)}};
+/* ---------------- tipos de estación ---------------- */
+// Cotas de la estación de distribución/cinta en su sistema local (m): origen en el centro de la cara superior de la placa
+// perfilada de 700 × 350 mm; X a lo largo de la cinta (la pieza avanza hacia −X), Y hacia el lado de la cinta, Z hacia arriba.
+const DI={L:0.70,W:0.35,PH:0.03,bx0:-0.30,bx1:0.20,by:0.06,bz:0.105,magX:0.15,magY:-0.045,stroke:0.11,sepX:-0.06,sepStop:-0.035,i0X:0.15,i1X:-0.035,i2X:-0.27,con:[-0.255,-0.12]};
+const IO_DIST={
+ I:[['B_inicio','Pieza al inicio de la cinta','I0'],['B_medio','Pieza en posición intermedia (delante del separador)','I1'],['B_fin_libre','La pieza NO está al final de la cinta (barrera de luz)','I2'],null,
+  ['Corredera_atras','Corredera retraída','I4'],['Corredera_delante','Corredera extendida','I5'],['Almacen_vacio','Almacén vacío','I6'],['Sig_lista','Estación siguiente lista (simulador)','I7'],
+  ['Marcha','Pupitre: pulsador MARCHA (START, NA)','I1.0'],['Paro','Pupitre: pulsador PARO (STOP, NC: 0 = pulsado)','I1.1'],['Auto','Pupitre: llave AUTO/MAN (1 = automático)','I1.2'],['Rearme','Pupitre: pulsador REARME (RESET)','I1.3'],null,['Seta','Parada de emergencia (1 = desenclavada)','I1.5'],null,null],
+ Q:[['Cinta_adelante','Cinta avanza (hacia el final)','Q0'],['Cinta_atras','Cinta retrocede','Q1'],['Separador','Avance del separador (retiene la pieza)','Q2'],null,['Corredera','Avance de la corredera (expulsar pieza)','Q4'],null,null,['Lista','Estación lista para recibir (simulador)','Q7'],
+  ['L_marcha','Pupitre: piloto de MARCHA','Q1.0'],['L_rearme','Pupitre: piloto de REARME','Q1.1'],['L_Q1','Pupitre: piloto Q1','Q1.2'],['L_Q2','Pupitre: piloto Q2','Q1.3'],null,null,null,null]};
+const SYSLINK={I:[13,14,15,16,17,18,19,20],Q:[1,2,3,4,5,6,7,8]};
+const WIRABLE_I=[3,7,12,14,15];   // entradas libres a las que se puede cablear una señal de los robots u otras estaciones
+const ref=i=>(i<8?'0.':'1.')+(i%8);
+function demoProg(){const u=GRAF.uid;
+ const s=(n,x,y,acts,cmt,init)=>({id:'s'+n,n,init:!!init,x,y,acts,cmt}),t=(id,x,y,cond,up,dn,cmt)=>({id,x,y,cond,up:up.map(n=>'s'+n),dn:dn.map(n=>'s'+n),cmt:cmt||''});
+ return{charts:[
+  {name:'G1',cmt:'Modos de marcha',steps:[s(0,200,60,'L_rearme\nF/G2:{10}','Esperando rearme',1),s(1,200,180,'F/G2:{10}','Rearme'),s(2,200,300,'L_marcha','Preparada'),s(3,200,420,'L_Q1 ? Almacen_vacio','Ciclo')],
+   trans:[t('t0',200,120,'↑Rearme & Seta',[0],[1]),t('t1',200,240,'Corredera_atras & B_fin_libre & t/X1/1s',[1],[2]),t('t2',200,360,'↑Marcha',[2],[3]),
+    t('t3',200,480,'!Paro | !Auto & X14',[3],[2],'fin de ciclo'),t('t4',620,240,'!Seta',[1],[0],'emergencia'),t('t5',620,360,'!Seta',[2],[0]),t('t6',620,480,'!Seta',[3],[0])]},
+  {name:'G2',cmt:'Producción',steps:[s(10,200,60,'','Reposo',1),s(11,200,180,'Corredera','Expulsar'),s(12,200,300,'','Retroceder'),s(13,200,420,'Cinta_adelante','Transportar'),s(14,200,540,'','Al final'),s(15,200,660,'Cinta_adelante','Entregar')],
+   trans:[t('t10',200,120,'X3 & !Almacen_vacio & !B_inicio',[10],[11]),t('t11',200,240,'Corredera_delante',[11],[12]),t('t12',200,360,'Corredera_atras',[12],[13]),t('t13',200,480,'!B_fin_libre',[13],[14]),
+    t('t14',200,600,'Sig_lista',[14],[15],'siguiente lista'),t('t15',200,720,'B_fin_libre & t/X15/1s',[15],[10]),t('t16',440,600,'B_fin_libre',[14],[10],'retirada')]}]}}
+const TYPES={dist:{name:'Distribución/cinta',ref:'8034566',io:IO_DIST,demo:demoProg,
+ init(s){Object.assign(s,{stack:[],fx:null,push:0,cyl:0,belt:[],bpos:0,sep:0,air:true,btn:{start:0,stop:0,reset:0},key:1,estop:0,nextReady:0,cylT:s.cylT||0.5,beltV:s.beltV||0.12})},
+ build:buildDist,tick:tickDist,sensors:sensDist,accept:acceptDist,outPt:s=>l2w(s,[DI.bx0-0.01,DI.by,DI.bz]),inPt:s=>l2w(s,[DI.bx1-0.02,DI.by,DI.bz]),
+ surfaces:surfDist,wpPose:poseDist,grabFrom:grabDist}};
+/* ---------------- estaciones ---------------- */
+const LS='ur3sim.mps';
+const ST=[];let SEL=0;const ENG=new Map();
+function newStation(type,o={}){const n=ST.length+1;const s={id:'M'+n,n,type,name:o.name||('Estación '+n),x:o.x??0.15,y:o.y??-0.40,z:0.03,a:o.a??0,sup:o.sup||'mesa',mode:o.mode||'graf',ib:o.ib??0,qb:o.qb??0,inst:o.inst||'',prog:o.prog||TYPES[type].demo(),
+  I:Array(16).fill(0),Q:Array(16).fill(0),Qm:Array(16).fill(0),Qplc:Array(16).fill(0),force:{},wIn:Array(16).fill(0),run:false,cylT:o.cylT,beltV:o.beltV};
+ TYPES[type].init(s);ST.push(s);TYPES[type].build(s);const E=GRAF.Engine();ENG.set(s.id,E);recompile(s);return s}
+function recompile(s){const sym=symMap(s);const cp=GRAF.compile(s.prog,sym);const E=ENG.get(s.id);const wasRun=E.run;E.load(cp);if(wasRun&&!cp.errs.length){/* sigue con la nueva versión */E.reset()}else if(cp.errs.length)E.stop();s.cp=cp;if(UI.ed&&ST[SEL]===s)UI.ed.setErrs(cp.errs);return cp}
+function symMap(s){const io=TYPES[s.type].io,m={};io.I.forEach((x,i)=>{if(x)m[x[0].toLowerCase()]='I'+ref(i)});io.Q.forEach((x,i)=>{if(x)m[x[0].toLowerCase()]='Q'+ref(i)});return m}
+function symList(s){const io=TYPES[s.type].io,o=[];io.I.forEach((x,i)=>{if(x)o.push([x[0],'I'+ref(i),T(x[1])])});io.Q.forEach((x,i)=>{if(x)o.push([x[0],'Q'+ref(i),T(x[1])])});return o}
+/* ---------------- 3D de la estación de distribución ---------------- */
+function beltTex(){const c=document.createElement('canvas');c.width=64;c.height=16;const g=c.getContext('2d');g.fillStyle='#1c1d1f';g.fillRect(0,0,64,16);g.fillStyle='#2b2d30';for(let i=0;i<64;i+=8)g.fillRect(i,0,3,16);
+ const t=new THREE.CanvasTexture(c);t.wrapS=t.wrapT=THREE.RepeatWrapping;t.repeat.set(12,1);return t}
+function buildDist(s){const G=new THREE.Group();G.position.set(s.x,s.y,s.z);G.rotation.z=s.a;rg.add(G);s.G=G;const V=s.V={};
+ // placa perfilada con ranuras
+ bx(G,DI.L,DI.W,DI.PH,mAlu,0,0,-DI.PH/2);for(let k=-3;k<=3;k++)bx(G,DI.L,0.008,0.0012,mAluD,0,k*0.05,0.0006);
+ if(s.sup==='carro'){bx(G,DI.L+0.02,DI.W+0.04,0.02,mGrey,0,0,-DI.PH-0.01);for(const[x,y]of[[-0.33,-0.16],[0.33,-0.16],[-0.33,0.16],[0.33,0.16]])bx(G,0.04,0.04,0.70,mAluD,x,y,-DI.PH-0.37);bx(G,DI.L,DI.W,0.015,mGrey,0,0,-0.62)}
+ // cinta: perfiles, banda, rodillos, guías, patas, motorreductor
+ const bl=DI.bx1-DI.bx0,bc=(DI.bx0+DI.bx1)/2;
+ for(const sg of[-1,1]){bx(G,bl+0.02,0.012,0.04,mAlu,bc,DI.by+sg*0.034,DI.bz-0.012);bx(G,bl,0.003,0.016,mAluD,bc,DI.by+sg*0.0235,DI.bz+0.012)}
+ const tex=beltTex();V.tex=tex;const mB=new THREE.MeshStandardMaterial({map:tex,roughness:0.95});bx(G,bl,0.045,0.004,mB,bc,DI.by,DI.bz-0.002);bx(G,bl,0.045,0.004,mBelt,bc,DI.by,DI.bz-0.03);
+ for(const x of[DI.bx0,DI.bx1])cy(G,0.015,0.05,mBlk,x,DI.by,DI.bz-0.016,'y');
+ for(const x of[DI.bx0+0.06,DI.bx1-0.06])bx(G,0.03,0.03,DI.bz-0.032,mAluD,x,DI.by,(DI.bz-0.032)/2);
+ bx(G,0.015,0.04,0.015,mAlu,DI.bx1+0.012,DI.by,DI.bz+0.006);  // tope al principio de la cinta
+ cy(G,0.024,0.09,mBlk,DI.bx1-0.01,DI.by+0.085,DI.bz-0.03,'y');bx(G,0.05,0.04,0.06,mGrey,DI.bx1-0.01,DI.by+0.035,DI.bz-0.03);  // motorreductor 374134
+ // controlador de motor (22,5 × 70 × 85 mm) en un carril
+ bx(G,0.12,0.035,0.008,mAluD,0.02,-0.135,0.004);const mc=bx(G,0.0225,0.085,0.07,mWhite,0.0,-0.135,0.043);V.mcL=led(G,0.0,-0.093,0.07,0x22dd44);V.mcR=led(G,0.0,-0.093,0.06,0xffaa00);
+ // sensores de fibra óptica (I0, I1) y barrera de luz (I2)
+ V.s0=sensHead(G,DI.i0X,true);V.s1=sensHead(G,DI.i1X,true);V.s2=sensHead(G,DI.i2X,false);
+ const beam=new THREE.Mesh(new THREE.CylinderGeometry(0.0008,0.0008,0.06,6),new THREE.MeshBasicMaterial({color:0xff2020,transparent:true,opacity:0.7}));beam.position.set(DI.i2X,DI.by,DI.bz+0.012);G.add(beam);V.beam=beam;
+ // separador: imán giratorio con palanca y detectores inductivos
+ cy(G,0.014,0.03,mBlk,DI.sepX,DI.by-0.05,DI.bz-0.01,'z');const pv=new THREE.Group();pv.position.set(DI.sepX,DI.by-0.05,DI.bz+0.01);G.add(pv);bx(pv,0.006,0.055,0.012,mSteel,0,0.027,0);V.sep=pv;
+ bx(G,0.012,0.012,0.02,mBlue,DI.sepX-0.022,DI.by-0.05,DI.bz);V.sepL=led(G,DI.sepX-0.022,DI.by-0.043,DI.bz+0.008);
+ // almacén apilador: base, placa de transferencia, tubo, corredera y cilindro
+ bx(G,0.075,0.075,DI.bz-0.005,mBlk,DI.magX,DI.magY-0.005,(DI.bz-0.005)/2);bx(G,0.06,0.11,0.005,mAluD,DI.magX,(DI.magY+0.03)/2-0.005,DI.bz-0.0025);
+ for(const[w,d,x,y]of[[0.05,0.003,0,-0.0255],[0.05,0.003,0,0.0255],[0.003,0.05,-0.0255,0],[0.003,0.05,0.0255,0]])bx(G,w,d,0.20,mTube,DI.magX+x,DI.magY+y,DI.bz+0.028+0.10);
+ bx(G,0.064,0.064,0.03,mBlk,DI.magX,DI.magY,DI.bz+0.045);bx(G,0.066,0.066,0.018,mWhite,DI.magX,DI.magY,DI.bz+0.235);
+ const pu=new THREE.Group();G.add(pu);bx(pu,0.04,0.01,0.022,mSteel,0,0.005,0.011);cy(pu,0.004,0.12,mSteel,0,-0.06,0.011,'y');pu.position.set(DI.magX,0,DI.bz);V.pu=pu;
+ cy(G,0.011,0.10,mSteel,DI.magX,DI.magY-0.13,DI.bz+0.011,'y');bx(G,0.024,0.012,0.024,mAluD,DI.magX,DI.magY-0.075,DI.bz+0.011);bx(G,0.024,0.012,0.024,mAluD,DI.magX,DI.magY-0.185,DI.bz+0.011);
+ bx(G,0.03,0.12,DI.bz,mAluD,DI.magX,DI.magY-0.13,DI.bz/2);
+ V.rd0=reed(G,DI.magX+0.012,DI.magY-0.17);V.rd1=reed(G,DI.magX+0.012,DI.magY-0.09);
+ V.emp=led(G,DI.magX+0.04,DI.magY,DI.bz+0.012,0xff3030);  // barrera de luz «almacén vacío»
+ // escuadra, terminal de válvulas VAVE-L1 y válvula de arranque con filtro regulador
+ bx(G,0.004,0.12,0.22,mAlu,0.30,-0.10,0.11);bx(G,0.05,0.02,0.05,mBlue,0.28,-0.075,0.17);V.vL=led(G,0.268,-0.064,0.185);
+ bx(G,0.04,0.04,0.06,mBlue,0.30,0.12,0.03);cy(G,0.014,0.006,mWhite,0.30,0.098,0.045,'y');
+ // terminal de E/S SysLink
+ bx(G,0.07,0.05,0.02,mBlue,-0.10,-0.14,0.01);bx(G,0.05,0.012,0.012,mBlk,-0.10,-0.115,0.025);
+ // pupitre de mando
+ const C=new THREE.Group();C.position.set(DI.con[0],DI.con[1],0);G.add(C);bx(C,0.17,0.085,0.05,mGrey,0,0,0.025);bx(C,0.17,0.085,0.004,mAluD,0,0,0.052);
+ const btn=(k,x,y,mat,r=0.008)=>{const m=cy(C,r,0.012,mat,x,y,0.058,'z');m.userData.mps={s:s.id,b:k};const l=led(C,x,y,0.0645,0xffffff);l.userData.mps={s:s.id,b:k};return{m,l}};
+ V.bStart=btn('start',-0.06,0.015,mWhite);V.bStop=btn('stop',-0.035,0.015,mRed);V.bReset=btn('reset',-0.01,0.015,mBlue);V.lQ1=led(C,0.015,0.02,0.056,0xffffff);V.lQ2=led(C,0.035,0.02,0.056,0xffffff);
+ const ky=bx(C,0.014,0.014,0.008,mBlk,-0.06,-0.02,0.058);ky.userData.mps={s:s.id,b:'key'};V.key=bx(C,0.003,0.012,0.006,mYel,-0.06,-0.02,0.064);V.key.userData.mps={s:s.id,b:'key'};
+ bx(C,0.035,0.035,0.004,mYel,0.055,-0.015,0.056);const es=cy(C,0.013,0.014,mRed,0.055,-0.015,0.065,'z');es.userData.mps={s:s.id,b:'estop'};V.es=es;
+ G.traverse(o=>{if(!o.userData.mps)o.userData.mpsSt=s.id})}
+function sensHead(G,x,fib){const g=new THREE.Group();g.position.set(x,DI.by,DI.bz+0.012);G.add(g);bx(g,0.01,0.012,0.012,fib?mBlk:mBlue,0,-0.033,0);bx(g,0.01,0.012,0.012,fib?mGrey:mBlue,0,0.033,0);const l=led(g,0,-0.04,0.004);return l}
+function reed(G,x,y){bx(G,0.006,0.02,0.005,mBlue,x,y,DI.bz+0.02);return led(G,x,y,DI.bz+0.024)}
+/* ---------------- física de la estación de distribución ---------------- */
+function sensDist(s){const I=Array(16).fill(0);const on=x=>s.belt.some(b=>Math.abs(b.x-x)<0.016);
+ I[0]=on(DI.i0X)||s.fx&&s.push>0.09?1:0;I[1]=on(DI.i1X)?1:0;I[2]=s.belt.some(b=>Math.abs(b.x-DI.i2X)<WR)?0:1;
+ I[4]=s.cyl<0.03?1:0;I[5]=s.cyl>0.97?1:0;I[6]=!s.fx&&!s.stack.length?1:0;I[7]=s.nextReady?1:0;
+ I[8]=s.btn.start?1:0;I[9]=s.btn.stop?0:1;I[10]=s.key?1:0;I[11]=s.btn.reset?1:0;I[13]=s.estop?0:1;return I}
+function tickDist(s,dt,Q){// Q: salidas efectivas (ya cortadas por la seta)
+ // cilindro: válvula 5/2 monoestable; sin aire no se mueve
+ const want=Q[4]?1:0;if(s.air){const v=dt/Math.max(0.1,s.cylT);let nc=want?Math.min(1,s.cyl+v):Math.max(0,s.cyl-v);
+  // la pieza que empuja no puede entrar si en la cinta hay otra delante de la salida
+  if(s.fx&&nc>s.cyl){const pf=-0.065+nc*DI.stroke,wy=Math.max(DI.magY,pf+WR);const block=s.belt.some(b=>Math.abs(b.x-DI.magX)<2*WR-0.001);if(block&&wy>DI.by-2*WR){nc=Math.min(nc,(DI.by-2*WR-WR+0.065)/DI.stroke);nc=Math.max(nc,s.cyl)}}
+  s.cyl=nc}
+ const pf=-0.065+s.cyl*DI.stroke;
+ if(s.fx){s.push=Math.max(s.push,pf+WR-DI.magY);if(DI.magY+s.push>=DI.by-0.004){const w=WP.find(x=>x.id===s.fx);if(w){w.loc={k:'belt',s:s.id,x:DI.magX};s.belt.push({id:w.id,x:DI.magX})}s.fx=null;s.push=0}}
+ if(!s.fx&&s.stack.length&&s.cyl<0.15){s.fx=s.stack.shift();s.push=0;const w=WP.find(x=>x.id===s.fx);if(w)w.loc={k:'fx',s:s.id}}
+ // separador (imán giratorio 45°)
+ s.sep+=((Q[2]?1:0)-s.sep)*Math.min(1,dt/0.04);
+ // cinta: controlador de motor (horario/antihorario, las dos a la vez = parada rápida)
+ const dir=Q[0]&&!Q[1]?-1:Q[1]&&!Q[0]?1:0,v=dir*s.beltV;s.bpos+=v*dt;
+ if(dir){const list=s.belt.slice().sort((a,b)=>dir<0?a.x-b.x:b.x-a.x);let prev=null;const gone=[];
+  for(const b of list){let x=b.x+v*dt;
+   if(dir<0){if(prev)x=Math.max(x,prev.x+2*WR);if(s.sep>0.5&&b.x>=DI.sepStop-0.004)x=Math.max(x,DI.sepStop)}
+   else{x=Math.min(x,DI.bx1-WR-0.002);if(prev)x=Math.min(x,prev.x-2*WR);if(s.sep>0.5&&b.x<=DI.sepStop-2*WR-0.012)x=Math.min(x,DI.sepStop-2*WR-0.016)}
+   b.x=x;prev=b;if(x<DI.bx0-0.004)gone.push(b)}
+  for(const b of gone){s.belt=s.belt.filter(o=>o!==b);const w=WP.find(o=>o.id===b.id);if(w)handOver(s,w)}}
+ // la pieza que se empuja no puede atravesar una pieza de la cinta (en retroceso)
+}
+function handOver(s,w){const p=TYPES[s.type].outPt(s);for(const o of ST)if(o!==s&&TYPES[o.type].accept(o,w,p))return;
+ // cae: al borde de la placa, o al suelo si no hay nada debajo
+ const lp=[DI.bx0-0.025,DI.by,0],wp=l2w(s,lp);w.loc={k:'free',x:wp[0],y:wp[1],z:0,a:s.a};w.loc.z=supportZ(wp[0],wp[1],wp[2]+0.2,w)}
+function acceptDist(s,w,p){const l=w2l(s,p);if(Math.abs(l[1]-DI.by)<0.03&&Math.abs(l[2]-DI.bz)<0.04&&l[0]>DI.bx1-0.06&&l[0]<DI.bx1+0.05){if(s.belt.some(b=>b.x>DI.bx1-WR-0.002-2*WR))return false;
+  const x=DI.bx1-WR-0.002;w.loc={k:'belt',s:s.id,x};s.belt.push({id:w.id,x});return true}return false}
+function poseDist(s,w){const L=w.loc;if(L.k==='belt'){const b=s.belt.find(o=>o.id===w.id);return[b?b.x:L.x,DI.by,DI.bz]}
+ if(L.k==='fx')return[DI.magX,DI.magY+s.push,DI.bz];if(L.k==='mag'){const i=s.stack.indexOf(w.id);return[DI.magX,DI.magY,DI.bz+WH*(i+1)]}return null}
+function surfDist(s,l){// altura (local) de la superficie debajo de un punto local, o null si está fuera de la placa
+ if(Math.abs(l[0])>DI.L/2||Math.abs(l[1])>DI.W/2)return null;if(l[0]>DI.bx0&&l[0]<DI.bx1&&Math.abs(l[1]-DI.by)<0.03)return{z:DI.bz,belt:true};
+ if(Math.abs(l[0]-DI.magX)<0.03&&Math.abs(l[1]-DI.magY)<0.03)return{z:DI.bz+WH*(s.stack.length+(s.fx?1:0)),mag:true};
+ if(Math.abs(l[0]-DI.con[0])<0.085&&Math.abs(l[1]-DI.con[1])<0.045)return{z:0.07};return{z:0}}
+function grabDist(s,w){if(w.loc.k==='belt'){s.belt=s.belt.filter(b=>b.id!==w.id);return true}if(w.loc.k==='mag'&&s.stack[s.stack.length-1]===w.id){s.stack.pop();return true}return false}
+/* ---------------- dónde cae una pieza suelta ---------------- */
+const TABLE={x0:-0.35,x1:0.75,y0:-0.6,y1:0.6};
+function supportZ(x,y,zTop,w){let best=-0.76;// suelo
+ if(x>TABLE.x0&&x<TABLE.x1&&y>TABLE.y0&&y<TABLE.y1)best=0;
+ if(x>-0.3&&x<0.7&&y>0.75&&y<1.65)best=Math.max(best,0);   // mesa del CR5
+ for(const s of ST){const l=w2l(s,[x,y,zTop]);const r=TYPES[s.type].surfaces(s,l);if(r){const z=s.z+r.z;if(z<=zTop+0.002)best=Math.max(best,z)}}
+ for(const o of WP)if(o!==w&&o.loc.k==='free'&&Math.hypot(o.loc.x-x,o.loc.y-y)<2*WR-0.004&&o.loc.z+WH<=zTop+0.002)best=Math.max(best,o.loc.z+WH);
+ return best}
+function dropAt(w,M){// M: matriz mundo (rg) del centro de la base de la pieza
+ const p=[M[3],M[7],M[11]],a=Math.atan2(M[4],M[0]);
+ for(const s of ST){const l=w2l(s,p),r=TYPES[s.type].surfaces(s,l);if(!r)continue;
+  if(r.mag&&s.stack.length+(s.fx?1:0)<7&&l[2]>DI.bz-0.01){s.stack.push(w.id);w.loc={k:'mag',s:s.id};return 'mag'}
+  if(r.belt&&l[2]>DI.bz-0.015&&l[2]<DI.bz+0.08&&l[0]>DI.bx0&&l[0]<DI.bx1-WR){if(s.belt.some(b=>Math.abs(b.x-l[0])<2*WR-0.002))break;s.belt.push({id:w.id,x:l[0]});w.loc={k:'belt',s:s.id,x:l[0]};return 'belt'}}
+ w.loc={k:'free',x:p[0],y:p[1],z:supportZ(p[0],p[1],p[2]+0.003,w),a};return 'free'}
+/* ---------------- pose de cada pieza y dibujo ---------------- */
+function worldPose(w){const L=w.loc;if(L.k==='free')return K.mul(K.tr(L.x,L.y,L.z),K.rz(L.a||0));
+ if(L.k==='held'){const M=U.heldM&&U.heldM('W'+w.id);return M||null}
+ const s=ST.find(o=>o.id===L.s);if(!s)return null;const p=TYPES[s.type].wpPose(s,w);return p?K.mul(stM(s),K.tr(p[0],p[1],p[2])):null}
+function draw(){for(const w of WP){const g=meshOf(w),M=worldPose(w);if(!M){g.visible=false;continue}g.visible=true;g.matrixAutoUpdate=false;
+  // la pieza agarrada por un robot: su matriz es la del centro de la pieza; aquí se dibuja desde la base
+  g.matrix.set(...(w.loc.k==='held'?K.mul(M,K.tr(0,0,-WH/2)):M));g.matrixWorldNeedsUpdate=true}
+ for(const s of ST){const V=s.V;if(!V)continue;V.pu.position.y=-0.065+s.cyl*DI.stroke;V.sep.rotation.z=-s.sep*PI/4;V.tex.offset.x=-s.bpos/(DI.bx1-DI.bx0)*12;
+  setLed(V.s0,s.I[0]);setLed(V.s1,s.I[1]);setLed(V.s2,!s.I[2]);V.beam.visible=!!s.I[2];setLed(V.rd0,s.I[4]);setLed(V.rd1,s.I[5]);setLed(V.emp,!s.I[6]);setLed(V.vL,s.Qe[4]);setLed(V.sepL,s.sep>0.5);
+  setLed(V.mcL,s.Qe[0]&&!s.Qe[1]);setLed(V.mcR,s.Qe[1]&&!s.Qe[0]);setLed(V.bStart.l,s.Qe[8]);setLed(V.bReset.l,s.Qe[9]);setLed(V.lQ1,s.Qe[10]);setLed(V.lQ2,s.Qe[11]);setLed(V.bStop.l,0);
+  V.bStart.m.position.z=s.btn.start?0.054:0.058;V.bStop.m.position.z=s.btn.stop?0.054:0.058;V.bReset.m.position.z=s.btn.reset?0.054:0.058;V.key.rotation.z=s.key?PI/2:0;V.es.position.z=s.estop?0.061:0.067}}
+/* ---------------- ciclo ---------------- */
+let last=0,BR=null;
+function tick(now){const t=now/1000;let dt=last?Math.min(0.1,t-last):0;last=t;
+ for(const s of ST){const ty=TYPES[s.type],E=ENG.get(s.id);
+  // pulsos de los pulsadores del pupitre
+  for(const k in s.btn)if(s.btn[k]&&s.btnT&&s.btnT[k]&&t>s.btnT[k]){s.btn[k]=0;s.btnT[k]=0}
+  const n=Math.max(1,Math.ceil(dt/0.02)),h=dt/n;
+  for(let k=0;k<n;k++){const I=ty.sensors(s);for(const i of WIRABLE_I)if(s.wIn[i])I[i]=1;
+   if(i7auto(s)!=null&&!s.wIn[7])I[7]=i7auto(s);
+   for(const i in s.force)I[i]=s.force[i];s.I=I;
+   let Q;if(s.mode==='graf'){Q=E.run?E.scan(I,t-dt+h*(k+1)).slice():Array(16).fill(0)}else if(s.mode==='plc')Q=s.Qplc.slice();else Q=s.Qm.slice();
+   s.Q=Q;const Qe=Q.map((v,i)=>s.estop&&i<8?0:v?1:0);s.Qe=Qe;ty.tick(s,h,Qe)}
+  if(!dt){s.I=ty.sensors(s);s.Q=s.Q||Array(16).fill(0);s.Qe=s.Qe||Array(16).fill(0)}}
+ draw();bridgeTick(t);if(UI.open)uiTick(t)}
+function i7auto(s){// si la salida de la cinta da a la entrada de otra estación, I0.7 = Q0.7 de esa estación
+ const p=TYPES[s.type].outPt(s);for(const o of ST)if(o!==s){const l=w2l(o,p);if(o.type==='dist'&&Math.abs(l[1]-DI.by)<0.03&&l[0]>DI.bx1-0.06&&l[0]<DI.bx1+0.05&&Math.abs(l[2]-DI.bz)<0.04)return o.Qe&&o.Qe[7]?1:0}return null}
+/* ---------------- robots: coger y soltar piezas ---------------- */
+// Tw: matriz mundo del TCP (sistema de la mesa). Devuelve {id, w (ancho de la pieza en m), M (matriz mundo del centro)} o null.
+function grab(by,Tw){if(Tw[10]>-0.95)return null;const p=[Tw[3],Tw[7],Tw[11]];let best=null;
+ for(const w of WP){if(w.loc.k==='held'||w.loc.k==='fx')continue;const M=worldPose(w);if(!M)continue;const d=Math.hypot(M[3]-p[0],M[7]-p[1]),z=p[2]-M[11];
+  if(d<0.012&&z>0.003&&z<WH+0.004&&(!best||d<best.d))best={w,d,M}}
+ if(!best)return null;const w=best.w;
+ if(w.loc.k!=='free'){const s=ST.find(o=>o.id===w.loc.s);if(!s||!TYPES[s.type].grabFrom(s,w))return null}
+ const Mc=K.mul(best.M,K.tr(0,0,WH/2));w.loc={k:'held',by};return{id:'W'+w.id,w:2*WR,M:Mc}}
+function release(id,Mc){const w=WP.find(x=>'W'+x.id===id);if(!w)return '';return dropAt(w,K.mul(Mc,K.tr(0,0,-WH/2)))}
+function lost(id){const w=WP.find(x=>'W'+x.id===id);if(w&&w.loc.k==='held')delWp(w)}
+/* ---------------- cableado con los robots (Instalación > Cableado de E/S) ---------------- */
+function src(){const o=[];for(const s of ST){const io=TYPES[s.type].io;io.Q.forEach((x,i)=>{if(x)o.push([`MPS${s.n}.Q${ref(i)}`,`${s.name} · Q${ref(i)} ${x[0]}`])});io.I.forEach((x,i)=>{if(x)o.push([`MPS${s.n}.I${ref(i)}`,`${s.name} · I${ref(i)} ${x[0]}`])})}return o}
+function dst(){const o=[];for(const s of ST)for(const i of WIRABLE_I){const x=TYPES[s.type].io.I[i];o.push([`MPS${s.n}.I${ref(i)}`,`${s.name} · I${ref(i)}${x?' '+x[0]:' (libre)'}`])}return o}
+const parseId=id=>{const m=/^MPS(\d+)\.([IQ])([01])\.([0-7])$/.exec(id);if(!m)return null;const s=ST.find(o=>o.n===+m[1]);return s?{s,k:m[2],i:+m[3]*8+(+m[4])}:null};
+function val(id){const p=parseId(id);if(!p)return false;return!!(p.k==='I'?p.s.I[p.i]:p.s.Qe&&p.s.Qe[p.i])}
+function clearIn(){for(const s of ST)s.wIn.fill(0)}
+function setIn(id){const p=parseId(id);if(p&&p.k==='I')p.s.wIn[p.i]=1}
+/* ---------------- puente PLCSIM (Puente PLCSIM, puerto 8770) ---------------- */
+const BRG={on:false,ws:null,ok:false,txt:'Desconectado',cpu:'',port:8770,lastTx:'',tRe:0,tTx:0};
+function bridgeConnect(){if(BRG.ws)return;let ws;try{ws=new WebSocket('ws://127.0.0.1:'+BRG.port)}catch(e){BRG.txt='Error: '+e.message;return}BRG.ws=ws;BRG.txt='Conectando con el Puente PLCSIM…';
+ ws.onopen=()=>{BRG.txt='Conectado con el puente';ws.send(JSON.stringify({t:'hola',kind:'mps',ver:1,st:ST.map(s=>({id:s.id,name:s.name,inst:s.inst,ib:s.ib,qb:s.qb,ni:2,nq:2}))}));BRG.lastTx=''};
+ ws.onmessage=e=>{let m;try{m=JSON.parse(e.data)}catch{return}if(m.t==='info'){BRG.ok=!!m.ok;BRG.txt=m.txt||'';BRG.cpu=m.cpu||''}
+  if(m.t==='in'&&m.st)for(const id in m.st){const s=ST.find(o=>o.id===id),b=m.st[id];if(!s||!Array.isArray(b))continue;for(let i=0;i<16;i++)s.Qplc[i]=(b[i>>3]>>(i&7))&1}
+  if(m.t==='err'){BRG.txt=m.txt;BRG.ok=false}};
+ ws.onclose=()=>{BRG.ws=null;BRG.ok=false;if(BRG.on)BRG.txt=T('Sin puente en')+' ws://127.0.0.1:'+BRG.port+'. '+T('Abre el Puente PLCSIM y marca «Estaciones MPS».');for(const s of ST)s.Qplc.fill(0)};ws.onerror=()=>{}}
+function bridgeTick(t){if(!BRG.on){if(BRG.ws){BRG.ws.onclose=null;BRG.ws.close();BRG.ws=null;BRG.ok=false;BRG.txt='Desconectado';for(const s of ST)s.Qplc.fill(0)}return}
+ if(!BRG.ws){if(t>BRG.tRe){BRG.tRe=t+3;bridgeConnect()}return}if(BRG.ws.readyState!==1)return;
+ const st={};for(const s of ST){const b=[0,0];for(let i=0;i<16;i++)if(s.I[i])b[i>>3]|=1<<(i&7);st[s.id]=b}const j=JSON.stringify(st);if(j!==BRG.lastTx||t>BRG.tTx+0.2){BRG.lastTx=j;BRG.tTx=t;BRG.ws.send(JSON.stringify({t:'out',st}))}}
+function bridgeHello(){if(BRG.ws&&BRG.ws.readyState===1)BRG.ws.send(JSON.stringify({t:'hola',kind:'mps',ver:1,st:ST.map(s=>({id:s.id,name:s.name,inst:s.inst,ib:s.ib,qb:s.qb,ni:2,nq:2}))}))}
+/* ---------------- guardar / cargar ---------------- */
+let svT=0;
+function save(){clearTimeout(svT);svT=setTimeout(()=>{try{localStorage.setItem(LS,JSON.stringify({v:1,br:BRG.on,sel:SEL,st:ST.map(s=>({type:s.type,name:s.name,x:s.x,y:s.y,a:s.a,sup:s.sup,mode:s.mode,ib:s.ib,qb:s.qb,inst:s.inst,prog:s.prog,cylT:s.cylT,beltV:s.beltV,key:s.key,nextReady:s.nextReady,
+  wp:WP.filter(w=>w.loc.s===s.id&&(w.loc.k==='mag'||w.loc.k==='fx')).sort((a,b)=>(a.loc.k==='fx'?-1:s.stack.indexOf(a.id))-(b.loc.k==='fx'?-1:s.stack.indexOf(b.id))).map(w=>w.col)})),free:WP.filter(w=>w.loc.k==='free').map(w=>({c:w.col,...w.loc}))}))}catch{}},300)}
+function loadMag(s,cols){for(const c of cols){if(s.stack.length+(s.fx?1:0)>=7)break;const w={id:wpN++,col:c,loc:{k:'mag',s:s.id}};WP.push(w);s.stack.push(w.id)}}
+function load(){let d=null;try{d=JSON.parse(localStorage.getItem(LS)||'null')}catch{}
+ if(d&&Array.isArray(d.st)&&d.st.length){for(const o of d.st){if(!TYPES[o.type])continue;const s=newStation(o.type,o);s.key=o.key??1;s.nextReady=o.nextReady||0;loadMag(s,o.wp||[])}
+  for(const f of d.free||[])if(COLS[f.c])WP.push({id:wpN++,col:f.c,loc:{k:'free',x:f.x,y:f.y,z:f.z,a:f.a||0}});BRG.on=!!d.br;SEL=Math.min(d.sel||0,ST.length-1)}
+ else{const s=newStation('dist',{name:'Distribución'});loadMag(s,['r','n','p','r'])}
+ for(const s of ST)if(s.mode==='graf'&&!s.cp.errs.length){ENG.get(s.id).start();s.run=true}}
+/* ---------------- interfaz: entorno de la estación ---------------- */
+const UI={open:false,tab:'graf',ed:null,sig:'',t:0};
+const CSS=`#mpsEnv{position:fixed;inset:0;z-index:60;background:var(--bg);color:var(--ink);display:flex;flex-direction:column;font-size:15px}
+#mpsEnv[hidden]{display:none}
+.mp-top{display:flex;align-items:center;gap:8px;background:#0f5e8f;color:#fff;padding:6px 10px;min-height:54px;flex-wrap:wrap}
+.mp-top button,.mp-top select{min-height:38px;border-radius:5px;border:1px solid #ffffff55;background:#ffffff1c;color:#fff;padding:0 12px;font-size:15px;cursor:pointer}
+.mp-top select option{color:#000}.mp-top .ttl{font-weight:700;font-size:17px}.mp-top .sp{flex:1}
+.mp-top .run{background:#1f9d4a;border-color:#1f9d4a}.mp-top .stp{background:#c62a2f;border-color:#c62a2f}
+.mp-top .mp-st{font-size:13px;opacity:.95;display:flex;align-items:center;gap:6px}.mp-top select{width:auto;min-height:38px}.mp-top input[type=checkbox]{accent-color:#fff}
+.mp-body{flex:1;display:flex;min-height:0}
+.mp-left{width:min(42vw,560px);flex:none;display:flex;flex-direction:column;border-right:1px solid var(--line);min-height:0;background:var(--pan)}
+.mp-v3{position:relative;flex:1;min-height:200px}.mp-v3 canvas{width:100%;height:100%;display:block;cursor:grab}
+.mp-v3 .vb{position:absolute;left:6px;top:6px;display:flex;gap:4px}.mp-v3 .vb button{min-height:30px;padding:0 8px;border:1px solid var(--line);background:var(--pan);color:var(--ink);border-radius:4px;cursor:pointer;font-size:13px}
+.mp-v3 .hint{position:absolute;left:6px;bottom:6px;font-size:12px;color:var(--mut);background:var(--pan);padding:2px 6px;border-radius:4px;opacity:.9}
+.mp-con{border-top:1px solid var(--line);padding:8px;display:flex;flex-wrap:wrap;gap:8px;align-items:center}
+.mp-con .pb{width:56px;height:56px;font-size:10px!important;border-radius:50%;border:3px solid #555;cursor:pointer;font-size:11px;font-weight:700;color:#fff;display:flex;align-items:center;justify-content:center;text-align:center;line-height:1.05;user-select:none;touch-action:none}
+.mp-con .pb.on{box-shadow:0 0 12px 4px #fff7a8;outline:3px solid #ffe94d}
+.mp-con .lmp{width:26px;height:26px;border-radius:50%;background:#555;border:2px solid #333;display:inline-block;vertical-align:middle}.mp-con .lmp.on{background:#fff6b0;box-shadow:0 0 10px 3px #ffe94d}
+.mp-con .grp{display:flex;flex-direction:column;align-items:center;gap:2px;font-size:12px;color:var(--mut)}
+.mp-con .es{width:60px;height:60px;border-radius:50%;background:#d0242b;border:6px solid #f2c418;cursor:pointer;color:#fff;font-weight:700;font-size:9px;padding:0}.mp-con .es.on{background:#7d0f13;transform:scale(.93)}
+.mp-con .key{min-height:38px;padding:0 10px;border:1px solid var(--line);border-radius:5px;background:var(--soft);color:var(--ink);cursor:pointer}
+.mp-mag{border-top:1px solid var(--line);padding:8px;display:flex;flex-wrap:wrap;gap:6px;align-items:center;font-size:14px}
+.mp-mag button{min-height:34px;padding:0 10px;border:1px solid var(--line);border-radius:5px;background:var(--soft);color:var(--ink);cursor:pointer}
+.mp-mag .sw{display:inline-block;width:14px;height:14px;border-radius:50%;vertical-align:-2px;margin-right:4px;border:1px solid #0005}
+.mp-right{flex:1;display:flex;flex-direction:column;min-width:0;min-height:0}
+.mp-tabs{display:flex;gap:2px;background:var(--soft);border-bottom:1px solid var(--line);padding:4px 6px 0;flex-wrap:wrap}
+.mp-tabs button{border:0;background:transparent;color:var(--ink);padding:9px 14px;cursor:pointer;font-size:15px;border-radius:6px 6px 0 0}
+.mp-tabs button[aria-selected=true]{background:var(--pan);font-weight:700;box-shadow:inset 0 3px 0 #0f5e8f}
+.mp-pg{flex:1;min-height:0;overflow:auto;background:var(--pan)}.mp-pg.pad{padding:12px 16px}
+.mp-pg h3{margin:14px 0 6px}.mp-pg p{margin:6px 0;line-height:1.45}
+.mp-io{border-collapse:collapse;width:100%;font-size:14px}.mp-io th,.mp-io td{border-bottom:1px solid var(--line);padding:5px 6px;text-align:left;vertical-align:middle}
+.mp-io th{background:var(--soft);position:sticky;top:0}.mp-io .v{width:34px;text-align:center}
+.mp-io .b{display:inline-block;min-width:24px;padding:2px 0;border-radius:4px;background:var(--soft);border:1px solid var(--line);text-align:center;font-weight:700;font-family:ui-monospace,Consolas,monospace}
+.mp-io .b.on{background:#1f9d4a;color:#fff;border-color:#1f9d4a}.mp-io .f{color:#b65c00;font-weight:700}
+.mp-io button{min-height:28px;padding:0 6px;font-size:12.5px;border:1px solid var(--line);border-radius:4px;background:var(--pan);color:var(--ink);cursor:pointer}
+.mp-io code{font-family:ui-monospace,Consolas,monospace}
+.mp-f select{width:auto}.mp-f{display:grid;grid-template-columns:max-content 1fr;gap:8px 12px;align-items:center;max-width:640px}.mp-f input,.mp-f select{min-height:36px}
+.mp-led{display:inline-block;width:12px;height:12px;border-radius:50%;background:#888;margin-right:6px;vertical-align:-1px}.mp-led.ok{background:#1f9d4a}.mp-led.w{background:#e0a000}.mp-led.e{background:#c62a2f}
+.mp-btn{min-height:36px;padding:0 12px;border:1px solid var(--line);border-radius:5px;background:var(--soft);color:var(--ink);cursor:pointer;font-size:14px}.mp-btn.pri{background:#0f5e8f;color:#fff;border-color:#0f5e8f}
+.mp-cards{display:flex;gap:10px;flex-wrap:wrap}.mp-card{border:1px solid var(--line);border-radius:8px;padding:10px 12px;min-width:200px;background:var(--soft)}
+@media (max-width:900px){.mp-body{flex-direction:column}.mp-left{width:auto;height:45vh}}`;
+const root=document.createElement('div');root.id='mpsEnv';root.hidden=true;root.setAttribute('role','dialog');root.setAttribute('aria-label','Estación MPS');
+root.innerHTML=`<style>${CSS}</style><header class="mp-top"><button id="mpBack" title="Volver a la célula">← Célula</button><span class="ttl">MPS</span><select id="mpSel" aria-label="Estación"></select>
+ <label class="mp-st">Control: <select id="mpMode" aria-label="Quién controla la estación"><option value="graf">GRAFCET (en la página)</option><option value="plc">PLC (TIA Portal / PLCSIM)</option><option value="man">Manual (forzar salidas)</option></select></label>
+ <button id="mpRun" class="run" title="Arrancar los grafcets desde la situación inicial">▶ Arrancar</button><button id="mpStop" class="stp" title="Parar los grafcets (salidas a 0)">■ Parar</button><span class="mp-st" id="mpSt"></span><span class="sp"></span>
+ <label class="mp-st"><input type="checkbox" id="mpAir" checked> Aire 6 bar</label></header>
+ <div class="mp-body"><div class="mp-left"><div class="mp-v3"><canvas id="mpView" aria-label="Vista 3D de la estación"></canvas><div class="vb"><button data-mv="iso">3D</button><button data-mv="top">Planta</button><button data-mv="front">Frente</button><button data-mv="cell">Célula</button></div><div class="hint">Clic en una pieza: retirarla a mano · clic en el pupitre: pulsar</div></div>
+  <div class="mp-con" id="mpCon"></div><div class="mp-mag" id="mpMag"></div></div>
+  <div class="mp-right"><nav class="mp-tabs" role="tablist"><button data-tab="graf">GRAFCET</button><button data-tab="io">Entradas y salidas</button><button data-tab="plc">PLC / PROFINET</button><button data-tab="cfg">Estación</button><button data-tab="help">Ayuda</button></nav>
+   <div class="mp-pg" data-pg="graf"></div><div class="mp-pg pad" data-pg="io" hidden></div><div class="mp-pg pad" data-pg="plc" hidden></div><div class="mp-pg pad" data-pg="cfg" hidden></div><div class="mp-pg pad" data-pg="help" hidden></div></div></div>`;
+document.body.appendChild(root);
+const view3=$('#mpView'),R3=new THREE.WebGLRenderer({canvas:view3,antialias:true});R3.setPixelRatio(Math.min(devicePixelRatio,2));R3.shadowMap.enabled=true;R3.outputEncoding=THREE.sRGBEncoding;R3.setClearColor(0xeef2f5);
+const cam3=new THREE.PerspectiveCamera(35,1,0.01,30);const orb={th:-0.9,ph:0.75,r:1.25,tg:new THREE.Vector3()};
+function stCenterW(s){const p=l2w(s,[0,0,0.08]);return new THREE.Vector3(p[0],p[2],-p[1])}// rg está girado −90° en X
+function applyCam3(){const s=ST[SEL];if(!s)return;const c=orb.cell?new THREE.Vector3(0.2,0.1,0.2):stCenterW(s);orb.tg.copy(c);cam3.position.set(c.x+orb.r*Math.cos(orb.ph)*Math.cos(orb.th),c.y+orb.r*Math.sin(orb.ph),c.z-orb.r*Math.cos(orb.ph)*Math.sin(orb.th));cam3.lookAt(c)}
+(function(){let dn=null;view3.addEventListener('pointerdown',e=>{dn={x:e.clientX,y:e.clientY,th:orb.th,ph:orb.ph,m:false};view3.setPointerCapture(e.pointerId)});
+ view3.addEventListener('pointermove',e=>{if(!dn)return;const dx=e.clientX-dn.x,dy=e.clientY-dn.y;if(Math.abs(dx)+Math.abs(dy)>4)dn.m=true;orb.th=dn.th-dx*0.008;orb.ph=Math.max(0.05,Math.min(1.5,dn.ph+dy*0.008));applyCam3()});
+ view3.addEventListener('pointerup',e=>{const was=dn;dn=null;if(was&&!was.m)click3(e)});
+ view3.addEventListener('wheel',e=>{e.preventDefault();orb.r=Math.max(0.3,Math.min(5,orb.r*Math.exp(e.deltaY*0.001)));applyCam3()},{passive:false})})();
+root.querySelector('.vb').onclick=e=>{const b=e.target.closest('[data-mv]');if(!b)return;const s=ST[SEL];orb.cell=b.dataset.mv==='cell';const a=s?s.a:0;
+ Object.assign(orb,{iso:{th:-0.9+a,ph:0.75,r:1.1},top:{th:-PI/2+a,ph:1.5,r:1.0},front:{th:-PI/2+a,ph:0.25,r:1.0},cell:{th:-0.6,ph:0.7,r:2.6}}[b.dataset.mv]);applyCam3()};
+const rc=new THREE.Raycaster();
+function hitObj(e,camera,el){const b=el.getBoundingClientRect();rc.setFromCamera(new THREE.Vector2((e.clientX-b.left)/b.width*2-1,-(e.clientY-b.top)/b.height*2+1),camera);
+ const objs=[];for(const s of ST)if(s.G)objs.push(s.G);for(const g of wpMesh.values())objs.push(g);const h=rc.intersectObjects(objs,true)[0];if(!h)return null;
+ let o=h.object;while(o&&!o.userData.mps&&o.userData.wp==null&&!o.userData.mpsSt)o=o.parent;return o?{o,distance:h.distance}:null}
+function press(s,b){if(!s)return;const t=performance.now()/1000;s.btnT=s.btnT||{};
+ if(b==='key'){s.key=s.key?0:1;save()}else if(b==='estop'){s.estop=s.estop?0:1}else{s.btn[b]=1;s.btnT[b]=t+0.35}}
+function click3(e){const h=hitObj(e,cam3,view3);if(!h)return;const o=h.o;if(o.userData.mps){press(ST.find(s=>s.id===o.userData.mps.s),o.userData.mps.b);return}
+ if(o.userData.wp!=null){const w=WP.find(x=>x.id===o.userData.wp);if(w&&w.loc.k!=='held'&&w.loc.k!=='fx'){if(w.loc.k!=='free'){const s=ST.find(x=>x.id===w.loc.s);if(s&&!TYPES[s.type].grabFrom(s,w))return}delWp(w);save()}}}
+// clic en la vista principal (lo llama app3): pupitre → pulsar; resto de la estación → abrir el entorno
+function hit(e,camera,el){const h=hitObj(e,camera,el);if(!h)return null;return{distance:h.distance,act:()=>{const o=h.o;if(o.userData.mps){press(ST.find(s=>s.id===o.userData.mps.s),o.userData.mps.b);return}if(o.userData.wp!=null)return;
+  const id=o.userData.mpsSt;const i=ST.findIndex(s=>s.id===id);if(i>=0)SEL=i;openEnv()}}}
+/* pupitre y almacén en 2D */
+function renderCon(){const s=ST[SEL];if(!s)return;$('#mpCon').innerHTML=`<div class="grp"><div class="pb" data-pb="start" style="background:#e9ecee;color:#222;border-color:#999">MARCHA</div><span>I1.0 · Q1.0</span></div>
+ <div class="grp"><div class="pb" data-pb="stop" style="background:#d0242b">PARO</div><span>I1.1 (NC)</span></div><div class="grp"><div class="pb" data-pb="reset" style="background:#2c6fb7">REARME</div><span>I1.3 · Q1.1</span></div>
+ <div class="grp"><button class="key" data-pb="key">🔑 <b id="mpKey"></b></button><span>I1.2</span></div><div class="grp"><span><i class="lmp" id="mpQ1"></i> Q1</span><span><i class="lmp" id="mpQ2"></i> Q2</span><span>Q1.2 · Q1.3</span></div>
+ <div class="grp"><button class="es" data-pb="estop" id="mpEs">PARADA</button><span>I1.5</span></div>`}
+function renderMag(){const s=ST[SEL];if(!s)return;const n=s.stack.length+(s.fx?1:0);
+ $('#mpMag').innerHTML=`<b>Almacén</b> <span class="notr">${n}/7</span>${Object.entries(COLS).map(([k,c])=>`<button data-mag="${k}" title="Meter una pieza ${c.n} en el tubo"><i class="sw" style="background:#${c.c.toString(16).padStart(6,'0')}"></i>+ ${c.n}</button>`).join('')}<button data-mag="clr" title="Vaciar el tubo del almacén">Vaciar</button><button data-mag="belt" title="Quitar todas las piezas de la cinta y las que están sueltas">Retirar piezas</button>
+ <label title="Simula la señal de la estación siguiente (I0.7) si no hay otra estación conectada"><input type="checkbox" id="mpNext"${s.nextReady?' checked':''}> Estación siguiente lista</label>`}
+$('#mpMag').addEventListener('click',e=>{const b=e.target.closest('[data-mag]');const s=ST[SEL];if(!b||!s)return;const k=b.dataset.mag;
+ if(COLS[k])loadMag(s,[k]);if(k==='clr'){for(const id of s.stack.slice()){const w=WP.find(x=>x.id===id);if(w)delWp(w)}s.stack=[]}
+ if(k==='belt'){for(const w of WP.slice())if(w.loc.k==='free'||w.loc.k==='belt'&&w.loc.s===s.id)delWp(w);s.belt=[]}renderMag();save()});
+$('#mpMag').addEventListener('change',e=>{if(e.target.id==='mpNext'){ST[SEL].nextReady=e.target.checked?1:0;save()}});
+(function(){const C=$('#mpCon');C.addEventListener('pointerdown',e=>{const b=e.target.closest('[data-pb]');const s=ST[SEL];if(!b||!s)return;const k=b.dataset.pb;if(k==='key'||k==='estop'){press(s,k);return}s.btn[k]=1;s.btnT=s.btnT||{};s.btnT[k]=0;C.setPointerCapture(e.pointerId);C._k=k});
+ const up=()=>{const s=ST[SEL];if(s&&C._k){s.btn[C._k]=0;C._k=null}};C.addEventListener('pointerup',up);C.addEventListener('pointercancel',up)})();
+/* pestañas */
+function show(tab){UI.tab=tab;root.querySelectorAll('.mp-tabs [data-tab]').forEach(b=>b.setAttribute('aria-selected',b.dataset.tab===tab));root.querySelectorAll('[data-pg]').forEach(p=>p.hidden=p.dataset.pg!==tab);renderTab()}
+root.querySelector('.mp-tabs').onclick=e=>{const b=e.target.closest('[data-tab]');if(b)show(b.dataset.tab)};
+function renderTab(){const s=ST[SEL];if(!s)return;const pg=root.querySelector(`[data-pg="${UI.tab}"]`);
+ if(UI.tab==='graf'){if(!UI.ed||UI.edS!==s){pg.innerHTML='';UI.ed=GRAF.Editor(pg,{prog:()=>s.prog,engine:()=>s.mode==='graf'?ENG.get(s.id):null,symList:()=>symList(s),readonly:()=>false,onChange:()=>{recompile(s);save()}});UI.edS=s;UI.ed.setErrs(s.cp.errs)}else UI.ed.render();return}
+ if(UI.tab==='io')pg.innerHTML=ioPage(s);if(UI.tab==='plc')pg.innerHTML=plcPage(s);if(UI.tab==='cfg')pg.innerHTML=cfgPage(s);if(UI.tab==='help')pg.innerHTML=helpPage(s)}
+function ioRows(s,k){const io=TYPES[s.type].io[k],base=k==='I'?s.ib:s.qb;return io.map((x,i)=>{const v=k==='I'?s.I[i]:s.Qe[i],forced=k==='I'&&s.force[i]!=null,wired=k==='I'&&s.wIn[i];
+  const sl=i<8?SYSLINK[k][i]:'';const ctl=k==='I'?`<button data-fz="${i}" title="Forzar la entrada: automático → 1 → 0">${forced?'F='+s.force[i]:'Forzar'}</button>`:s.mode==='man'?`<button data-qm="${i}">${s.Qm[i]?'Poner a 0':'Poner a 1'}</button>`:'';
+  return`<tr><td class="v"><span class="b${v?' on':''}">${v?1:0}</span></td><td><code class="notr">%${k}${base+(i>>3)}.${i&7}</code></td><td class="notr"><code>${k}${ref(i)}</code></td><td class="notr">${x?esc(x[0]):''}</td><td>${x?esc(x[1]):'<span class="mut">libre</span>'}${wired?' <span class="f">(cableada)</span>':''}${forced?' <span class="f">(forzada)</span>':''}</td><td class="mut notr">${sl}</td><td>${ctl}</td></tr>`}).join('')}
+function ioPage(s){return`<p>Direcciones según la tabla de ocupación de contactos del manual (SysLink): byte 0 = estación, byte 1 = pupitre de mando. La dirección %I/%Q es la del PLC con las direcciones de la pestaña «PLC / PROFINET».</p>
+ <h3>Entradas</h3><table class="mp-io" id="mpIoI"><thead><tr><th class="v">Valor</th><th>PLC</th><th>Festo</th><th>Símbolo</th><th>Significado</th><th>SysLink</th><th></th></tr></thead><tbody>${ioRows(s,'I')}</tbody></table>
+ <h3>Salidas</h3><table class="mp-io" id="mpIoQ"><thead><tr><th class="v">Valor</th><th>PLC</th><th>Festo</th><th>Símbolo</th><th>Significado</th><th>SysLink</th><th></th></tr></thead><tbody>${ioRows(s,'Q')}</tbody></table>
+ <p class="mut">Con la seta pulsada se cortan los 24 V de las salidas de la estación (byte 0); los pilotos del pupitre siguen funcionando. ${s.mode==='man'?'':'Para poner salidas a mano elige «Manual» en Control.'}</p>`}
+function plcPage(s){const led=BRG.on?(BRG.ok?'ok':BRG.ws?'w':'e'):'';return`<p>Como en las estaciones reales, el PLC lee los sensores en sus entradas y mueve los actuadores con sus salidas. El navegador no puede hablar PROFINET, así que el <b>Puente PLCSIM</b> (el mismo programa que usan los robots) copia cada 20 ms las entradas de la estación en las %I de la CPU de PLCSIM Advanced y lee sus %Q.</p>
+ <div class="mp-f"><span>Dirección de entradas</span><span><input type="number" id="mpIb" min="0" max="32000" value="${s.ib}" style="width:110px"> <span class="notr">%IB${s.ib} (estación) y %IB${s.ib+1} (pupitre)</span></span>
+ <span>Dirección de salidas</span><span><input type="number" id="mpQb" min="0" max="32000" value="${s.qb}" style="width:110px"> <span class="notr">%QB${s.qb} (estación) y %QB${s.qb+1} (pupitre)</span></span>
+ <span>Instancia de PLCSIM</span><span><input type="text" id="mpInst" value="${esc(s.inst)}" placeholder="la del puente (p. ej. PLC_robot)" style="max-width:260px"></span>
+ <span>Puente</span><span><label><input type="checkbox" id="mpBr"${BRG.on?' checked':''}> Conectar con el Puente PLCSIM (ws://127.0.0.1:${BRG.port})</label></span>
+ <span>Estado</span><span id="mpBrSt"><i class="mp-led ${led}"></i>${esc(T(BRG.txt))}${BRG.cpu?' · CPU '+esc(BRG.cpu):''}</span></div>
+ <h3>Pasos</h3><ol><li>En TIA Portal, con la CPU 1512C-1 PN, abre las propiedades de su <b>DI 16/DQ 16</b> integrada y pon la dirección inicial de entradas y de salidas en <b>0</b> (o escribe aquí las que tenga). Así el programa usa las mismas direcciones que los ejemplos de Festo: I0.x/Q0.x la estación e I1.x/Q1.x el pupitre.</li>
+ <li>Carga el programa en la instancia de PLCSIM Advanced y pon la CPU en RUN.</li>
+ <li>Abre <b>PuentePLCSIM.exe</b>, marca <b>Estaciones MPS</b> y pulsa <b>Iniciar puente</b>. Si la estación usa otra instancia, escríbela arriba.</li>
+ <li>Aquí: elige <b>Control: PLC</b> y marca <b>Conectar con el Puente PLCSIM</b>.</li></ol>
+ <p class="mut">Puedes usar otra CPU o una ET 200SP: pon aquí las direcciones %IB/%QB que tengan sus módulos de 16 entradas y 16 salidas. Con el robot UR en la misma CPU, sus módulos empiezan en 200 y no se pisan. Ejemplo en SCL: <code>plcsim/Distribucion_ejemplo.scl</code> del repositorio.</p>`}
+function cfgPage(s){return`<div class="mp-cards"><div class="mp-card"><b>${esc(TYPES[s.type].name)}</b><br><span class="mut notr">Festo Didactic ${TYPES[s.type].ref}</span><br>6 entradas, 4 salidas · 24 V DC · 6 bar</div></div>
+ <h3>Situación</h3><div class="mp-f"><span>Nombre</span><input type="text" id="mpName" value="${esc(s.name)}" maxlength="24">
+ <span>X (mm)</span><input type="number" id="mpX" value="${Math.round(s.x*1000)}" step="10"><span>Y (mm)</span><input type="number" id="mpY" value="${Math.round(s.y*1000)}" step="10"><span>Giro (°)</span><input type="number" id="mpA" value="${Math.round(s.a*r2d)}" step="90">
+ <span>Soporte</span><select id="mpSup"><option value="mesa"${s.sup==='mesa'?' selected':''}>Sobre la mesa del robot</option><option value="carro"${s.sup==='carro'?' selected':''}>Carro propio</option></select></div>
+ <h3>Ajustes</h3><div class="mp-f"><span>Velocidad de la cinta (m/s)</span><input type="number" id="mpV" value="${s.beltV}" min="0.02" max="0.4" step="0.01"><span>Tiempo de la corredera (s)</span><input type="number" id="mpT" value="${s.cylT}" min="0.1" max="3" step="0.1"></div>
+ <p class="mut">Las coordenadas son las del robot 1. La cinta de la estación por defecto termina cerca del robot para que pueda coger las piezas. Las estaciones se enlazan solas si la salida de una cinta queda junto a la entrada de otra: entonces la pieza pasa a la siguiente e I0.7 de la primera es Q0.7 de la segunda.</p>
+ <h3>Estaciones</h3><div class="row" style="display:flex;gap:8px;flex-wrap:wrap"><button class="mp-btn pri" data-cf="add">+ Añadir estación de distribución</button>${ST.length>1?'<button class="mp-btn" data-cf="del">Quitar esta estación</button>':''}<button class="mp-btn" data-cf="demo">Restablecer el GRAFCET de ejemplo</button><button class="mp-btn" data-cf="exp">Exportar GRAFCET (.json)</button><label class="mp-btn" style="display:inline-flex;align-items:center">Importar GRAFCET<input type="file" id="mpImp" accept=".json" hidden></label></div>
+ <p class="mut">Próximas estaciones (verificación, procesamiento, manipulación, clasificación…) se añadirán como nuevos tipos con el mismo sistema: su modelo 3D, sus E/S según el manual y el paso de piezas por la entrada y la salida.</p>`}
+function helpPage(s){return`<h3>Funcionamiento (manual de Festo, apartado 9)</h3><p>Condiciones iniciales: no hay pieza al principio de la cinta y hay al menos una pieza en el almacén. Posición inicial: corredera retraída y motor de la cinta parado.</p>
+ <ol><li>En automático, mientras haya piezas en el almacén, se expulsa una.</li><li>La corredera se extiende y empuja la pieza a la cinta.</li><li>Cuando la corredera vuelve atrás, se enciende la cinta.</li><li>Cuando la pieza llega a la barrera de luz del final, la cinta se para.</li><li>Si la estación siguiente está lista, la pieza pasa a ella. Si no, se puede retirar a mano (o con el robot).</li></ol>
+ <h3>Puesta en marcha con el pupitre</h3><ol><li>Comprueba la alimentación y el aire (casilla «Aire 6 bar»).</li><li>Mete piezas en el almacén.</li><li>Pulsa REARME cuando su piloto se encienda: la estación va a la posición inicial.</li><li>Cuando se encienda el piloto de MARCHA, púlsalo: empieza el ciclo. Con la llave en MAN hace un solo ciclo.</li><li>PARO para al terminar el ciclo; la seta para en el acto.</li></ol>
+ <h3>GRAFCET de ejemplo</h3><p><b>G1 · Modos de marcha</b>: espera el rearme (X0), lleva la estación a la posición inicial forzando G2 (X1), queda preparada (X2) y pasa a ciclo con MARCHA (X3). La seta vuelve a X0 desde cualquier etapa.</p>
+ <p><b>G2 · Producción</b>: con X3, si hay piezas y el principio de la cinta está libre, expulsa (X11), retrocede (X12), transporta hasta la barrera de luz (X13) y espera (X14). Divergencia en O: si la estación siguiente está lista entrega la pieza (X15); si alguien la retira, vuelve al reposo.</p>
+ <h3>Con los robots</h3><p>Los robots UR pueden coger las piezas del final de la cinta o de cualquier sitio: baja la pinza en vertical hasta la mitad de la pieza y ciérrala. Si sueltas una pieza encima del tubo del almacén, entra en él; si la sueltas en la cinta, la cinta la lleva.</p>
+ <p>En el robot, <b>Instalación > Cableado de E/S</b> tiene todas las señales de la estación: por ejemplo, <code>${esc(s.name)} · I0.2 B_fin_libre</code> → <code>DI0</code> del robot para saber si hay una pieza esperando, y <code>DO0</code> del robot → <code>I0.7 Sig_lista</code> para pedir la siguiente.</p>
+ <h3>Simplificaciones</h3><p class="mut">Cotas, velocidad de la cinta y tiempo del cilindro aproximados. Las piezas no chocan con los robots. I0.7 y Q0.7 son señales del simulador para enlazar estaciones (en el sistema real se usa un acoplador óptico). La seta corta las salidas de la estación (byte 0).</p>`}
+root.addEventListener('click',e=>{const s=ST[SEL];if(!s)return;const fz=e.target.closest('[data-fz]'),qm=e.target.closest('[data-qm]'),cf=e.target.closest('[data-cf]');
+ if(fz){const i=+fz.dataset.fz;s.force[i]=s.force[i]==null?1:s.force[i]===1?0:undefined;if(s.force[i]===undefined)delete s.force[i];renderTab()}
+ if(qm){const i=+qm.dataset.qm;s.Qm[i]=s.Qm[i]?0:1;renderTab()}
+ if(cf){const a=cf.dataset.cf;if(a==='add'){const p=ST[ST.length-1];const o=l2w(p,[0,-(DI.W+0.08),0]);const n=newStation('dist',{x:o[0],y:o[1],a:p.a,sup:'carro',name:'Distribución '+(ST.length+1)});SEL=ST.indexOf(n);renderAll();save()}
+  if(a==='del'&&ST.length>1)delStation(s);
+  if(a==='demo'){s.prog=TYPES[s.type].demo();recompile(s);UI.ed=null;save();renderAll()}
+  if(a==='exp'){const b=new Blob([JSON.stringify({grafcet:1,station:s.type,prog:s.prog},null,1)],{type:'application/json'});const u=URL.createObjectURL(b);const l=document.createElement('a');l.href=u;l.download=(s.name||'estacion').replace(/\W+/g,'_')+'_grafcet.json';document.body.appendChild(l);l.click();l.remove();setTimeout(()=>URL.revokeObjectURL(u),2000)}}});
+root.addEventListener('change',e=>{const s=ST[SEL];if(!s)return;const id=e.target.id,v=e.target.value;
+ if(id==='mpIb'||id==='mpQb'){const n=Math.max(0,Math.min(32000,parseInt(v)||0));if(id==='mpIb')s.ib=n;else s.qb=n;bridgeHello();save();renderTab()}
+ if(id==='mpInst'){s.inst=v.trim();bridgeHello();save()}if(id==='mpBr'){BRG.on=e.target.checked;BRG.tRe=0;save();renderTab()}
+ if(id==='mpName'){s.name=v.trim()||s.name;save();renderSel()}
+ if(['mpX','mpY','mpA','mpSup'].includes(id)){if(id==='mpX')s.x=(+v||0)/1000;if(id==='mpY')s.y=(+v||0)/1000;if(id==='mpA')s.a=(+v||0)*d2r;if(id==='mpSup')s.sup=v;rebuild(s);save();applyCam3()}
+ if(id==='mpV')s.beltV=Math.max(0.02,Math.min(0.4,+v||0.12));if(id==='mpT')s.cylT=Math.max(0.1,Math.min(3,+v||0.5));if(id==='mpV'||id==='mpT')save();
+ if(id==='mpImp'&&e.target.files[0]){const f=e.target.files[0];f.text().then(t=>{try{const d=JSON.parse(t),p=d.prog||d;if(!Array.isArray(p.charts))throw new Error(T('No es un archivo de GRAFCET'));s.prog=p;recompile(s);UI.ed=null;save();show('graf')}catch(x){alertIn(x.message)}})}
+ if(id==='mpMode'){s.mode=v;if(v==='graf'){/* se arranca con ▶ */}else{ENG.get(s.id).stop();s.run=false}if(v==='plc'&&!BRG.on){BRG.on=true;BRG.tRe=0}save();renderAll()}
+ if(id==='mpSel'){SEL=+v;UI.ed=null;renderAll();applyCam3()}if(id==='mpAir'){s.air=e.target.checked}});
+function alertIn(m){const p=root.querySelector('[data-pg="cfg"]');const d=document.createElement('p');d.style.color='var(--bad)';d.textContent=m;p.prepend(d)}
+function rebuild(s){if(s.G){rg.remove(s.G);s.G=null}TYPES[s.type].build(s)}
+function delStation(s){rg.remove(s.G);for(const w of WP.slice())if(w.loc.s===s.id)delWp(w);ST.splice(ST.indexOf(s),1);ENG.delete(s.id);ST.forEach((o,i)=>{o.n=i+1});SEL=0;UI.ed=null;renderAll();save()}
+$('#mpRun').onclick=()=>{const s=ST[SEL];if(!s)return;if(s.mode!=='graf'){s.mode='graf'}const cp=recompile(s);if(cp.errs.length){show('graf');return}ENG.get(s.id).start();s.run=true;save();renderAll()};
+$('#mpStop').onclick=()=>{const s=ST[SEL];if(!s)return;ENG.get(s.id).stop();s.run=false;renderAll()};
+$('#mpBack').onclick=()=>close();
+function renderSel(){$('#mpSel').innerHTML=ST.map((s,i)=>`<option value="${i}"${i===SEL?' selected':''}>${esc(s.name)}</option>`).join('')}
+function renderAll(){renderSel();const s=ST[SEL];if(!s)return;$('#mpMode').value=s.mode;$('#mpAir').checked=s.air;renderCon();renderMag();show(UI.tab)}
+function stTxt(s){const E=ENG.get(s.id);if(s.mode==='graf'){if(s.cp&&s.cp.errs.length)return T('GRAFCET con errores');if(!E.run)return T('GRAFCET parado');const a=[...E.act].map(id=>'X'+s.cp.steps.get(id).n).join(' ');return T('En marcha')+' · '+a+(E.loop?' · '+T('¡bucle sin fin!'):'')}
+ if(s.mode==='plc')return BRG.ok?T('PLC conectado'):T('Esperando al PLC');return T('Manual')}
+function uiTick(t){const s=ST[SEL];if(!s)return;if(view3.clientWidth){const w=view3.clientWidth,h=view3.clientHeight;if(view3.width!==Math.round(w*R3.getPixelRatio())||view3.height!==Math.round(h*R3.getPixelRatio())){R3.setSize(w,h,false);cam3.aspect=w/h;cam3.updateProjectionMatrix()}R3.render(U.scene,cam3)}
+ if(t-UI.t<0.15)return;UI.t=t;$('#mpSt').textContent=stTxt(s);const E=ENG.get(s.id);$('#mpRun').hidden=s.mode!=='graf';$('#mpStop').hidden=s.mode!=='graf';
+ const sig=s.mode+'|'+(E.run?[...E.act].join(',')+'|'+[...E.ok].join(','):'-');if(UI.tab==='graf'&&UI.ed&&sig!==UI.sig){UI.sig=sig;UI.ed.live()}
+ const sig2=s.I.join('')+s.Qe.join('')+JSON.stringify(s.force)+BRG.txt+BRG.ok+s.mode;if((UI.tab==='io'||UI.tab==='plc')&&sig2!==UI.sig2&&!root.querySelector('[data-pg] input:focus')){UI.sig2=sig2;renderTab()}
+ const pb=(k,on)=>{const b=root.querySelector(`[data-pb="${k}"]`);if(b)b.classList.toggle('on',!!on)};pb('start',s.Qe[8]);pb('reset',s.Qe[9]);
+ const q1=$('#mpQ1'),q2=$('#mpQ2');if(q1)q1.classList.toggle('on',!!s.Qe[10]);if(q2)q2.classList.toggle('on',!!s.Qe[11]);const k=$('#mpKey');if(k)k.textContent=s.key?'AUTO':'MAN';const es=$('#mpEs');if(es)es.classList.toggle('on',!!s.estop);
+ const n=s.stack.length+(s.fx?1:0);const mg=$('#mpMag .notr');if(mg&&mg.textContent!==n+'/7')mg.textContent=n+'/7'}
+function openEnv(){UI.open=true;root.hidden=false;renderAll();orb.cell=false;applyCam3();if(window.I18N&&I18N.lang!=='es')I18N.walk(root)}
+function close(){UI.open=false;root.hidden=true}
+document.addEventListener('keydown',e=>{if(UI.open&&e.key==='Escape'&&!e.target.closest('input,textarea,select'))close()});
+load();renderAll();
+return{tick,hit,open:openEnv,close,grab,release,lost,src,dst,val,clearIn,setIn,ST,WP,ENG,TYPES,BRG,press,get isOpen(){return UI.open},save,DI,newStation,supportZ}})();
+if(MPS&&window.UR3SIM){window.MPS=MPS;window.UR3SIM.MPS=MPS;if(window.UR3SIM.renderRSel)window.UR3SIM.renderRSel()}
 </script></body></html>

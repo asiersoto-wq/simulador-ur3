@@ -196,3 +196,52 @@ pyinstaller --onefile --windowed --name PuentePLCSIM --icon puente.ico --add-dat
 ## Seguridad
 
 El puente solo escucha en `127.0.0.1` y solo acepta la página de GitHub Pages y archivos locales. Para otra web, usa `--origen https://...`.
+
+## Estaciones MPS de Festo
+
+El simulador tiene la **estación de distribución/cinta 8034566** (MPS-D). Se abre con el botón **MPS** de la cabecera o con un clic en la estación. En **Control** se elige quién la maneja: el GRAFCET de la página, un **PLC** (TIA Portal + PLCSIM Advanced) o **Manual**.
+
+Igual que en la estación real, el PLC solo ve sus entradas y salidas: 16 entradas (byte 0 = estación, byte 1 = pupitre) y 16 salidas. El Puente PLCSIM las copia cada 20 ms:
+
+```
+Estación (navegador)  ⇄  ws://127.0.0.1:8770  ⇄  Puente PLCSIM  ⇄  API de PLCSIM Advanced  ⇄  %IB n, n+1 / %QB m, m+1
+```
+
+### Direcciones (tabla de ocupación de contactos del manual 8034662)
+
+| PLC (con %IB0/%QB0) | Festo | Símbolo | Significado | SysLink |
+|---|---|---|---|---|
+| %I0.0 | I0 | B_inicio | Pieza al inicio de la cinta | 13 |
+| %I0.1 | I1 | B_medio | Pieza en posición intermedia (delante del separador) | 14 |
+| %I0.2 | I2 | B_fin_libre | La pieza **no** está al final de la cinta (barrera de luz) | 15 |
+| %I0.3 | I3 | — | libre | 16 |
+| %I0.4 | I4 | Corredera_atras | Corredera retraída | 17 |
+| %I0.5 | I5 | Corredera_delante | Corredera extendida | 18 |
+| %I0.6 | I6 | Almacen_vacio | Almacén vacío | 19 |
+| %I0.7 | I7 | Sig_lista | Estación siguiente lista (*señal del simulador*) | 20 |
+| %I1.0 | — | Marcha | Pupitre: MARCHA (NA) | — |
+| %I1.1 | — | Paro | Pupitre: PARO (NC, 0 = pulsado) | — |
+| %I1.2 | — | Auto | Pupitre: llave AUTO/MAN (1 = automático) | — |
+| %I1.3 | — | Rearme | Pupitre: REARME | — |
+| %I1.5 | — | Seta | Parada de emergencia (1 = desenclavada; el manual la puentea al bit 1.5) | — |
+| %Q0.0 | Q0 | Cinta_adelante | Cinta avanza | 1 |
+| %Q0.1 | Q1 | Cinta_atras | Cinta retrocede (con Q0.0 a la vez: parada rápida del controlador de motor) | 2 |
+| %Q0.2 | Q2 | Separador | Avance del separador (retiene la pieza) | 3 |
+| %Q0.4 | Q4 | Corredera | Avance de la corredera (válvula 5/2 monoestable) | 5 |
+| %Q0.7 | Q7 | Lista | Estación lista para recibir (*señal del simulador*) | 8 |
+| %Q1.0 | — | L_marcha | Piloto de MARCHA | — |
+| %Q1.1 | — | L_rearme | Piloto de REARME | — |
+| %Q1.2 / %Q1.3 | — | L_Q1 / L_Q2 | Pilotos Q1 y Q2 | — |
+
+### Paso a paso
+
+1. En TIA Portal, en la CPU 1512C-1 PN, abre las propiedades de la **DI 16/DQ 16** integrada y pon la dirección inicial de entradas y de salidas en **0**. Así valen las direcciones de Festo. Si usas otra CPU, una ET 200SP u otras direcciones, escribe las tuyas en la pestaña **PLC / PROFINET** de la estación. (Los módulos del robot UR empiezan en 200 y no se pisan.)
+2. Importa `Distribucion_ejemplo.scl` (Fuentes externas > Agregar nueva fuente externa > Generar bloques) y llámalo desde el OB1 como dice su cabecera. Hace lo mismo que el GRAFCET de ejemplo.
+3. Carga el programa en la instancia de PLCSIM Advanced y pon la CPU en RUN.
+4. En `PuentePLCSIM.exe` marca **Estaciones MPS** y pulsa **Iniciar puente**. Las estaciones usan la instancia del robot 1, o la que tengan escrita en la pestaña PLC / PROFINET (así cada estación puede tener su PLC).
+5. En el simulador: **MPS > Control: PLC** y marca **Conectar con el Puente PLCSIM**. El estado pasa a «PLC conectado».
+6. Mete piezas en el almacén, pulsa **REARME** y después **MARCHA** en el pupitre (en la vista 3D o en los botones de debajo).
+
+Con Python: `python puente_plcsim.py --instancia PLC_robot --mps` (robot y estaciones) o `--solo-mps`.
+
+Protocolo (por si quieres hacer otro puente): la página manda `{"t":"hola","kind":"mps","st":[{"id":"M1","inst":"","ib":0,"qb":0,"ni":2,"nq":2}]}` y cada vez que cambian las entradas `{"t":"out","st":{"M1":[IB0,IB1]}}`; el puente contesta `{"t":"in","st":{"M1":[QB0,QB1]}}` y `{"t":"info","ok":true,"txt":"…","cpu":"RUN"}`.

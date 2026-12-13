@@ -66,6 +66,12 @@ TXT = {
              'No cierres esta ventana mientras uses el simulador con el PLC.'),
   'help_more': 'Instrucciones completas', 'close': 'Cerrar',
   'quit_q': 'El puente está en marcha. ¿Pararlo y salir?', 'yes': 'Sí', 'no': 'No',
+  'mps': 'Estaciones MPS (Festo, puerto 8770)', 'mps_t': 'MPS',
+  'mps_h': 'Las estaciones usan la instancia del robot 1, o la que tengan puesta en el simulador (pestaña PLC / PROFINET).',
+  'mps_none': 'Sin conectar: en el simulador abre MPS > PLC / PROFINET y marca «Conectar con el Puente PLCSIM»',
+  'mps_on': 'Conectado: {dev}', 'l_mps_listen': 'Estaciones MPS: esperando al simulador en {url}', 'l_mps_stop': 'Estaciones MPS: puente parado',
+  'l_mps_plc': 'Estaciones MPS: PLC conectado ({where})', 'l_mps_run': 'Estaciones MPS: CPU en RUN', 'l_mps_cpu': 'Estaciones MPS: CPU en {cpu}',
+  'l_mps_simon': 'Estaciones MPS: simulador conectado', 'l_mps_simoff': 'Estaciones MPS: simulador desconectado',
  },
  'en': {
   'title': 'PLCSIM Bridge – UR3 Simulator',
@@ -112,6 +118,12 @@ TXT = {
              'Keep this window open while you use the simulator with the PLC.'),
   'help_more': 'Full instructions', 'close': 'Close',
   'quit_q': 'The bridge is running. Stop it and quit?', 'yes': 'Yes', 'no': 'No',
+  'mps': 'MPS stations (Festo, port 8770)', 'mps_t': 'MPS',
+  'mps_h': 'The stations use the instance of robot 1, or the one set in the simulator (PLC / PROFINET tab).',
+  'mps_none': 'Not connected: in the simulator open MPS > PLC / PROFINET and tick “Connect to the PLCSIM Bridge”',
+  'mps_on': 'Connected: {dev}', 'l_mps_listen': 'MPS stations: waiting for the simulator at {url}', 'l_mps_stop': 'MPS stations: bridge stopped',
+  'l_mps_plc': 'MPS stations: PLC connected ({where})', 'l_mps_run': 'MPS stations: CPU in RUN', 'l_mps_cpu': 'MPS stations: CPU in {cpu}',
+  'l_mps_simon': 'MPS stations: simulator connected', 'l_mps_simoff': 'MPS stations: simulator disconnected',
  },
  'eu': {
   'title': 'PLCSIM zubia – UR3 simulagailua',
@@ -158,6 +170,12 @@ TXT = {
              'Ez itxi leiho hau simulagailua PLCarekin erabiltzen duzun bitartean.'),
   'help_more': 'Argibide osoak', 'close': 'Itxi',
   'quit_q': 'Zubia martxan dago. Gelditu eta irten?', 'yes': 'Bai', 'no': 'Ez',
+  'mps': 'MPS estazioak (Festo, 8770 ataka)', 'mps_t': 'MPS',
+  'mps_h': 'Estazioek 1. robotaren instantzia erabiltzen dute, edo simulagailuan jarrita dutena (PLC / PROFINET fitxa).',
+  'mps_none': 'Konektatu gabe: simulagailuan ireki MPS > PLC / PROFINET eta markatu «Konektatu PLCSIM zubiarekin»',
+  'mps_on': 'Konektatuta: {dev}', 'l_mps_listen': 'MPS estazioak: simulagailuaren zain hemen: {url}', 'l_mps_stop': 'MPS estazioak: zubia geldituta',
+  'l_mps_plc': 'MPS estazioak: PLCa konektatuta ({where})', 'l_mps_run': 'MPS estazioak: PUZa RUN moduan', 'l_mps_cpu': 'MPS estazioak: PUZa {cpu} moduan',
+  'l_mps_simon': 'MPS estazioak: simulagailua konektatuta', 'l_mps_simoff': 'MPS estazioak: simulagailua deskonektatuta',
  },
 }
 LANGS = [('es', 'Español'), ('en', 'English'), ('eu', 'Euskara')]
@@ -181,7 +199,7 @@ def cfg_path():
     return os.path.join(base, 'PuentePLCSIM', 'config.json')
 
 
-DEFAULTS = {'lang': None, 'mode': 'api', 'robot2': False, 'dll': '', 'rack': 0, 'slot': 1, 'any_origin': False,
+DEFAULTS = {'lang': None, 'mode': 'api', 'robot2': False, 'mps': False, 'dll': '', 'rack': 0, 'slot': 1, 'any_origin': False,
             'r': [{'inst': 'PLC_robot', 'auto': True, 'ib': 100, 'qb': 100, 'ip': '192.168.0.1', 'db': 100},
                   {'inst': 'PLC_robot2', 'auto': True, 'ib': 100, 'qb': 100, 'ip': '192.168.0.2', 'db': 100}]}
 
@@ -224,12 +242,13 @@ class Worker:
     def _run(self):
         asyncio.set_event_loop(self.loop); self.loop.run_forever()
 
-    def start(self, i, args):
+    def start(self, i, args, fn=None):
+        fn = fn or P.serve
         def go():
             stop = asyncio.Event(); self.stops[i] = stop
             async def task():
                 try:
-                    await P.serve(args, log=lambda t: self.q.put(('log', i, t)),
+                    await fn(args, log=lambda t: self.q.put(('log', i, t)),
                                   on_change=lambda s: self.q.put(('st', i, s)), stop=stop)
                 except Exception as e:
                     self.q.put(('fatal', i, e))
@@ -441,6 +460,13 @@ class App:
         self.robots[0].frame.grid(row=0, column=0, sticky='we')
         self.c_r2 = ttk.Checkbutton(rf, variable=self.v_r2, command=self.sync); self.c_r2.grid(row=1, column=0, sticky='w', pady=(6, 0))
         self.rf = rf
+        # estaciones MPS (Festo): otro puente en el puerto 8770
+        self.v_mps = tk.BooleanVar(value=bool(self.cfg.get('mps'))); self.mps_last = {}; self.mps_run = False
+        mf = ttk.Frame(rf); mf.grid(row=3, column=0, sticky='we', pady=(6, 0)); mf.columnconfigure(2, weight=1)
+        self.c_mps = ttk.Checkbutton(mf, variable=self.v_mps, command=self.sync); self.c_mps.grid(row=0, column=0, columnspan=3, sticky='w')
+        self.led_mps = Led(mf); self.led_mps.grid(row=1, column=0, padx=(22, 0))
+        self.t_mps = ttk.Label(mf, wraplength=560, justify='left'); self.t_mps.grid(row=1, column=1, columnspan=2, sticky='w', padx=(4, 0))
+        self.l_mps_h = ttk.Label(mf, foreground='#555', wraplength=600, justify='left'); self.l_mps_h.grid(row=2, column=0, columnspan=3, sticky='w', padx=(22, 0))
 
         # opciones avanzadas (plegadas)
         self.adv_open = False
@@ -497,7 +523,7 @@ class App:
         self.l_title.configure(text=self.tr('title')); self.l_sub.configure(text=self.tr('sub'))
         self.l_lang.configure(text=self.tr('lang')); self.f_mode.configure(text=' ' + self.tr('mode') + ' ')
         for k, w in self.rb.items(): w.configure(text=self.tr('m_' + k))
-        self.c_r2.configure(text=self.tr('robot2'))
+        self.c_r2.configure(text=self.tr('robot2')); self.c_mps.configure(text=self.tr('mps')); self.l_mps_h.configure(text=self.tr('mps_h'))
         self.b_adv.configure(text=('▾ ' if self.adv_open else '▸ ') + self.tr('adv'))
         self.l_dll.configure(text=self.tr('dll')); self.b_dll.configure(text=self.tr('browse'))
         self.l_rack.configure(text=self.tr('rack')); self.l_slot.configure(text=self.tr('slot'))
@@ -511,7 +537,8 @@ class App:
     # --- estado de los controles
     def sync(self):
         run = bool(self.running)
-        for w in list(self.rb.values()) + [self.c_r2]: w.configure(state='disabled' if run else 'normal')
+        for w in list(self.rb.values()) + [self.c_r2, self.c_mps]: w.configure(state='disabled' if run else 'normal')
+        self.mps_show()
         if self.v_r2.get(): self.robots[1].frame.grid(row=2, column=0, sticky='we', pady=(8, 0))
         else: self.robots[1].frame.grid_forget()
         self.l_mode_h.configure(text=self.tr('m_%s_h' % self.v_mode.get()))
@@ -530,7 +557,7 @@ class App:
 
     def save(self):
         c = self.cfg
-        c.update(lang=self.lang, mode=self.v_mode.get(), robot2=self.v_r2.get(), dll=self.v_dll.get().strip(),
+        c.update(lang=self.lang, mode=self.v_mode.get(), robot2=self.v_r2.get(), mps=self.v_mps.get(), dll=self.v_dll.get().strip(),
                  any_origin=self.v_any.get())
         try: c.update(rack=int(self.v_rack.get()), slot=int(self.v_slot.get()))
         except ValueError: pass
@@ -553,11 +580,18 @@ class App:
             r = self.robots[i]; r.running = True; r.last = {}
             self.running.add(i); self.worker.start(i, args[i])
             self.log(self.tr('l_listen', n=i + 1, url='ws://127.0.0.1:%d' % (BASE_PORT + i)))
+        if self.v_mps.get():
+            a = self.robots[0].args(); self.mps_run = True; self.mps_last = {}
+            self.running.add(2); self.worker.start(2, a, P.serve_mps)
+            self.log(self.tr('l_mps_listen', url='ws://127.0.0.1:%d' % a.puerto_mps))
         self.b_start.configure(text=self.tr('stop')); self.sync()
 
     def ended(self, i):
-        r = self.robots[i]; r.running = False; r.last = {}
-        self.running.discard(i); self.log(self.tr('l_stop', n=i + 1))
+        if i == 2:
+            self.mps_run = False; self.mps_last = {}; self.running.discard(i); self.log(self.tr('l_mps_stop'))
+        else:
+            r = self.robots[i]; r.running = False; r.last = {}
+            self.running.discard(i); self.log(self.tr('l_stop', n=i + 1))
         if not self.running:
             self.b_start.configure(text=self.tr('start'), state='normal')
         self.sync()
@@ -571,21 +605,57 @@ class App:
         try:
             while True:
                 k, i, v = self.q.get_nowait()
-                if k == 'st': self.robots[i].update(v)
+                if k == 'st' and i == 2: self.mps_update(v)
+                elif k == 'st': self.robots[i].update(v)
                 elif k == 'found': self.robots[i].found(v)
                 elif k == 'fatal':
-                    self.log(self.tr('robot', n=i + 1) + ': ' + self.err_text(v), 'err')
+                    self.log((self.tr('mps_t') if i == 2 else self.tr('robot', n=i + 1)) + ': ' + self.err_text(v), 'err')
                     for j in list(self.running):
                         if j != i: self.worker.stop(j)
                 elif k == 'ended': self.ended(i)
                 elif k == 'log':
-                    if v.startswith('PLC: '):
+                    if v.startswith('PLC: ') and i == 2:
+                        self.log(self.tr('l_mps_plc', where=v[5:]), 'ok')
+                    elif v.startswith('Estación ') and i == 2:
+                        self.log('MPS · ' + v)
+                    elif v.startswith('PLC: '):
                         self.log(self.tr('l_plc', n=i + 1, where=v[5:]), 'ok')
                     elif v.startswith('Error con el PLC'):
                         self.log(self.tr('l_lost', n=i + 1), 'err')
         except queue.Empty:
             pass
         self.root.after(100, self.poll)
+
+    # --- estaciones MPS
+    def mps_update(self, s):
+        old = self.mps_last or {}; self.mps_last = s
+        if s.get('plc') != old.get('plc') or s.get('cpu') != old.get('cpu'):
+            if s['plc'] == 'run': self.log(self.tr('l_mps_run'), 'ok')
+            elif s['plc'] == 'stop' and s.get('cpu'): self.log(self.tr('l_mps_cpu', cpu=s['cpu']), 'warn')
+        e = s.get('err'); eo = old.get('err')
+        if e is not None and (eo is None or str(e) != str(eo)):
+            self.log(self.tr('mps_t') + ': ' + self.err_text(e), 'err')
+        if s.get('clients', 0) != old.get('clients', 0):
+            self.log(self.tr('l_mps_simon' if s.get('clients', 0) > old.get('clients', 0) else 'l_mps_simoff'))
+        self.mps_show()
+
+    def mps_show(self):
+        if not hasattr(self, 'led_mps'): return
+        on = self.v_mps.get()
+        for w in (self.led_mps, self.t_mps, self.l_mps_h):
+            if on: w.grid()
+            else: w.grid_remove()
+        s = self.mps_last if self.mps_run else {}
+        plc = s.get('plc', 'off') if self.mps_run else 'off'
+        if self.mps_run and not s.get('clients'): plc = 'wait'
+        self.led_mps.set(plc)
+        if not self.mps_run: t = self.tr('st_off')
+        elif not s.get('clients'): t = self.tr('mps_none')
+        elif plc == 'err': t = self.tr('st_err') + ' – ' + self.err_text(s.get('err'))
+        elif plc == 'stop': t = self.tr('st_stop', cpu=s.get('cpu') or 'STOP')
+        elif plc == 'run': t = self.tr('mps_on', dev=s.get('dev') or '') + ' · ' + self.tr('st_run')
+        else: t = self.tr('st_wait')
+        self.t_mps.configure(text=t)
 
     # --- ayuda y salida
     def help(self):
@@ -647,6 +717,23 @@ def autotest(path):
                 assert got, 'el PLC de prueba no contestó'
             stop.set(); await task
         asyncio.run(go()); out.append('puente demo OK')
+
+        async def go_mps():
+            a = P.opciones(['--modo', 'demo', '--puerto-mps', '8798'])
+            stop = asyncio.Event()
+            task = asyncio.ensure_future(P.serve_mps(a, log=lambda t: None, stop=stop))
+            await asyncio.sleep(1)
+            async with websockets.connect('ws://127.0.0.1:8798') as ws:
+                await ws.send(json.dumps({'t': 'hola', 'kind': 'mps', 'ver': 1, 'st': [{'id': 'M1', 'name': 'test', 'inst': '', 'ib': 0, 'qb': 0, 'ni': 2, 'nq': 2}]}))
+                await ws.send(json.dumps({'t': 'out', 'st': {'M1': [0, 1]}}))
+                got = None
+                for _ in range(20):
+                    m = json.loads(await asyncio.wait_for(ws.recv(), 5))
+                    if m.get('t') == 'in' and m['st']['M1'][0] == 1:
+                        got = m; break
+                assert got, 'el PLC de prueba de las estaciones no contestó'
+            stop.set(); await task
+        asyncio.run(go_mps()); out.append('puente MPS demo OK')
         code = 0
     except BaseException:
         out.append(traceback.format_exc()); code = 1

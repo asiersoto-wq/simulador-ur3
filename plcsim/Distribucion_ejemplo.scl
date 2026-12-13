@@ -1,0 +1,133 @@
+// Ejemplo para TIA Portal (S7-1500) con la estación de distribución/cinta MPS de Festo (8034566) del simulador.
+// Hace lo mismo que el GRAFCET de ejemplo de la página (G1 modos de marcha, G2 producción) con dos variables de etapa.
+// Importar: Fuentes externas > Agregar nueva fuente externa > este archivo >
+// clic derecho > Generar bloques a partir de la fuente. Llamar desde el OB1 con las direcciones de Festo
+// (DI 16/DQ 16 de la CPU 1512C con dirección inicial 0; si usas otras, cámbialas aquí y en la pestaña PLC / PROFINET):
+//
+//   "Distribucion_DB"(B_inicio := %I0.0, B_medio := %I0.1, B_fin_libre := %I0.2,
+//                     Corredera_atras := %I0.4, Corredera_delante := %I0.5, Almacen_vacio := %I0.6, Sig_lista := %I0.7,
+//                     Marcha := %I1.0, Paro := %I1.1, Auto := %I1.2, Rearme := %I1.3, Seta := %I1.5,
+//                     Cinta_adelante => %Q0.0, Cinta_atras => %Q0.1, Separador => %Q0.2, Corredera => %Q0.4,
+//                     L_marcha => %Q1.0, L_rearme => %Q1.1, L_Q1 => %Q1.2, L_Q2 => %Q1.3);
+//
+// Tabla de ocupación de contactos (manual 8034662, apartado 5.2):
+//   I0.0 pieza al inicio de la cinta · I0.1 pieza en posición intermedia · I0.2 la pieza NO está al final de la cinta
+//   I0.4 corredera retraída · I0.5 corredera extendida · I0.6 almacén vacío
+//   Q0.0 cinta avanza · Q0.1 cinta retrocede · Q0.2 avance del separador · Q0.4 avance de la corredera
+//   Pupitre: I1.0 MARCHA · I1.1 PARO (NC) · I1.2 llave AUTO/MAN · I1.3 REARME · I1.5 parada de emergencia
+//            Q1.0 piloto MARCHA · Q1.1 piloto REARME · Q1.2 piloto Q1 · Q1.3 piloto Q2
+//   I0.7 «estación siguiente lista» es una señal del simulador (en el sistema real, acoplador óptico).
+FUNCTION_BLOCK "Distribucion"
+{ S7_Optimized_Access := 'TRUE' }
+VERSION : 0.1
+   VAR_INPUT
+      B_inicio : Bool;            // I0.0 pieza al inicio de la cinta
+      B_medio : Bool;             // I0.1 pieza delante del separador
+      B_fin_libre : Bool;         // I0.2 1 = no hay pieza al final (barrera de luz)
+      Corredera_atras : Bool;     // I0.4
+      Corredera_delante : Bool;   // I0.5
+      Almacen_vacio : Bool;       // I0.6
+      Sig_lista : Bool;           // I0.7 estación siguiente lista (simulador)
+      Marcha : Bool;              // I1.0
+      Paro : Bool;                // I1.1 NC: FALSE = pulsado
+      Auto : Bool;                // I1.2 TRUE = automático
+      Rearme : Bool;              // I1.3
+      Seta : Bool;                // I1.5 TRUE = desenclavada
+   END_VAR
+   VAR_OUTPUT
+      Cinta_adelante : Bool;      // Q0.0
+      Cinta_atras : Bool;         // Q0.1
+      Separador : Bool;           // Q0.2
+      Corredera : Bool;           // Q0.4
+      L_marcha : Bool;            // Q1.0
+      L_rearme : Bool;            // Q1.1
+      L_Q1 : Bool;                // Q1.2 almacén vacío durante el ciclo
+      L_Q2 : Bool;                // Q1.3
+      Etapa_G1 : Int;             // para ver la evolución en la tabla de observación
+      Etapa_G2 : Int;
+   END_VAR
+   VAR
+      G1 : Int;                   // 0 esperando rearme · 1 rearme · 2 preparada · 3 ciclo
+      G2 : Int := 10;             // 10 reposo · 11 expulsar · 12 retroceder · 13 transportar · 14 al final · 15 entregar
+      T_X1 : TON_TIME;
+      T_X15 : TON_TIME;
+      F_Marcha : R_TRIG;
+      F_Rearme : R_TRIG;
+   END_VAR
+
+BEGIN
+	#F_Marcha(CLK := #Marcha);
+	#F_Rearme(CLK := #Rearme);
+	#T_X1(IN := #G1 = 1, PT := T#1S);
+	#T_X15(IN := #G2 = 15, PT := T#1S);
+
+	// ---- G1: modos de marcha (la seta vuelve a la etapa 0 desde cualquier etapa)
+	IF NOT #Seta THEN
+	    #G1 := 0;
+	ELSE
+	    CASE #G1 OF
+	        0:
+	            IF #F_Rearme.Q THEN
+	                #G1 := 1;
+	            END_IF;
+	        1:
+	            IF #Corredera_atras AND #B_fin_libre AND #T_X1.Q THEN
+	                #G1 := 2;
+	            END_IF;
+	        2:
+	            IF #F_Marcha.Q THEN
+	                #G1 := 3;
+	            END_IF;
+	        3:
+	            IF NOT #Paro OR (NOT #Auto AND #G2 = 14) THEN
+	                #G1 := 2;
+	            END_IF;
+	    END_CASE;
+	END_IF;
+
+	// ---- G2: producción (en las etapas 0 y 1 de G1 queda forzado a 10, como F/G2:{10})
+	IF #G1 <= 1 THEN
+	    #G2 := 10;
+	ELSE
+	    CASE #G2 OF
+	        10:
+	            IF #G1 = 3 AND NOT #Almacen_vacio AND NOT #B_inicio THEN
+	                #G2 := 11;
+	            END_IF;
+	        11:
+	            IF #Corredera_delante THEN
+	                #G2 := 12;
+	            END_IF;
+	        12:
+	            IF #Corredera_atras THEN
+	                #G2 := 13;
+	            END_IF;
+	        13:
+	            IF NOT #B_fin_libre THEN
+	                #G2 := 14;
+	            END_IF;
+	        14:
+	            IF #Sig_lista THEN
+	                #G2 := 15;
+	            ELSIF #B_fin_libre THEN   // la han retirado a mano o el robot
+	                #G2 := 10;
+	            END_IF;
+	        15:
+	            IF #B_fin_libre AND #T_X15.Q THEN
+	                #G2 := 10;
+	            END_IF;
+	    END_CASE;
+	END_IF;
+
+	// ---- acciones
+	#Corredera := #G2 = 11;
+	#Cinta_adelante := #G2 = 13 OR #G2 = 15;
+	#Cinta_atras := FALSE;
+	#Separador := FALSE;
+	#L_rearme := #G1 = 0;
+	#L_marcha := #G1 = 2;
+	#L_Q1 := #G1 = 3 AND #Almacen_vacio;
+	#L_Q2 := FALSE;
+	#Etapa_G1 := #G1;
+	#Etapa_G2 := #G2;
+END_FUNCTION_BLOCK
