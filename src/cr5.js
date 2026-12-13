@@ -105,10 +105,11 @@ const M=(c,o={})=>new THREE.MeshStandardMaterial({color:c,roughness:0.5,metalnes
 const mW=M(0xf3f4f5,{roughness:0.38}),mJ=M(0x3c4148,{roughness:0.45}),mDk=M(0x24282d,{roughness:0.4,metalness:0.25}),mSt=M(0xa0a7ad,{metalness:0.6,roughness:0.3}),mTb=M(0xc3c9cf,{roughness:0.9,metalness:0}),mLg=M(0x8c9298),mCube=M(0x3aa55d,{roughness:0.45}),mRing=new THREE.MeshStandardMaterial({color:0x2f86c8,emissive:0x2f86c8,emissiveIntensity:0.9});
 const geoC=new THREE.CylinderGeometry(1,1,1,40),Yv=new THREE.Vector3(0,1,0),va=new THREE.Vector3(),vb=new THREE.Vector3(),vd=new THREE.Vector3();
 const bx=(w,d,h,m,x,y,z,par)=>{const o=new THREE.Mesh(new THREE.BoxGeometry(w,d,h),m);o.position.set(x,y,z);o.castShadow=o.receiveShadow=true;par.add(o);return o};
-const TG=new THREE.Group();U.rg.add(TG);
+// CG: la mesa del CR5 con el brazo; la vista general la mueve (posición relativa a la original)
+const CG=new THREE.Group();(U.wg||U.rg).add(CG);const TG=new THREE.Group();CG.add(TG);
 const top=bx(1.0,0.9,0.04,mTb,0.2,1.2,-0.02,TG);top.castShadow=false;
 for(const[x,y]of[[-0.27,0.78],[0.67,0.78],[-0.27,1.62],[0.67,1.62]])bx(0.05,0.05,0.72,mLg,x,y,-0.4,TG);
-const G=new THREE.Group();G.position.set(BASE.x,BASE.y,0);G.rotation.z=BASE.a;U.rg.add(G);
+const G=new THREE.Group();G.position.set(BASE.x,BASE.y,0);G.rotation.z=BASE.a;CG.add(G);
 {const b=new THREE.Mesh(geoC,mDk);b.rotation.x=PI/2;b.scale.set(0.085,0.012,0.085);b.position.z=0.006;b.castShadow=true;G.add(b)}
 const P=(F,i)=>K.pos(F[i]),Z=(F,i)=>K.col(F[i],2),ad=(p,z,s)=>[p[0]+z[0]*s,p[1]+z[1]*s,p[2]+z[2]*s],L1=0.135,L2=0.0;
 const LINKS=[
@@ -636,7 +637,7 @@ const API=[['Movimiento',['MovJ(P1)','MovL(P1)','MovJ(P1, {user = 0, tool = 1, a
 const root=document.createElement('div');root.className='cr';root.id='crEnv';root.hidden=true;root.setAttribute('role','dialog');root.setAttribute('aria-label','Entorno de programación del CR5');
 const PB=(id,cls,ic,lab,t)=>`<button class="cr-rb ${cls}" id="${id}" title="${t}">${svg(ic,'fill="currentColor"')}${lab?`<span>${lab}</span>`:''}</button>`;
 root.innerHTML=`<style>${CSS}</style>
-<header class="cr-top"><button class="cr-back" id="crBack" title="Volver a la célula con los UR">← Célula</button>
+<header class="cr-top"><button class="cr-back" id="crBack" title="Volver a la vista general de todos los equipos">← Vista general</button>
  <button class="cr-ib" id="crMenuB" title="Menú">${svg(IC.menu)}</button><button class="cr-ib" id="crHome" title="Página principal">${svg(IC.home)}</button><span class="ttl">Entorno CR</span><span class="sp"></span>
  <div class="cr-conn" title="Conexión simulada: el controlador está dentro del simulador"><span class="rb notr"><b>⚙</b>CR5</span><span class="tx"><b>Controlador virtual CR5</b><span class="notr">127.0.0.1</span><u>Conectado</u></span><em>En línea</em></div>
  <button class="cr-ib cr-al" id="crAl" title="Registro de alarmas">${svg(IC.log)}<b id="crAlN"></b></button>
@@ -712,7 +713,7 @@ function renderTop(){$('#crSpd').value=ST.spd;$('#crSpdV').textContent=ST.spd;co
 $('#crSpd').oninput=e=>{ST.spd=+e.target.value;renderTop();save()};
 $('#crEn').onclick=()=>{if(ST.drag){setDrag(false);renderTop();return}if(ST.en){ST.en=false;stopAll();log('Robot deshabilitado');}else{if(ST.estop){log('Suelta antes la parada de emergencia','warn');return}if(ST.alarms.length){log('Borra antes las alarmas','warn');return}ST.en=true;ST.sec.brake.fill(0);log('Robot habilitado','ok')}renderTop();renderRun()};
 $('#crEs').onclick=()=>{ST.estop=!ST.estop;if(ST.estop){stopAll(true);ST.en=false;ST.drag=false;log('Parada de emergencia pulsada','err')}else log('Parada de emergencia liberada. Borra las alarmas y habilita el robot.');renderTop();renderRun()};
-$('#crBack').onclick=()=>close();$('#crHome').onclick=()=>show('home');
+$('#crBack').onclick=()=>{close();if(window.LAYOUT)LAYOUT.open()};$('#crHome').onclick=()=>show('home');
 /* menú principal */
 $('#crMenuB').onclick=e=>{e.stopPropagation();const m=$('#crMenu');m.hidden=!m.hidden;if(m.hidden)return;const L=I18N.lang;
  m.innerHTML=`<button data-mn="set">Ajustes</button><hr><div class="cr-mut" style="padding:4px 16px;font-size:11px">Idioma</div>${[['es','Castellano'],['en','English'],['eu','Euskara']].map(([k,l])=>`<button data-lang="${k}" class="notr${L===k?' sel':''}">${l}</button>`).join('')}<hr><button data-mn="help">Ayuda</button><button data-mn="about">Acerca de</button><hr><button data-mn="back">Volver a la célula</button>`};
@@ -1224,9 +1225,9 @@ const genLua=()=>BL.gen();
 window.addEventListener('ur3lang',()=>{BL.relang();renderTop();renderJog();renderRun();if(open){renderSide();if(page==='home')renderHome();else if(page==='proc')renderProc();else renderProg()}if(dlgK==='set')renderSetPg();if(dlgK==='alarm')renderAlarm()});
 window.addEventListener('resize',()=>{if(BL.ws&&open)Blockly.svgResize(BL.ws)});
 /* ---------- abrir / cerrar ---------- */
-function openEnv(){if(open)return;open=true;root.hidden=false;renderTop();renderJog();renderSide();renderLog();show(logs.length?(page==='home'?'home':'prog'):'home');if(!logs.length)log('Entorno del CR5 listo. Habilita el robot (botón de arriba a la derecha), abre un proyecto y pulsa «Ejecutar».')}
+function openEnv(){if(open)return;open=true;root.hidden=false;CG.updateMatrixWorld(true);orb.tg.copy(tgW());applyCam3();renderTop();renderJog();renderSide();renderLog();show(logs.length?(page==='home'?'home':'prog'):'home');if(!logs.length)log('Entorno del CR5 listo. Habilita el robot (botón de arriba a la derecha), abre un proyecto y pulsa «Ejecutar».')}
 function close(){open=false;root.hidden=true;$('#crMenu').hidden=true;closeDlg()}
 function hit(e,cam,el){const b=el.getBoundingClientRect(),rc=new THREE.Raycaster();rc.setFromCamera(new THREE.Vector2((e.clientX-b.left)/b.width*2-1,-(e.clientY-b.top)/b.height*2+1),cam);return rc.intersectObjects(hitObjs(),true)[0]||null}
 draw();renderTop();renderJog();
-return{tick,open:openEnv,close,hit,src,dst,val,clearIn,setIn,get isOpen(){return open},ST,RUN,fk,ik,m2p,p2m,curPose,runProg,stopAll,LUA,BL,show,COM,get QN(){return QU.length+ACT.length},setDrag,dyn,thr,TRAYS,dashRun,SAF,TH,acode,robotMode,openSet,get BACK(){return BACK}}})();
+return{tick,open:openEnv,close,hit,src,dst,val,clearIn,setIn,get isOpen(){return open},ST,RUN,fk,ik,m2p,p2m,curPose,runProg,stopAll,LUA,BL,show,COM,get QN(){return QU.length+ACT.length},setDrag,dyn,thr,TRAYS,dashRun,SAF,TH,acode,robotMode,openSet,get BACK(){return BACK},CG,BASE}})();
 if(CR5&&window.UR3SIM){window.CR5=CR5;window.UR3SIM.CR5=CR5;if(window.UR3SIM.renderRSel)window.UR3SIM.renderRSel()}

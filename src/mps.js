@@ -15,7 +15,7 @@ const U=window.UR3SIM;if(!U||!U.scene)return null;
 const PI=Math.PI,d2r=PI/180,r2d=180/PI,$=s=>document.querySelector(s);
 const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const T=s=>window.I18N?I18N.tr(s):s;
-const rg=U.rg;
+const rg=U.wg||U.rg;// las estaciones están en coordenadas del mundo (suelo de la nave)
 /* ---------------- piezas (cuerpo de 40 mm de diámetro y 25 mm de alto, como en el conjunto «cuerpo básico») ---------------- */
 const WR=0.02,WH=0.025,COLS={r:{n:'roja',c:0xc4232b,m:0.1},n:{n:'negra',c:0x1d1f22,m:0.1},p:{n:'plateada',c:0xc9ced3,m:0.85}};
 // pieza: {id, col, loc}; loc = {k:'mag', s} | {k:'fx', s} | {k:'belt', s, x} | {k:'free', x,y,z,a} | {k:'held', by}
@@ -68,7 +68,7 @@ const TYPES={dist:{name:'Distribución/cinta',ref:'8034566',io:IO_DIST,demo:demo
 /* ---------------- estaciones ---------------- */
 const LS='ur3sim.mps';
 const ST=[];let SEL=0;const ENG=new Map();
-function newStation(type,o={}){const n=ST.length+1;const s={id:'M'+n,n,type,name:o.name||('Estación '+n),x:o.x??0.15,y:o.y??-0.40,z:0.03,a:o.a??0,sup:o.sup||'mesa',mode:o.mode||'graf',ib:o.ib??0,qb:o.qb??0,inst:o.inst||'',prog:o.prog||TYPES[type].demo(),
+function newStation(type,o={}){const n=ST.length+1;const s={id:'M'+n,n,type,name:o.name||('Estación '+n),x:o.x??0.15,y:o.y??-0.40,z:o.z??0.03,a:o.a??0,sup:o.sup||'mesa',mode:o.mode||'graf',ib:o.ib??0,qb:o.qb??0,inst:o.inst||'',prog:o.prog||TYPES[type].demo(),
   I:Array(16).fill(0),Q:Array(16).fill(0),Qm:Array(16).fill(0),Qplc:Array(16).fill(0),force:{},wIn:Array(16).fill(0),run:false,cylT:o.cylT,beltV:o.beltV};
  TYPES[type].init(s);ST.push(s);TYPES[type].build(s);const E=GRAF.Engine();ENG.set(s.id,E);recompile(s);return s}
 function recompile(s){const sym=symMap(s);const cp=GRAF.compile(s.prog,sym);const E=ENG.get(s.id);const wasRun=E.run;E.load(cp);if(wasRun&&!cp.errs.length){/* sigue con la nueva versión */E.reset()}else if(cp.errs.length)E.stop();s.cp=cp;if(UI.ed&&ST[SEL]===s)UI.ed.setErrs(cp.errs);return cp}
@@ -161,8 +161,9 @@ function grabDist(s,w){if(w.loc.k==='belt'){s.belt=s.belt.filter(b=>b.id!==w.id)
 /* ---------------- dónde cae una pieza suelta ---------------- */
 const TABLE={x0:-0.35,x1:0.75,y0:-0.6,y1:0.6};
 function supportZ(x,y,zTop,w){let best=-0.76;// suelo
+ if(U.surfZ){const z=U.surfZ(x,y);if(z!=null&&z<=zTop+0.002)best=Math.max(best,z)}else{
  if(x>TABLE.x0&&x<TABLE.x1&&y>TABLE.y0&&y<TABLE.y1)best=0;
- if(x>-0.3&&x<0.7&&y>0.75&&y<1.65)best=Math.max(best,0);   // mesa del CR5
+ if(x>-0.3&&x<0.7&&y>0.75&&y<1.65)best=Math.max(best,0)}   // mesa del CR5
  for(const s of ST){const l=w2l(s,[x,y,zTop]);const r=TYPES[s.type].surfaces(s,l);if(r){const z=s.z+r.z;if(z<=zTop+0.002)best=Math.max(best,z)}}
  for(const o of WP)if(o!==w&&o.loc.k==='free'&&Math.hypot(o.loc.x-x,o.loc.y-y)<2*WR-0.004&&o.loc.z+WH<=zTop+0.002)best=Math.max(best,o.loc.z+WH);
  return best}
@@ -230,7 +231,7 @@ function bridgeTick(t){if(!BRG.on){if(BRG.ws){BRG.ws.onclose=null;BRG.ws.close()
 function bridgeHello(){if(BRG.ws&&BRG.ws.readyState===1)BRG.ws.send(JSON.stringify({t:'hola',kind:'mps',ver:1,st:ST.map(s=>({id:s.id,name:s.name,inst:s.inst,ib:s.ib,qb:s.qb,ni:2,nq:2}))}))}
 /* ---------------- guardar / cargar ---------------- */
 let svT=0;
-function save(){clearTimeout(svT);svT=setTimeout(()=>{try{localStorage.setItem(LS,JSON.stringify({v:1,br:BRG.on,sel:SEL,st:ST.map(s=>({type:s.type,name:s.name,x:s.x,y:s.y,a:s.a,sup:s.sup,mode:s.mode,ib:s.ib,qb:s.qb,inst:s.inst,prog:s.prog,cylT:s.cylT,beltV:s.beltV,key:s.key,nextReady:s.nextReady,
+function save(){clearTimeout(svT);svT=setTimeout(()=>{try{localStorage.setItem(LS,JSON.stringify({v:1,br:BRG.on,sel:SEL,st:ST.map(s=>({type:s.type,name:s.name,x:s.x,y:s.y,z:s.z,a:s.a,sup:s.sup,mode:s.mode,ib:s.ib,qb:s.qb,inst:s.inst,prog:s.prog,cylT:s.cylT,beltV:s.beltV,key:s.key,nextReady:s.nextReady,
   wp:WP.filter(w=>w.loc.s===s.id&&(w.loc.k==='mag'||w.loc.k==='fx')).sort((a,b)=>(a.loc.k==='fx'?-1:s.stack.indexOf(a.id))-(b.loc.k==='fx'?-1:s.stack.indexOf(b.id))).map(w=>w.col)})),free:WP.filter(w=>w.loc.k==='free').map(w=>({c:w.col,...w.loc}))}))}catch{}},300)}
 function loadMag(s,cols){for(const c of cols){if(s.stack.length+(s.fx?1:0)>=7)break;const w={id:wpN++,col:c,loc:{k:'mag',s:s.id}};WP.push(w);s.stack.push(w.id)}}
 function load(){let d=null;try{d=JSON.parse(localStorage.getItem(LS)||'null')}catch{}
@@ -280,7 +281,7 @@ const CSS=`#mpsEnv{position:fixed;inset:0;z-index:60;background:var(--bg);color:
 .mp-cards{display:flex;gap:10px;flex-wrap:wrap}.mp-card{border:1px solid var(--line);border-radius:8px;padding:10px 12px;min-width:200px;background:var(--soft)}
 @media (max-width:900px){.mp-body{flex-direction:column}.mp-left{width:auto;height:45vh}}`;
 const root=document.createElement('div');root.id='mpsEnv';root.hidden=true;root.setAttribute('role','dialog');root.setAttribute('aria-label','Estación MPS');
-root.innerHTML=`<style>${CSS}</style><header class="mp-top"><button id="mpBack" title="Volver a la célula">← Célula</button><span class="ttl">MPS</span><select id="mpSel" aria-label="Estación"></select>
+root.innerHTML=`<style>${CSS}</style><header class="mp-top"><button id="mpBack" title="Volver a la vista general de todos los equipos">← Vista general</button><span class="ttl">MPS</span><select id="mpSel" aria-label="Estación"></select>
  <label class="mp-st">Control: <select id="mpMode" aria-label="Quién controla la estación"><option value="graf">GRAFCET (en la página)</option><option value="plc">PLC (TIA Portal / PLCSIM)</option><option value="man">Manual (forzar salidas)</option></select></label>
  <button id="mpRun" class="run" title="Arrancar los grafcets desde la situación inicial">▶ Arrancar</button><button id="mpStop" class="stp" title="Parar los grafcets (salidas a 0)">■ Parar</button><span class="mp-st" id="mpSt"></span><span class="sp"></span>
  <label class="mp-st"><input type="checkbox" id="mpAir" checked> Aire 6 bar</label></header>
@@ -385,7 +386,7 @@ function rebuild(s){if(s.G){rg.remove(s.G);s.G=null}TYPES[s.type].build(s)}
 function delStation(s){rg.remove(s.G);for(const w of WP.slice())if(w.loc.s===s.id)delWp(w);ST.splice(ST.indexOf(s),1);ENG.delete(s.id);ST.forEach((o,i)=>{o.n=i+1});SEL=0;UI.ed=null;renderAll();save()}
 $('#mpRun').onclick=()=>{const s=ST[SEL];if(!s)return;if(s.mode!=='graf'){s.mode='graf'}const cp=recompile(s);if(cp.errs.length){show('graf');return}ENG.get(s.id).start();s.run=true;save();renderAll()};
 $('#mpStop').onclick=()=>{const s=ST[SEL];if(!s)return;ENG.get(s.id).stop();s.run=false;renderAll()};
-$('#mpBack').onclick=()=>close();
+$('#mpBack').onclick=()=>{close();if(window.LAYOUT)LAYOUT.open()};
 function renderSel(){$('#mpSel').innerHTML=ST.map((s,i)=>`<option value="${i}"${i===SEL?' selected':''}>${esc(s.name)}</option>`).join('')}
 function renderAll(){renderSel();const s=ST[SEL];if(!s)return;$('#mpMode').value=s.mode;$('#mpAir').checked=s.air;renderCon();renderMag();show(UI.tab)}
 function stTxt(s){const E=ENG.get(s.id);if(s.mode==='graf'){if(s.cp&&s.cp.errs.length)return T('GRAFCET con errores');if(!E.run)return T('GRAFCET parado');const a=[...E.act].map(id=>'X'+s.cp.steps.get(id).n).join(' ');return T('En marcha')+' · '+a+(E.loop?' · '+T('¡bucle sin fin!'):'')}
@@ -401,5 +402,6 @@ function openEnv(){UI.open=true;root.hidden=false;renderAll();orb.cell=false;app
 function close(){UI.open=false;root.hidden=true}
 document.addEventListener('keydown',e=>{if(UI.open&&e.key==='Escape'&&!e.target.closest('input,textarea,select'))close()});
 load();renderAll();
-return{tick,hit,open:openEnv,close,grab,release,lost,src,dst,val,clearIn,setIn,ST,WP,ENG,TYPES,BRG,press,get isOpen(){return UI.open},save,DI,newStation,supportZ}})();
+function openSt(id){const i=ST.findIndex(s=>s.id===id);if(i>=0)SEL=i;openEnv()}
+return{tick,hit,open:openEnv,openSt,rebuild,close,grab,release,lost,src,dst,val,clearIn,setIn,ST,WP,ENG,TYPES,BRG,press,get isOpen(){return UI.open},save,DI,newStation,supportZ}})();
 if(MPS&&window.UR3SIM){window.MPS=MPS;window.UR3SIM.MPS=MPS;if(window.UR3SIM.renderRSel)window.UR3SIM.renderRSel()}
