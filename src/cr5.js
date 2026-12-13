@@ -648,7 +648,7 @@ root.innerHTML=`<style>${CSS}</style>
 <div class="cr-body">
  <main class="cr-main">
   <section class="cr-pg cr-home" data-pg="home" hidden><div class="cr-recent"><div class="cr-wel"><h2>Bienvenido al entorno <span>CR</span></h2><p>- Programación por bloques y por script Lua</p><p>- Puntos, E/S, Modbus y variables globales</p><p>- Controlador simulado dentro del simulador de la célula</p></div>
-   <h3>Proyectos recientes</h3><div id="crRecent"></div></div>
+   <h3>Proyectos recientes</h3><div id="crRecent"></div><button class="cr-b" id="crDsImp" style="margin-top:12px;width:100%">Importar proyecto de DobotStudio Pro…</button></div>
    <div class="cr-cards"><button class="cr-card" data-card="blocks"><svg viewBox="0 0 80 80">${IC.blkC}</svg>Programación por bloques</button><button class="cr-card" data-card="script"><svg viewBox="0 0 80 80">${IC.scrC}</svg>Script</button>
     <button class="cr-card" data-card="set"><svg viewBox="0 0 80 80">${IC.setC}</svg>Ajustes</button><button class="cr-card" data-card="proc"><svg viewBox="0 0 80 80">${IC.prcC}</svg>Procesos</button></div></section>
   <section class="cr-pg" data-pg="proc" hidden><div class="cr-proc"><nav class="cr-prn"><h3>Procesos</h3><button aria-selected="true">Paletizado</button><button disabled title="No se simula">Seguimiento de cinta</button><button disabled title="No se simula">Soldadura</button><button disabled title="No se simula">Pulido</button><button disabled title="No se simula">Control de fuerza</button></nav><div class="cr-prc" id="crProc"></div></div></section>
@@ -737,7 +737,7 @@ function newProject(type){if(RUN.on)return;pjStore();const n=uniqName(type==='bl
  if(type==='blocks')ST.projects[ST.projects.length-1].blocks={blocks:{languageVersion:0,blocks:[{type:'cr_start',x:30,y:30}]}};pjLoad(ST.projects.length-1);if(type==='blocks')BL.reload();save();log(`Proyecto ${n} creado`);show('prog')}
 $('#crFile').onclick=e=>{e.stopPropagation();const m=$('#crFileM'),b=e.currentTarget.getBoundingClientRect(),r=root.getBoundingClientRect();m.style.left=(b.left-r.left)+'px';m.style.top=(b.bottom-r.top+2)+'px';m.hidden=!m.hidden;if(m.hidden)return;
  m.innerHTML=`<button data-fm="nb">Nuevo proyecto de bloques</button><button data-fm="ns">Nuevo proyecto de script</button><hr><h5>Abrir</h5>${ST.projects.map((p,i)=>`<button data-fo="${i}" class="notr">${i===ST.pj?'● ':''}${esc(p.name)} <span class="cr-mut">(${p.type==='blocks'?tr('bloques'):'script'})</span></button>`).join('')}<hr>
- <button data-fm="save">Guardar</button><button data-fm="saveas">Guardar como…</button><button data-fm="ren">Cambiar el nombre…</button>${ST.prog==='blocks'?'<button data-fm="conv">Convertir a script</button>':''}<button data-fm="exp">Exportar el script (.lua)</button><hr><button data-fm="del">Borrar este proyecto</button>`};
+ <button data-fm="save">Guardar</button><button data-fm="saveas">Guardar como…</button><button data-fm="ren">Cambiar el nombre…</button>${ST.prog==='blocks'?'<button data-fm="conv">Convertir a script</button>':''}<button data-fm="exp">Exportar el script (.lua)</button><hr><button data-fm="dsx">Exportar a DobotStudio Pro (.zip)…</button><button data-fm="dsi">Importar proyecto de DobotStudio Pro…</button><hr><button data-fm="del">Borrar este proyecto</button>`};
 $('#crFileM').onclick=e=>{const b=e.target.closest('button');if(!b)return;$('#crFileM').hidden=true;if(RUN.on){log('Detén antes el programa','warn');return}
  if(b.dataset.fo!=null){pjStore();pjLoad(+b.dataset.fo);BL.reload();save();show('prog');return}const k=b.dataset.fm;
  if(k==='nb')newProject('blocks');if(k==='ns')newProject('script');if(k==='save'){pjStore();ST.projects[ST.pj].time=Date.now();save();log(`Proyecto ${ST.projects[ST.pj].name} guardado`,'ok')}
@@ -746,8 +746,87 @@ $('#crFileM').onclick=e=>{const b=e.target.closest('button');if(!b)return;$('#cr
  if(k==='conv'){BL.gen();pjStore();const p=ST.projects[ST.pj],n=uniqName(p.name+'_script');ST.projects.push({name:n,type:'script',threads:[ST.blocksLua.replace(/^HL\('[^']*'\)\n/gm,''),...(ST.blocksThr||[]).map(t=>t.replace(/^HL\('[^']*'\)\n/gm,''))],points:JSON.parse(JSON.stringify(ST.points)),glob:'',time:Date.now()});pjLoad(ST.projects.length-1);save();log(`Proyecto ${n} creado a partir de los bloques`,'ok');show('prog')}
  if(k==='exp'){if(ST.prog==='blocks')BL.gen();const src=ST.prog==='blocks'?[ST.blocksLua,...(ST.blocksThr||[])].map(t=>t.replace(/^HL\('[^']*'\)\n/gm,'')):ST.threads;const txt=src.map((t,i)=>`-- src${i}.lua\n${t}`).join('\n')+(ST.glob?`\n-- global.lua\n${ST.glob}`:'');
   const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([txt],{type:'text/plain'}));a.download=ST.projects[ST.pj].name+'.lua';a.click();setTimeout(()=>URL.revokeObjectURL(a.href),2000)}
+ if(k==='dsx')DSP.exportDlg();if(k==='dsi')DSP.pick();
  if(k==='del'){if(ST.projects.length<2){log('Tiene que quedar al menos un proyecto','warn');return}askName('Escribe el nombre del proyecto para borrarlo','',n=>{if(n!==ST.projects[ST.pj].name)return false;const nm=n;ST.projects.splice(ST.pj,1);pjLoad(0);BL.reload();save();log(`Proyecto ${nm} borrado`);show('home');return true})}};
 /* ventanas: nombre, información */
+/* ---------- v26: exportar / importar proyectos de DobotStudio Pro V4 (controlador CC v3) ----------
+   Formato tomado de DobotStudio Pro 4.6 (filemanager.ts, handleProjectSaveOutside / handleImport) y de sus plantillas:
+   carpeta con prj.json {"cpus":["src0.lua",…],"global":"global.lua","teach_point":"point.json","type":"Lua"},
+   src0.lua (hilo principal), src1.lua… (subhilos), global.lua, point.json [{id,alias,pose[6],name,tool,user,joint[6]}]
+   y pointCategory.json (grupos de puntos). DobotStudio importa una CARPETA (Proyecto > Importar) en un proyecto de script. */
+const DSP=(()=>{
+ const SIMONLY=/\b(GripperInit|GripperMove|GripperOpen|GripperClose|GripperState|GetTrayTotal)\s*\(/g;
+ const r4=v=>Math.round((+v||0)*1e4)/1e4;
+ const uid=()=>crypto.randomUUID?crypto.randomUUID():'xxxxxxxx-xxxx-4xxx-yxxx-xxxxxxxxxxxx'.replace(/[xy]/g,c=>{const r=Math.random()*16|0;return(c==='x'?r:(r&3|8)).toString(16)});
+ const strip=t=>String(t||'').replace(/^HL\('[^']*'\)\n/gm,'').replace(/HL\('[^']*'\)\s*/g,'');
+ const safe=n=>String(n||'proyecto').normalize('NFD').replace(/[\u0300-\u036f]/g,'').replace(/[^\w.\-]+/g,'_').replace(/^[._]+/,'').slice(0,60)||'proyecto';
+ function build(){
+  if(ST.prog==='blocks')BL.gen();pjStore();const p=ST.projects[ST.pj],bl=p.type==='blocks';
+  const src=(bl?[ST.blocksLua,...(ST.blocksThr||[])]:ST.threads).map(strip).map(t=>bl?t.replace(/^\s*\n/,''):t);if(!src.length)src.push('');
+  const cpus=src.map((_,i)=>`src${i}.lua`),glob=String(ST.glob||'').trim()?ST.glob:'-- This file is only used to define variables and sub functions.\n';
+  const pts=ST.points.map(q=>{fixPoint(q);const o={id:q.id||uid(),alias:q.alias||'',pose:q.pose.map(r4),name:q.name,tool:+q.tool||0,user:+q.user||0};if(q.joint)o.joint=q.joint.map(r4);return o});
+  const warn=[],all=[glob,...src].join('\n'),used=new Set();let m;SIMONLY.lastIndex=0;while((m=SIMONLY.exec(all)))used.add(m[1]);
+  if(used.size)warn.push(['sim',[...used].join(', ')]);
+  const tl=[...new Set(pts.map(q=>q.tool).filter(t=>t))],ul=[...new Set(pts.map(q=>q.user).filter(u=>u))];
+  for(const t of tl){const f=ST.tools[t]||[0,0,0,0,0,0];warn.push(['tool',t,f.map(r4).join(', ')])}
+  for(const u of ul){const f=ST.users[u]||[0,0,0,0,0,0];warn.push(['user',u,f.map(r4).join(', ')])}
+  if(pts.some(q=>!q.joint))warn.push(['ik']);if(bl)warn.push(['bl']);
+  const name=safe(p.name),files=[[`${name}/prj.json`,JSON.stringify({cpus,global:'global.lua',teach_point:'point.json',type:'Lua'})],
+   [`${name}/global.lua`,glob],[`${name}/point.json`,JSON.stringify(pts)],[`${name}/pointCategory.json`,'[]'],...src.map((t,i)=>[`${name}/${cpus[i]}`,t])];
+  return{name,files,warn,bl,np:pts.length,nt:src.length}}
+ const WT={sim:'Funciones que solo existen en el simulador (cámbialas antes de ejecutar en el robot real): *',
+  tool:'Los puntos usan la herramienta * (en el simulador X, Y, Z, Rx, Ry, Rz = *). Créala igual en el robot real (Ajustes > Sistema de coordenadas de herramienta) o los puntos no coincidirán.',
+  user:'Los puntos usan el sistema de usuario * (en el simulador = *). Créalo igual en el robot real.',
+  ik:'Algunos puntos no tienen ángulos articulares (el simulador no los alcanza); se exportan solo con la pose.',
+  bl:'Es un proyecto de bloques: se exporta el Lua generado. En DobotStudio Pro hay que importarlo en un proyecto de Script (los bloques del simulador no son los de Dobot).'};
+ const wtxt=w=>{let i=1;return esc(tr(WT[w[0]])).replace(/\*/g,()=>`<b class="notr">${esc(String(w[i++]??''))}</b>`)};
+ function exportDlg(){if(RUN.on){log('Detén antes el programa','warn');return}let X;try{X=build()}catch(e){log('No se pudo exportar: '+(e.message||e),'err');return}
+  dlg(`<div style="padding:22px;max-width:620px"><h3 style="margin:0 0 10px">Exportar a DobotStudio Pro</h3>
+  <p>Proyecto <b class="notr">${esc(X.name)}</b>: <span class="notr">${X.nt}</span> <span>scripts</span> (src0…), global.lua <span>y</span> <span class="notr">${X.np}</span> <span>puntos</span>.</p>
+  <ol style="padding-left:20px;line-height:1.5"><li>Descarga el .zip y descomprímelo: sale una carpeta con el nombre del proyecto.</li>
+  <li>En DobotStudio Pro (V4, controlador CC v3) conectado al robot, crea un proyecto nuevo de Script.</li>
+  <li>En la barra del proyecto, pulsa Importar y elige esa carpeta (la que contiene prj.json).</li>
+  <li>Guarda el proyecto. Revisa los puntos en la página Puntos con el robot real (vuelve a guardarlos si hace falta) y prueba primero a velocidad baja.</li></ol>
+  ${X.warn.length?`<div style="background:#fff7e6;border:1px solid #f0c36d;border-radius:4px;padding:8px 12px;margin:10px 0"><b>Atención</b><ul style="margin:6px 0 0;padding-left:18px">${X.warn.map(w=>`<li>${wtxt(w)}</li>`).join('')}</ul></div>`:''}
+  <div class="cr-row" style="justify-content:flex-end;margin-top:12px"><button class="cr-b" id="crDsC">Cerrar</button><button class="cr-b pri" id="crDsD">Descargar .zip</button></div></div>`,'dsx');$('#crDw').style.cssText='height:auto;width:min(660px,94vw)';
+  $('#crDsC').onclick=closeDlg;$('#crDsD').onclick=async()=>{const Z=window.UR3SIM,files=X.files.slice();files.unshift(['LEEME.txt',readme(X)]);const blob=Z.zipFiles(files),fn=X.name+'_DobotStudioPro.zip';
+   try{if(Z.DL)await Z.DL.save({filename:fn,data:blob});else{const a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download=fn;document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(a.href),4000)}
+    log(`Exportado ${fn} para DobotStudio Pro`,'ok');closeDlg()}catch(e){log('No se guardó el archivo: '+(e&&e.code||e),'warn')}}}
+ function readme(X){const L=I18N.lang,T={
+  es:`Proyecto "${X.name}" exportado desde el simulador para DobotStudio Pro V4 (robots CR con controlador CC v3).\r\n\r\n1. Descomprime este .zip. La carpeta "${X.name}" es el proyecto (prj.json, src0.lua..., global.lua, point.json).\r\n2. En DobotStudio Pro, conectado al robot, crea un proyecto nuevo de Script.\r\n3. En la barra del proyecto pulsa Importar y elige la carpeta "${X.name}".\r\n4. Guarda el proyecto, revisa los puntos con el robot real y prueba a velocidad baja.\r\n`,
+  en:`Project "${X.name}" exported from the simulator for DobotStudio Pro V4 (CR robots with the CC v3 controller).\r\n\r\n1. Unzip this file. The folder "${X.name}" is the project (prj.json, src0.lua..., global.lua, point.json).\r\n2. In DobotStudio Pro, connected to the robot, create a new Script project.\r\n3. In the project bar click Import and choose the folder "${X.name}".\r\n4. Save the project, check the points on the real robot and test at low speed first.\r\n`,
+  eu:`"${X.name}" proiektua simulagailutik esportatua, DobotStudio Pro V4rako (CC v3 kontrolagailua duten CR robotak).\r\n\r\n1. Deskonprimatu .zip hau. "${X.name}" karpeta da proiektua (prj.json, src0.lua..., global.lua, point.json).\r\n2. DobotStudio Pro-n, robotera konektatuta, sortu Script proiektu berri bat.\r\n3. Proiektuaren barran sakatu Inportatu eta aukeratu "${X.name}" karpeta.\r\n4. Gorde proiektua, berrikusi puntuak benetako robotarekin eta probatu lehenik abiadura txikian.\r\n`};
+  let t=T[L]||T.es;if(X.warn.length){const tmp=document.createElement('div');tmp.innerHTML=X.warn.map(w=>'- '+wtxt(w)).join('\n');t+='\r\n'+tmp.textContent.replace(/\n/g,'\r\n')+'\r\n'}return t}
+ /* ---- importar: .zip de una carpeta de proyecto, o los archivos de la carpeta seleccionados a la vez ---- */
+ async function unzip(buf){const u=new Uint8Array(buf),dv=new DataView(buf),out=new Map();let e=-1;
+  for(let i=u.length-22;i>=Math.max(0,u.length-65558);i--)if(dv.getUint32(i,true)===0x06054b50){e=i;break}
+  if(e<0)throw new Error('no es un .zip válido');let n=dv.getUint16(e+10,true),o=dv.getUint32(e+16,true);
+  while(n--){if(dv.getUint32(o,true)!==0x02014b50)break;const meth=dv.getUint16(o+10,true),cs=dv.getUint32(o+20,true),nl=dv.getUint16(o+28,true),xl=dv.getUint16(o+30,true),cl=dv.getUint16(o+32,true),lo=dv.getUint32(o+42,true);
+   const name=new TextDecoder().decode(u.subarray(o+46,o+46+nl));o+=46+nl+xl+cl;if(name.endsWith('/'))continue;
+   const st=lo+30+dv.getUint16(lo+26,true)+dv.getUint16(lo+28,true),data=u.subarray(st,st+cs);let raw;
+   if(meth===0)raw=data;else if(meth===8)raw=new Uint8Array(await new Response(new Blob([data]).stream().pipeThrough(new DecompressionStream('deflate-raw'))).arrayBuffer());else continue;
+   out.set(name.replace(/\\/g,'/'),new TextDecoder().decode(raw))}return out}
+ function pick(){if(RUN.on){log('Detén antes el programa','warn');return}const i=document.createElement('input');i.type='file';i.multiple=true;i.accept='.zip,.json,.lua';i.style.display='none';document.body.appendChild(i);
+  i.onchange=async()=>{const fl=[...i.files];i.remove();if(!fl.length)return;try{let F=new Map(),base='';
+   for(const f of fl){if(/\.zip$/i.test(f.name)){const z=await unzip(await f.arrayBuffer());z.forEach((v,k)=>F.set(k,v));base=base||f.name.replace(/\.zip$/i,'')}else F.set(f.name,await f.text())}
+   imp(F,base)}catch(e){log('No se pudo importar: '+(e.message||e),'err')}};i.click()}
+ function imp(F,base){const prjK=[...F.keys()].filter(k=>/(^|\/)prj\.json$/i.test(k)).sort((a,b)=>a.length-b.length)[0];
+  let dir='';if(prjK)dir=prjK.slice(0,prjK.length-8);else{const s=[...F.keys()].find(k=>/(^|\/)src0\.lua$/i.test(k));if(!s)throw new Error('falta prj.json o src0.lua');dir=s.slice(0,s.length-8)}
+  const get=n=>F.get(dir+n);let prj={};try{prj=prjK?JSON.parse(F.get(prjK)):{}}catch{throw new Error('prj.json no es JSON válido')}
+  if(prj.type&&prj.type!=='Lua')throw new Error('es un proyecto de '+prj.type+'; solo se admiten proyectos Lua');
+  const cpus=Array.isArray(prj.cpus)&&prj.cpus.length?prj.cpus:[...F.keys()].filter(k=>k.startsWith(dir)&&/src\d+\.lua$/i.test(k)).map(k=>k.slice(dir.length)).sort((a,b)=>parseInt(a.slice(3))-parseInt(b.slice(3)));
+  const threads=cpus.map(c=>{const t=get(c);if(t==null)throw new Error('falta '+c);return t.replace(/\r\n/g,'\n')}).slice(0,6);
+  const glob=(get(prj.global||'global.lua')||'').replace(/\r\n/g,'\n');let raw=[];const pj=get(prj.teach_point||'point.json');if(pj)try{raw=JSON.parse(pj||'[]')}catch{throw new Error('point.json no es JSON válido')}
+  const warn=[];if(cpus.length>6)warn.push('Solo se importan 6 hilos (src0–src5)');if(get('scratch.xml')!=null)warn.push('Era un proyecto de bloques: se importa como script (el Lua generado por DobotStudio).');
+  let v3=false;const points=(Array.isArray(raw)?raw:[]).map((q,k)=>{let pose=q.pose;if(!pose&&q.coordinate){v3=true;pose=q.coordinate}
+   const o={name:String(q.name||('P'+(k+1))),alias:String(q.alias||''),pose:(pose||[0,0,0,0,0,0]).slice(0,6).map(Number),tool:+q.tool||0,user:+q.user||0,joint:Array.isArray(q.joint)&&q.joint.length>=6?q.joint.slice(0,6).map(Number):null};if(q.id!=null)o.id=String(q.id);
+   if(!pose&&o.joint)o.pose=curPose(o.tool,o.user,o.joint.map(v=>v*d2r)).map(r4);return o});
+  if(v3)warn.push('Los puntos vienen de un proyecto V3 (MG400/M1 Pro); revisa las poses.');
+  pjStore();const nm=uniqName(safe(base?(dir.replace(/\/$/,'').split('/').pop()||base):(dir.replace(/\/$/,'').split('/').pop()||'importado')));
+  ST.projects.push({name:nm,type:'script',threads,points,glob,blocks:null,blocksLua:'',blocksThr:[],time:Date.now()});pjLoad(ST.projects.length-1);BL.reload();save();
+  log(`Proyecto ${nm} importado de DobotStudio Pro (${threads.length} hilos, ${points.length} puntos)`,'ok');warn.forEach(w=>log(w,'warn'));show('prog')}
+ return{build,exportDlg,pick,imp,unzip}})();
+$('#crDsImp').onclick=()=>DSP.pick();
 function dlg(html,k){dlgK=k||'';$('#crDw').innerHTML=`<button class="x" id="crDlgX" aria-label="Cerrar">×</button>`+html;$('#crDlg').hidden=false;$('#crDlgX').onclick=closeDlg}
 function closeDlg(){$('#crDlg').hidden=true;dlgK='';$('#crDw').style.cssText=''}
 function askName(title,val,ok){dlg(`<div style="padding:22px"><h3 style="margin:0 0 12px">${tr(title)}</h3><input id="crAsk" class="notr" style="width:100%" value="${esc(val)}"><div class="cr-row" style="justify-content:flex-end"><button class="cr-b" id="crAskC">Cancelar</button><button class="cr-b pri" id="crAskO">Aceptar</button></div></div>`,'ask');
@@ -1229,5 +1308,5 @@ function openEnv(){if(open)return;open=true;root.hidden=false;CG.updateMatrixWor
 function close(){open=false;root.hidden=true;$('#crMenu').hidden=true;closeDlg()}
 function hit(e,cam,el){const b=el.getBoundingClientRect(),rc=new THREE.Raycaster();rc.setFromCamera(new THREE.Vector2((e.clientX-b.left)/b.width*2-1,-(e.clientY-b.top)/b.height*2+1),cam);return rc.intersectObjects(hitObjs(),true)[0]||null}
 draw();renderTop();renderJog();
-return{tick,open:openEnv,close,hit,src,dst,val,clearIn,setIn,get isOpen(){return open},ST,RUN,fk,ik,m2p,p2m,curPose,runProg,stopAll,LUA,BL,show,COM,get QN(){return QU.length+ACT.length},setDrag,dyn,thr,TRAYS,dashRun,SAF,TH,acode,robotMode,openSet,get BACK(){return BACK},CG,BASE}})();
+return{tick,open:openEnv,close,hit,src,dst,val,clearIn,setIn,DSP,get isOpen(){return open},ST,RUN,fk,ik,m2p,p2m,curPose,runProg,stopAll,LUA,BL,show,COM,get QN(){return QU.length+ACT.length},setDrag,dyn,thr,TRAYS,dashRun,SAF,TH,acode,robotMode,openSet,get BACK(){return BACK},CG,BASE}})();
 if(CR5&&window.UR3SIM){window.CR5=CR5;window.UR3SIM.CR5=CR5;if(window.UR3SIM.renderRSel)window.UR3SIM.renderRSel()}
