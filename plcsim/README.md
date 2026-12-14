@@ -211,8 +211,8 @@ Estación (navegador)  ⇄  ws://127.0.0.1:8770  ⇄  Puente PLCSIM  ⇄  API de
 
 | PLC (con %IB0/%QB0) | Festo | Símbolo | Significado | SysLink |
 |---|---|---|---|---|
-| %I0.0 | I0 | B_inicio | Pieza al inicio de la cinta | 13 |
-| %I0.1 | I1 | B_medio | Pieza en posición intermedia (delante del separador) | 14 |
+| %I0.0 | I0 | B_inicio | Pieza al inicio de la cinta (delante del separador) | 13 |
+| %I0.1 | I1 | B_medio | Pieza en posición intermedia (donde entrega el almacén) | 14 |
 | %I0.2 | I2 | B_fin_libre | La pieza **no** está al final de la cinta (barrera de luz) | 15 |
 | %I0.3 | I3 | — | libre | 16 |
 | %I0.4 | I4 | Corredera_atras | Corredera retraída | 17 |

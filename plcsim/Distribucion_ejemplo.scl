@@ -21,8 +21,8 @@ FUNCTION_BLOCK "Distribucion"
 { S7_Optimized_Access := 'TRUE' }
 VERSION : 0.1
    VAR_INPUT
-      B_inicio : Bool;            // I0.0 pieza al inicio de la cinta
-      B_medio : Bool;             // I0.1 pieza delante del separador
+      B_inicio : Bool;            // I0.0 pieza al inicio de la cinta (delante del separador)
+      B_medio : Bool;             // I0.1 pieza en la posición intermedia (donde entrega el almacén)
       B_fin_libre : Bool;         // I0.2 1 = no hay pieza al final (barrera de luz)
       Corredera_atras : Bool;     // I0.4
       Corredera_delante : Bool;   // I0.5
@@ -91,7 +91,7 @@ BEGIN
 	ELSE
 	    CASE #G2 OF
 	        10:
-	            IF #G1 = 3 AND NOT #Almacen_vacio AND NOT #B_inicio THEN
+	            IF #G1 = 3 AND NOT #Almacen_vacio AND NOT #B_medio THEN
 	                #G2 := 11;
 	            END_IF;
 	        11:

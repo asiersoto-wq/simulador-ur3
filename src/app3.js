@@ -1868,10 +1868,10 @@ function robotsPanel(){return`<h2>Robots</h2><p>Haz clic en un brazo en la vista
 /* pulsadores, luces y cableado */
 const WIRE={list:[{f:'R1.run',t:'L1'},{f:'R1.fault',t:'L2'}],btn:[{n:'Marcha',latch:false},{n:'Paro',latch:false},{n:'Pulsador 3',latch:false},{n:'Selector 4',latch:true}]};
 const BCOL=['#2fb14f','#d93a3a','#f2c230','#2f86c8'],LCOL=['#3bdc68','#ff4b4b','#ffb02e','#46a8ff'],LNAME=['verde','roja','ámbar','azul'];const BON=[false,false,false,false],LON=[false,false,false,false];let pressB=null;
-const cp=new THREE.Group();rg.add(cp);box(0.32,0.1,0.04,mDark,0.2,-0.5,0.02,cp);
-const btnM=BCOL.map((c,i)=>{const m=new THREE.Mesh(geoC,M(c,{roughness:0.35}));m.rotation.x=PI/2;m.scale.set(0.014,0.014,0.014);m.position.set(0.2+(i-1.5)*0.07,-0.52,0.047);m.castShadow=true;m.userData.btn=i;cp.add(m);return m});
+const cp=new THREE.Group();rg.add(cp);box(0.32,0.1,0.04,mDark,0.2,0.5,0.02,cp);
+const btnM=BCOL.map((c,i)=>{const m=new THREE.Mesh(geoC,M(c,{roughness:0.35}));m.rotation.x=PI/2;m.scale.set(0.014,0.014,0.014);m.position.set(0.2+(i-1.5)*0.07,0.52,0.047);m.castShadow=true;m.userData.btn=i;cp.add(m);return m});
 const lampMat=LCOL.map(c=>new THREE.MeshStandardMaterial({color:c,emissive:c,emissiveIntensity:0,roughness:0.3,transparent:true,opacity:0.75}));
-LCOL.forEach((c,i)=>{const m=new THREE.Mesh(new THREE.SphereGeometry(0.012,20,14),lampMat[i]);m.position.set(0.2+(i-1.5)*0.07,-0.473,0.052);cp.add(m);const st=new THREE.Mesh(geoC,mBlack);st.rotation.x=PI/2;st.scale.set(0.008,0.012,0.008);st.position.set(0.2+(i-1.5)*0.07,-0.473,0.044);cp.add(st)});
+LCOL.forEach((c,i)=>{const m=new THREE.Mesh(new THREE.SphereGeometry(0.012,20,14),lampMat[i]);m.position.set(0.2+(i-1.5)*0.07,0.473,0.052);cp.add(m);const st=new THREE.Mesh(geoC,mBlack);st.rotation.x=PI/2;st.scale.set(0.008,0.012,0.008);st.position.set(0.2+(i-1.5)*0.07,0.473,0.044);cp.add(st)});
 function pressBtn(i,down){const b=WIRE.btn[i];if(b.latch){if(down)BON[i]=!BON[i]}else BON[i]=down;btnM[i].position.z=BON[i]||down&&!b.latch?0.043:0.047}
 function panelHit(e){const b=view.getBoundingClientRect(),r=new THREE.Raycaster();r.setFromCamera(new THREE.Vector2((e.clientX-b.left)/b.width*2-1,-(e.clientY-b.top)/b.height*2+1),cam);const h=r.intersectObjects(btnM)[0];if(!h)return false;pressB=h.object.userData.btn;pressBtn(pressB,true);return true}
 function panelUp(){if(pressB!=null){pressBtn(pressB,false);pressB=null}}
