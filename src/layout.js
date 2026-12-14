@@ -34,7 +34,7 @@ function setPose(u,p){p={...getPose(u),...p};p.a=wrapA(p.a);
  else{const s=u.s;Object.assign(s,{x:p.x,y:p.y,z:p.z,a:p.a});if(s.G){s.G.position.set(s.x,s.y,s.z);s.G.rotation.z=s.a}}
  boxDirty=true}
 function defPose(u){if(u.kind==='ur')return{x:0,y:0,z:0,a:0};if(u.kind==='cr5'){const B=CR5.BASE;return{x:B.x,y:B.y,z:0,a:B.a}}
- const i=MPS.ST.indexOf(u.s);return i===0?{x:0.15,y:-0.40,z:0.03,a:-PI/2}:null}
+ const s=u.s,first=MPS.ST.find(o=>o.type===s.type)===s;if(!first)return null;return s.type==='pp'?{x:0.15,y:-0.40,z:0.03,a:-PI/2}:s.type==='dist'?{x:0.15,y:-0.79,z:0.03,a:-PI/2}:null}
 // al soltar una estación: «sobre la mesa» si su centro cae en la mesa de los UR, si no, con su carro
 function fixSupport(u){if(u.kind!=='mps'||!MPS.rebuild)return;const s=u.s,on=inR(toLoc(U.CELL,s.x,s.y),UR_T),want=on?'mesa':'carro';if(s.sup===want)return;
  s.sup=want;s.z=on?U.CELL.z+0.03:0.03;MPS.rebuild(s)}

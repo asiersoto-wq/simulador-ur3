@@ -233,6 +233,29 @@ Estación (navegador)  ⇄  ws://127.0.0.1:8770  ⇄  Puente PLCSIM  ⇄  API de
 | %Q1.1 | — | L_rearme | Piloto de REARME | — |
 | %Q1.2 / %Q1.3 | — | L_Q1 / L_Q2 | Pilotos Q1 y Q2 | — |
 
+### Estación Pick&Place (8034567)
+
+Por defecto en **%IB2/%IB3** y **%QB2/%QB3** (se puede cambiar en la pestaña PLC / PROFINET). El byte del pupitre es igual que en la distribución. Ejemplo: `PickPlace_ejemplo.scl`.
+
+| Dirección | Manual | Símbolo | Significado |
+|---|---|---|---|
+| %I2.0 | I0 | B_inicio | Pieza (carcasa) al inicio de la cinta |
+| %I2.1 | I1 | B_medio | Pieza delante del separador |
+| %I2.2 | I2 | B_fin_libre | La pieza **no** está al final de la cinta |
+| %I2.3 | I3 | Sig_lista | Estación siguiente lista (*señal del simulador*) |
+| %I2.4 | I4 | Brazo_atras | Corredera retraída (sobre la rampa) |
+| %I2.5 | I5 | Brazo_delante | Corredera extendida (sobre la cinta) |
+| %I2.6 | I6 | Ventosa_arriba | Ventosa arriba |
+| %I2.7 | I7 | Pieza_aspirada | Presostato de vacío |
+| %Q2.0 | Q0 | Cinta_adelante | Cinta avanza |
+| %Q2.1 | Q1 | Cinta_atras | Cinta retrocede |
+| %Q2.2 | Q2 | Separador | Separador extendido (retiene la pieza) |
+| %Q2.3 | Q3 | Lista | Estación lista para recibir (*señal del simulador*) |
+| %Q2.4 | Q4 | Retraer_brazo | Retraer corredera (válvula biestable) |
+| %Q2.5 | Q5 | Avanzar_brazo | Avanzar corredera (válvula biestable) |
+| %Q2.6 | Q6 | Bajar_ventosa | Bajar ventosa |
+| %Q2.7 | Q7 | Vacio | Vacío |
+
 ### Paso a paso
 
 1. En TIA Portal, en la CPU 1512C-1 PN, abre las propiedades de la **DI 16/DQ 16** integrada y pon la dirección inicial de entradas y de salidas en **0**. Así valen las direcciones de Festo. Si usas otra CPU, una ET 200SP u otras direcciones, escribe las tuyas en la pestaña **PLC / PROFINET** de la estación. (Los módulos del robot UR empiezan en 200 y no se pisan.)

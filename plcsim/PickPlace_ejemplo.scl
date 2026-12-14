@@ -1,0 +1,140 @@
+// Ejemplo para TIA Portal (S7-1500) con la estación Pick&Place MPS de Festo (8034567) del simulador.
+// Hace lo mismo que el GRAFCET de ejemplo de la página (G1 modos de marcha, G2 producción) con dos variables de etapa.
+// Importar: Fuentes externas > Agregar nueva fuente externa > este archivo >
+// clic derecho > Generar bloques a partir de la fuente. Llamar desde el OB1.
+//
+// En la estación real cada estación tiene su PLC. En el simulador puedes:
+//  - usar otra instancia de PLCSIM Advanced para esta estación (pestaña PLC / PROFINET > Instancia) con las direcciones de Festo (byte 0 y 1), o
+//  - usar la misma CPU que la estación de distribución con otros bytes. Por defecto la estación Pick&Place usa %IB2/%IB3 y %QB2/%QB3:
+//
+//   "PickPlace_DB"(B_inicio := %I2.0, B_medio := %I2.1, B_fin_libre := %I2.2, Sig_lista := %I2.3,
+//                  Brazo_atras := %I2.4, Brazo_delante := %I2.5, Ventosa_arriba := %I2.6, Pieza_aspirada := %I2.7,
+//                  Marcha := %I3.0, Paro := %I3.1, Auto := %I3.2, Rearme := %I3.3, Seta := %I3.5,
+//                  Cinta_adelante => %Q2.0, Cinta_atras => %Q2.1, Separador => %Q2.2, Lista => %Q2.3,
+//                  Retraer_brazo => %Q2.4, Avanzar_brazo => %Q2.5, Bajar_ventosa => %Q2.6, Vacio => %Q2.7,
+//                  L_marcha => %Q3.0, L_rearme => %Q3.1, L_Q1 => %Q3.2, L_Q2 => %Q3.3);
+//
+// Tabla de ocupación de contactos (manual 8034663, apartado 5.2), bit dentro del byte:
+//   I0 pieza al inicio de la cinta · I1 pieza en posición intermedia · I2 la pieza NO está al final de la cinta
+//   I4 corredera retraída · I5 corredera extendida · I6 ventosa arriba · I7 pieza aspirada
+//   Q0 cinta avanza · Q1 cinta retrocede · Q2 avance del separador · Q4 retraer corredera · Q5 avanzar corredera
+//   Q6 bajar ventosa · Q7 vacío
+//   Pupitre (byte siguiente): I.0 MARCHA · I.1 PARO (NC) · I.2 llave AUTO/MAN · I.3 REARME · I.5 parada de emergencia
+//                             Q.0 piloto MARCHA · Q.1 piloto REARME · Q.2 piloto Q1 · Q.3 piloto Q2
+//   I3 «estación siguiente lista» y Q3 «lista para recibir» son señales del simulador (en el sistema real, acoplador óptico).
+FUNCTION_BLOCK "PickPlace"
+{ S7_Optimized_Access := 'TRUE' }
+VERSION : 0.1
+   VAR_INPUT
+      B_inicio : Bool;            // I0 carcasa al inicio de la cinta
+      B_medio : Bool;             // I1 carcasa delante del separador
+      B_fin_libre : Bool;         // I2 1 = no hay pieza al final (barrera de luz)
+      Sig_lista : Bool;           // I3 estación siguiente lista (simulador)
+      Brazo_atras : Bool;         // I4 corredera retraída (sobre la rampa)
+      Brazo_delante : Bool;       // I5 corredera extendida (sobre la cinta)
+      Ventosa_arriba : Bool;      // I6
+      Pieza_aspirada : Bool;      // I7 presostato de vacío
+      Marcha : Bool;              // pupitre .0
+      Paro : Bool;                // pupitre .1 NC: FALSE = pulsado
+      Auto : Bool;                // pupitre .2 TRUE = automático
+      Rearme : Bool;              // pupitre .3
+      Seta : Bool;                // pupitre .5 TRUE = desenclavada
+   END_VAR
+   VAR_OUTPUT
+      Cinta_adelante : Bool;      // Q0
+      Cinta_atras : Bool;         // Q1
+      Separador : Bool;           // Q2 extendido = retiene la carcasa
+      Lista : Bool;               // Q3 lista para recibir (simulador)
+      Retraer_brazo : Bool;       // Q4 (electroválvula biestable)
+      Avanzar_brazo : Bool;       // Q5
+      Bajar_ventosa : Bool;       // Q6
+      Vacio : Bool;               // Q7
+      L_marcha : Bool;
+      L_rearme : Bool;
+      L_Q1 : Bool;
+      L_Q2 : Bool;
+      Etapa_G1 : Int;
+      Etapa_G2 : Int;
+   END_VAR
+   VAR
+      G1 : Int;                   // 0 esperando rearme · 1 rearme · 2 preparada · 3 ciclo
+      G2 : Int := 10;             // 10 reposo … 20 entregar (como el GRAFCET de la página)
+      T_X1 : TON_TIME;
+      T_X15 : TON_TIME;
+      T_X16 : TON_TIME;
+      T_X20 : TON_TIME;
+      F_Marcha : R_TRIG;
+      F_Rearme : R_TRIG;
+   END_VAR
+
+BEGIN
+	#F_Marcha(CLK := #Marcha);
+	#F_Rearme(CLK := #Rearme);
+	#T_X1(IN := #G1 = 1, PT := T#1S);
+	#T_X15(IN := #G2 = 15, PT := T#500MS);
+	#T_X16(IN := #G2 = 16, PT := T#300MS);
+	#T_X20(IN := #G2 = 20, PT := T#1S);
+
+	// ---- G1: modos de marcha
+	IF NOT #Seta THEN
+	    #G1 := 0;
+	ELSE
+	    CASE #G1 OF
+	        0:
+	            IF #F_Rearme.Q THEN
+	                #G1 := 1;
+	            END_IF;
+	        1:
+	            IF #Brazo_atras AND #Ventosa_arriba AND NOT #Pieza_aspirada AND #T_X1.Q THEN
+	                #G1 := 2;
+	            END_IF;
+	        2:
+	            IF #F_Marcha.Q THEN
+	                #G1 := 3;
+	            END_IF;
+	        3:
+	            IF NOT #Paro OR (NOT #Auto AND #G2 = 19) THEN
+	                #G1 := 2;
+	            END_IF;
+	    END_CASE;
+	END_IF;
+
+	// ---- G2: producción (forzado a 10 en las etapas 0 y 1 de G1)
+	IF #G1 <= 1 THEN
+	    #G2 := 10;
+	ELSE
+	    CASE #G2 OF
+	        10: IF #G1 = 3 AND #B_inicio THEN #G2 := 11; END_IF;           // llega una carcasa
+	        11: IF #B_medio THEN #G2 := 12; END_IF;                        // está en el separador
+	        12: IF #Pieza_aspirada THEN #G2 := 13; END_IF;                 // inserto cogido
+	        13: IF #Ventosa_arriba THEN #G2 := 14; END_IF;
+	        14: IF #Brazo_delante THEN #G2 := 15; END_IF;                  // sobre la carcasa
+	        15: IF #T_X15.Q THEN #G2 := 16; END_IF;                        // ventosa abajo
+	        16: IF #T_X16.Q THEN #G2 := 17; END_IF;                        // vacío quitado: inserto dentro
+	        17: IF #Ventosa_arriba THEN #G2 := 18; END_IF;
+	        18: IF NOT #B_fin_libre AND #Brazo_atras THEN #G2 := 19; END_IF;
+	        19: IF #Sig_lista THEN
+	                #G2 := 20;
+	            ELSIF #B_fin_libre THEN                                    // la han retirado
+	                #G2 := 10;
+	            END_IF;
+	        20: IF #B_fin_libre AND #T_X20.Q THEN #G2 := 10; END_IF;
+	    END_CASE;
+	END_IF;
+
+	// ---- acciones
+	#Separador := #G2 >= 10 AND #G2 <= 17;
+	#Lista := #G2 = 10 AND NOT #B_inicio;
+	#Cinta_adelante := #G2 = 11 OR #G2 = 18 OR #G2 = 20;
+	#Cinta_atras := FALSE;
+	#Bajar_ventosa := #G2 = 12 OR #G2 = 15 OR #G2 = 16;
+	#Vacio := #G2 >= 12 AND #G2 <= 15;
+	#Avanzar_brazo := #G2 = 14;
+	#Retraer_brazo := #G1 = 1 OR #G2 = 18;
+	#L_rearme := #G1 = 0;
+	#L_marcha := #G1 = 2;
+	#L_Q1 := FALSE;
+	#L_Q2 := FALSE;
+	#Etapa_G1 := #G1;
+	#Etapa_G2 := #G2;
+END_FUNCTION_BLOCK
