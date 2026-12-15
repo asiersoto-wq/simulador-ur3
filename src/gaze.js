@@ -75,7 +75,7 @@ const GAZE=(()=>{
  <label><span>Seguimiento</span><select id="gzSrc"><option value="head">Giro de la cabeza (recomendado)</option><option value="eyes">Movimiento de los ojos</option><option value="mouse">Puntero (ratón de cabeza, eye tracker o ratón)</option></select><span></span></label>
  <label><span>Robot</span><select id="gzRb"><option value="sim">Simulador</option><option value="real">UR3 real o URSim (puente)</option></select><span></span></label>
  <div id="gzRr" class="gzset" hidden><label><span>Dirección del puente</span><input type="text" id="gzUrl" spellcheck="false"><span></span></label><div class="gzst notr" id="gzRs"></div><div class="gzb"><button class="btn" id="gzRun">Arrancar el programa del robot</button></div>
- <p class="gzn">Abre en este ordenador el puente <code>robot/puente_mirada.py</code> del repositorio (<code>python puente_mirada.py --robot IP_DEL_ROBOT</code>). El robot real se ve en la vista 3D; las direcciones son las de la vista, así que gírala para que coincida con lo que ve el alumno. La velocidad la limita también el puente.</p></div>
+ <p class="gzn">Descarga y abre en este ordenador el <a href="https://github.com/asiersoto-wq/simulador-ur3/releases/download/mirada-latest/PuenteMirada.exe" target="_blank" rel="noopener">Puente de mirada (PuenteMirada.exe)</a>, escribe la IP del robot y pulsa «Iniciar puente»; no necesita Python. El robot real se ve en la vista 3D; las direcciones son las de la vista, así que gírala para que coincida con lo que ve el alumno. La velocidad la limita también el puente.</p></div>
  <label><span>Seleccionar con</span><select id="gzSel"><option value="dwell">Mirada fija (permanencia)</option><option value="blink">Parpadeo largo</option></select><span></span></label>
  <label><span>Tiempo de permanencia</span><input type="range" id="gzDw" min="0.4" max="3" step="0.1"><output id="gzDwO"></output></label>
  <label><span>Zona de descanso</span><input type="range" id="gzDz" min="0.2" max="0.5" step="0.02"><output id="gzDzO"></output></label>
@@ -185,7 +185,7 @@ const GAZE=(()=>{
   ws.onclose=()=>{RB.ws=null;RB.conn=RB.robot=false;RB.q=null;stopJog();rbUi()};
   ws.onmessage=e=>{let m;try{m=JSON.parse(e.data)}catch{return}if(m.t!=='estado')return;const was=RB.robot;RB.robot=!!m.robot;RB.msg=String(m.msg||'');
    if(Array.isArray(m.q)&&m.q.length===6&&m.q.every(Number.isFinite)&&C.rob==='real'){RB.q=m.q;U.ui();if(!U.mo&&!U.S.running)U.setQ(m.q,false)}if(was!==RB.robot)rbUi()}}
- function rbUi(){const r=$g('gzRr');if(!r)return;r.hidden=C.rob!=='real';const t=!RB.conn?'Sin conexión con el puente de mirada (puente_mirada.py)':RB.robot?'Puente conectado · robot real conectado':'Puente conectado · esperando al programa del robot';
+ function rbUi(){const r=$g('gzRr');if(!r)return;r.hidden=C.rob!=='real';const t=!RB.conn?'Sin conexión con el Puente de mirada (PuenteMirada.exe)':RB.robot?'Puente conectado · robot real conectado':'Puente conectado · esperando al programa del robot';
   const e=$g('gzRs');e.textContent=tr(t);e.className='gzst notr '+(RB.robot?'ok':'bad');$g('gzRun').disabled=!RB.conn||RB.robot}
  setInterval(()=>{if(C.rob==='real'&&!RB.ws)rbTick()},2000);
  function rbVel(j){const k=j.a%3,d=U.viewAx()[k],sp=SPD[C.lvl];const v=[0,0,0,0,0,0];
@@ -213,7 +213,7 @@ const GAZE=(()=>{
    G.board=true;G.locked=false;G.hov=null;G.armed=false;renderBoard();$g('gzB').hidden=false;$g('gzCur').hidden=false;$g('gzP').classList.add('mini');
    $g('gzEnd').hidden=false;$g('gzSet').hidden=false;$g('gzCam').hidden=true;U.log('Control por mirada: tablero activado')}
   else{stopJog();G.board=false;$g('gzP').style.top='';const st=$g('stage');if(st&&G.stPar){G.stPar.appendChild(st);st.hidden=G.stHid;G.stPar=null;$g('gzStage').hidden=true}$g('gzB').hidden=true;$g('gzCur').hidden=true;$g('gzP').classList.remove('mini');$g('gzEnd').hidden=true;$g('gzSet').hidden=true;$g('gzCam').hidden=false}}
- function robotBlock(){if(C.rob==='real'){return!RB.conn?'Sin conexión con el puente de mirada (puente_mirada.py)':!RB.robot?'El robot real no está conectado al puente: arranca su programa':''}if(window.LAYOUT&&LAYOUT.isOpen||window.CR5&&CR5.isOpen||window.MPS&&MPS.isOpen)return'Abre el entorno del UR3';
+ function robotBlock(){if(C.rob==='real'){return!RB.conn?'Sin conexión con el Puente de mirada (PuenteMirada.exe)':!RB.robot?'El robot real no está conectado al puente: arranca su programa':''}if(window.LAYOUT&&LAYOUT.isOpen||window.CR5&&CR5.isOpen||window.MPS&&MPS.isOpen)return'Abre el entorno del UR3';
   U.ui();if(U.S.estop)return'Parada de emergencia activa';if(U.S.sgStop)return'Parada de protección activa';
   if(!U.S.power)return'El robot está apagado: enciéndelo e inícialo (botón rojo de abajo a la izquierda)';if(U.S.running)return'Hay un programa en ejecución';return''}
  function hit(c){if(!c)return null;const a=(1-C.dz)/2,col=v=>v<a?0:v<a+C.dz?1:2,x=col(c[0]),y=col(c[1]);return Object.keys(POS).find(k=>POS[k][0]===x&&POS[k][1]===y)}

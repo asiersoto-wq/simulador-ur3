@@ -21,8 +21,13 @@ navegador (simulador)  --WebSocket 8780-->  puente_mirada.py  <--TCP 50010--  pr
   alumno desde su sitio antes de empezar.
 
 ## Puesta en marcha
-1. Instala Python 3 y la librería: `pip install websockets`
-2. Conecta el ordenador a la red del robot y arranca el puente:
+1. Descarga **[PuenteMirada.exe](https://github.com/asiersoto-wq/simulador-ur3/releases/download/mirada-latest/PuenteMirada.exe)**
+   (Windows, no necesita Python) y ábrelo. Si Windows avisa de que la aplicación no es conocida: «Más información» >
+   «Ejecutar de todas formas». Si el cortafuegos pregunta, permite las redes privadas: el robot se conecta al ordenador.
+   En la ventana: IP del robot, velocidad máxima, salida de la pinza, cómo se arranca el programa del robot (punto 3)
+   y «Iniciar puente». Las luces Simulador y Robot se ponen en verde cuando todo está conectado. Está en castellano,
+   inglés y euskera y guarda los ajustes en `%APPDATA%\PuenteMirada`.
+2. Con Python (cualquier sistema), en lugar del .exe: `pip install websockets` y
    ```
    python puente_mirada.py --robot 192.168.0.2
    ```
@@ -31,9 +36,9 @@ navegador (simulador)  --WebSocket 8780-->  puente_mirada.py  <--TCP 50010--  pr
 3. Arranca el programa en el robot. Puedes hacerlo de dos formas:
    - **Automática**: el puente envía el programa al puerto 30002 al arrancar, o al pulsar «Arrancar el programa del robot» en el panel.
      En un e-Series hay que activar antes *Ajustes > Sistema > Control remoto* y poner el robot en modo **Remoto**.
-   - **Manual** (modo Local, recomendado en clase): el puente guarda el programa en `mirada.script`. Cópialo al robot
-     con un USB, crea un programa con un nodo **Script** (Archivo) que lo cargue y pulsa Play en el robot. Arranca el
-     puente con `--no-enviar`.
+   - **Manual** (modo Local, recomendado en clase): guarda el programa con «Guardar mirada.script…» (o el que deja
+     `puente_mirada.py` junto a él). Cópialo al robot con un USB, crea un programa con un nodo **Script** (Archivo) que
+     lo cargue e inicia el puente; después pulsa Play en el robot. Con Python, arranca el puente con `--no-enviar`.
 4. En el simulador: «Mirada» > Robot: **UR3 real o URSim (puente)**. El panel tiene que mostrar «Puente conectado ·
    robot real conectado». Después: activar cámara, calibrar y «Empezar a mover».
 

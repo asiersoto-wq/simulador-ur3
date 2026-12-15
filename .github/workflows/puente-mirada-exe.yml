@@ -1,0 +1,68 @@
+# Compila el Puente de mirada (robot/puente_mirada_gui.py) como PuenteMirada.exe para Windows,
+# lo prueba y lo publica en la release "mirada-latest":
+#   https://github.com/asiersoto-wq/simulador-ur3/releases/download/mirada-latest/PuenteMirada.exe
+name: Puente de mirada (.exe para Windows)
+
+on:
+  push:
+    branches: [main]
+    paths: ['robot/**', '.github/workflows/puente-mirada-exe.yml']
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+concurrency:
+  group: puente-mirada-exe
+  cancel-in-progress: true
+
+jobs:
+  exe:
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+          architecture: x64
+
+      - name: Instalar dependencias
+        run: |
+          python -m pip install --upgrade pip
+          pip install -r robot/requirements.txt pyinstaller==6.22.3
+
+      - name: Compilar PuenteMirada.exe
+        working-directory: robot
+        run: >
+          pyinstaller --noconfirm --clean --onefile --windowed
+          --name PuenteMirada --icon mirada.ico --add-data "mirada.ico;."
+          --collect-submodules websockets
+          puente_mirada_gui.py
+
+      - name: Probar el .exe (robot de prueba, tope de velocidad, watchdog)
+        working-directory: robot
+        shell: pwsh
+        run: |
+          $p = Start-Process -FilePath dist\PuenteMirada.exe -ArgumentList '--autotest','autotest.txt' -Wait -PassThru
+          Get-Content autotest.txt
+          if ($p.ExitCode -ne 0) { throw "La prueba del .exe falló ($($p.ExitCode))" }
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: PuenteMirada
+          path: robot/dist/PuenteMirada.exe
+
+      - name: Publicar en la release mirada-latest
+        if: github.ref == 'refs/heads/main'
+        shell: bash
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          NOTES="Puente de mirada para Windows: deja que el control por mirada del simulador UR3 mueva el UR3 real o URSim. No necesita Python. Descarga PuenteMirada.exe y ábrelo. Instrucciones y seguridad: https://github.com/${{ github.repository }}/blob/main/robot/README.md (versión compilada de ${GITHUB_SHA::7})"
+          if gh release view mirada-latest >/dev/null 2>&1; then
+            gh release edit mirada-latest --notes "$NOTES"
+          else
+            gh release create mirada-latest --title "Puente de mirada (Windows)" --notes "$NOTES" --target "$GITHUB_SHA"
+          fi
+          gh release upload mirada-latest robot/dist/PuenteMirada.exe --clobber

@@ -77,8 +77,9 @@ def ip_hacia(robot):
 
 
 class Puente:
-    def __init__(self, a, log=print):
-        self.a, self.log = a, log
+    def __init__(self, a, log=print, on_change=None):
+        self.a, self.log, self.on_change = a, log, on_change
+        self.prog_err = ''
         self.clientes = set()
         self.vel = [0.0] * 6
         self.vel_t = 0.0
@@ -133,11 +134,12 @@ class Puente:
         try:
             with socket.create_connection((self.a.robot, 30002), 3) as s:
                 s.sendall(prog.encode())
+            self.prog_err = ''
             self.log('Programa enviado al robot %s (escuchando en %s:%d)' % (self.a.robot, ip, self.a.puerto_robot))
             return True
         except OSError as e:
-            self.msg = 'No se puede enviar el programa al robot %s: %s' % (self.a.robot, e)
-            self.log(self.msg)
+            self.prog_err = str(e)
+            self.log('No se puede enviar el programa al robot %s: %s' % (self.a.robot, e))
             return False
 
     def parar_robot(self):
@@ -149,7 +151,15 @@ class Puente:
             pass
 
     # ---------- navegador ----------
+    def cambio(self):
+        if self.on_change:
+            try:
+                self.on_change({'robot': bool(self.robot), 'web': len(self.clientes), 'msg': self.msg, 'err': self.prog_err})
+            except Exception:
+                pass
+
     async def estado(self):
+        self.cambio()
         m = json.dumps({'t': 'estado', 'robot': bool(self.robot), 'q': self.q, 'msg': self.msg,
                         'vmax': self.a.vmax, 'wmax': self.a.wmax})
         for ws in list(self.clientes):
@@ -187,6 +197,8 @@ class Puente:
                     if not self.robot:
                         self.enviar_programa()
                         await self.estado()
+        except Exception:
+            pass  # conexión cerrada de golpe (pestaña cerrada, red caída)
         finally:
             self.clientes.discard(ws)
             self.vel = [0.0] * 6
@@ -198,26 +210,68 @@ class Puente:
             await self.estado()
 
 
-async def main(a, log=print):
+async def serve(a, log=print, on_change=None, stop=None):
+    """Arranca el puente y lo mantiene hasta que se active 'stop' (asyncio.Event) o se cancele."""
     import websockets
-    p = Puente(a, log)
-    srv_robot = await asyncio.start_server(p.con_robot, '0.0.0.0', a.puerto_robot)
+    p = Puente(a, log, on_change)
+    try:
+        srv_robot = await asyncio.start_server(p.con_robot, '0.0.0.0', a.puerto_robot)
+    except OSError as e:
+        raise PuenteError('port_busy', 'No se puede abrir el puerto %d (¿hay otro puente abierto?): %s' % (a.puerto_robot, e), port=a.puerto_robot)
     origins = None if a.cualquier_origen else ORIGENES
-    srv_web = await websockets.serve(p.con_web, '127.0.0.1', a.puerto, origins=origins)
+    try:
+        srv_web = await websockets.serve(p.con_web, '127.0.0.1', a.puerto, origins=origins)
+    except OSError as e:
+        srv_robot.close()
+        raise PuenteError('port_busy', 'No se puede abrir el puerto %d (¿hay otro puente abierto?): %s' % (a.puerto, e), port=a.puerto)
     ip = a.ip_pc or ip_hacia(a.robot)
     log('Puente de mirada: simulador en ws://127.0.0.1:%d, robot %s, este ordenador %s:%d' % (a.puerto, a.robot, ip, a.puerto_robot))
     log('Velocidad máxima %.3f m/s y %.2f rad/s; el robot para si no hay órdenes en %.1f s' % (a.vmax, a.wmax, a.watchdog))
-    with open(a.guardar_script, 'w', encoding='utf-8') as f:
-        # en un nodo Script (Archivo) el contenido se inserta tal cual: hay que llamar a la función
-        f.write(script(ip, a.puerto_robot, a.pinza, a.acel) + 'control_mirada()\n')
-    log('Programa del robot guardado en %s (para cargarlo a mano en un nodo Script)' % os.path.abspath(a.guardar_script))
+    if a.guardar_script:
+        try:
+            with open(a.guardar_script, 'w', encoding='utf-8') as f:
+                # en un nodo Script (Archivo) el contenido se inserta tal cual: hay que llamar a la función
+                f.write(script(ip, a.puerto_robot, a.pinza, a.acel) + 'control_mirada()\n')
+            log('Programa del robot guardado en %s (para cargarlo a mano en un nodo Script)' % os.path.abspath(a.guardar_script))
+        except OSError as e:
+            log('No se puede guardar %s: %s' % (a.guardar_script, e))
+    p.cambio()
     if not a.no_enviar:
         p.enviar_programa()
+        p.cambio()
+    lat = asyncio.ensure_future(p.latido())
     try:
-        await p.latido()
+        if stop is None:
+            await lat
+        else:
+            await stop.wait()
     finally:
+        lat.cancel()
+        p.vel = [0.0] * 6
+        if p.robot:
+            p.parar_robot()
+            try:
+                p.robot[1].close()
+            except Exception:
+                pass
         srv_robot.close()
         srv_web.close()
+        try:
+            await srv_web.wait_closed()
+        except Exception:
+            pass
+        log('Puente parado')
+
+
+class PuenteError(Exception):
+    def __init__(self, code, msg, **kw):
+        Exception.__init__(self, msg)
+        self.code, self.kw = code, kw
+
+
+def script_archivo(a):
+    """Texto de mirada.script para un nodo Script (Archivo) del robot."""
+    return script(a.ip_pc or ip_hacia(a.robot), a.puerto_robot, a.pinza, a.acel) + 'control_mirada()\n'
 
 
 def args(argv=None):
@@ -245,6 +299,6 @@ def args(argv=None):
 
 if __name__ == '__main__':
     try:
-        asyncio.run(main(args()))
+        asyncio.run(serve(args()))
     except KeyboardInterrupt:
         print('Puente parado')

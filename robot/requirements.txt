@@ -1,0 +1,2 @@
+# Para usar el puente con Python (en el aula basta con PuenteMirada.exe)
+websockets==17.4
