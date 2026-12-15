@@ -88,7 +88,19 @@ I18N.load({
 "Mira una flecha y haz un parpadeo largo": "Look at an arrow and make a long blink",
 "Moviendo: *": "Moving: *",
 "Tablero activo": "Board active",
-"Control por mirada: tablero activado": "Gaze control: board on"
+"Control por mirada: tablero activado": "Gaze control: board on",
+"Simulador": "Simulator",
+"UR3 real o URSim (puente)": "Real UR3 or URSim (bridge)",
+"Dirección del puente": "Bridge address",
+"Arrancar el programa del robot": "Start the robot program",
+"Abre en este ordenador el puente": "On this computer, open the bridge",
+"del repositorio (": "from the repository (",
+"). El robot real se ve en la vista 3D; las direcciones son las de la vista, así que gírala para que coincida con lo que ve el alumno. La velocidad la limita también el puente.": "). The real robot is shown in the 3D view; directions follow the view, so turn it to match what the student sees. The bridge also limits the speed.",
+"Sin conexión con el puente de mirada (puente_mirada.py)": "No connection to the gaze bridge (puente_mirada.py)",
+"El robot real no está conectado al puente: arranca su programa": "The real robot is not connected to the bridge: start its program",
+"Dirección no válida": "Invalid address",
+"Puente conectado · robot real conectado": "Bridge connected · real robot connected",
+"Puente conectado · esperando al programa del robot": "Bridge connected · waiting for the robot program"
 },
 "eu": {
 "Control por mirada (webcam)": "Begirada bidezko kontrola (web-kamera)",
@@ -178,6 +190,18 @@ I18N.load({
 "Mira una flecha y haz un parpadeo largo": "Begiratu gezi bati eta egin kliska luze bat",
 "Moviendo: *": "Mugitzen: *",
 "Tablero activo": "Taula aktibo",
-"Control por mirada: tablero activado": "Begirada bidezko kontrola: taula aktibatuta"
+"Control por mirada: tablero activado": "Begirada bidezko kontrola: taula aktibatuta",
+"Simulador": "Simulagailua",
+"UR3 real o URSim (puente)": "Benetako UR3a edo URSim (zubia)",
+"Dirección del puente": "Zubiaren helbidea",
+"Arrancar el programa del robot": "Abiarazi robotaren programa",
+"Abre en este ordenador el puente": "Ireki ordenagailu honetan zubia",
+"del repositorio (": "(biltegikoa) (",
+"). El robot real se ve en la vista 3D; las direcciones son las de la vista, así que gírala para que coincida con lo que ve el alumno. La velocidad la limita también el puente.": "). Benetako robota 3D ikuspegian ikusten da; norabideak ikuspegiarenak dira, beraz biratu ikasleak ikusten duenarekin bat etor dadin. Zubiak ere mugatzen du abiadura.",
+"Sin conexión con el puente de mirada (puente_mirada.py)": "Ez dago konexiorik begirada-zubiarekin (puente_mirada.py)",
+"El robot real no está conectado al puente: arranca su programa": "Benetako robota ez dago zubira konektatuta: abiarazi bere programa",
+"Dirección no válida": "Helbide baliogabea",
+"Puente conectado · robot real conectado": "Zubia konektatuta · benetako robota konektatuta",
+"Puente conectado · esperando al programa del robot": "Zubia konektatuta · robotaren programaren zain"
 }
 });

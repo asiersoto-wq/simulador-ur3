@@ -61,6 +61,7 @@ Simulador 3D en el navegador de un robot colaborativo UR3 con una cámara Roboti
   - **Tablero de 3×3 casillas** a pantalla completa sobre la vista 3D: el centro es la **zona de descanso** (tamaño ajustable) y alrededor están las flechas de jog cartesiano en la característica Vista (tres modos: mover en horizontal; subir, bajar y girar; inclinar la herramienta) y cuatro acciones en las esquinas (cambiar modo, abrir/cerrar pinza, velocidad 15/35/70 mm/s, bloquear el tablero).
   - **Selección** por permanencia de la mirada (0,4–3 s, con un anillo que se va llenando) o por **parpadeo largo** (0,35–2 s; los parpadeos normales no cuentan). Suavizado y umbral de ojos cerrados ajustables.
   - **Paro**: el robot solo se mueve mientras se mira la flecha; para al apartar la mirada, al cerrar los ojos más de 0,25 s, si la cámara deja de ver la cara, con Esc, al cambiar de ventana o si el bucle de seguimiento se detiene (cada orden de jog caduca a los 0,3 s). Respeta el estado del robot (apagado, paradas de emergencia y de protección, programa en ejecución) y el modo Manual.
+  - **Robot real o URSim** (opción «Robot» del panel): el puente `robot/puente_mirada.py` pasa la velocidad al robot con `speedl` y la vista 3D muestra la posición real. Probado en URSim 5.26; instrucciones y seguridad en `robot/README.md`.
   - Necesita la página de GitHub Pages (https) o el `index.html` descargado y abierto en Chrome/Edge: dentro de Claude no se puede usar la cámara.
 
 ## Limitaciones

@@ -1522,7 +1522,19 @@ I18N.load({
 "Mira una flecha y haz un parpadeo largo": "Look at an arrow and make a long blink",
 "Moviendo: *": "Moving: *",
 "Tablero activo": "Board active",
-"Control por mirada: tablero activado": "Gaze control: board on"
+"Control por mirada: tablero activado": "Gaze control: board on",
+"Simulador": "Simulator",
+"UR3 real o URSim (puente)": "Real UR3 or URSim (bridge)",
+"Dirección del puente": "Bridge address",
+"Arrancar el programa del robot": "Start the robot program",
+"Abre en este ordenador el puente": "On this computer, open the bridge",
+"del repositorio (": "from the repository (",
+"). El robot real se ve en la vista 3D; las direcciones son las de la vista, así que gírala para que coincida con lo que ve el alumno. La velocidad la limita también el puente.": "). The real robot is shown in the 3D view; directions follow the view, so turn it to match what the student sees. The bridge also limits the speed.",
+"Sin conexión con el puente de mirada (puente_mirada.py)": "No connection to the gaze bridge (puente_mirada.py)",
+"El robot real no está conectado al puente: arranca su programa": "The real robot is not connected to the bridge: start its program",
+"Dirección no válida": "Invalid address",
+"Puente conectado · robot real conectado": "Bridge connected · real robot connected",
+"Puente conectado · esperando al programa del robot": "Bridge connected · waiting for the robot program"
 },
 "eu": {
 "Control por mirada (webcam)": "Begirada bidezko kontrola (web-kamera)",
@@ -1612,7 +1624,19 @@ I18N.load({
 "Mira una flecha y haz un parpadeo largo": "Begiratu gezi bati eta egin kliska luze bat",
 "Moviendo: *": "Mugitzen: *",
 "Tablero activo": "Taula aktibo",
-"Control por mirada: tablero activado": "Begirada bidezko kontrola: taula aktibatuta"
+"Control por mirada: tablero activado": "Begirada bidezko kontrola: taula aktibatuta",
+"Simulador": "Simulagailua",
+"UR3 real o URSim (puente)": "Benetako UR3a edo URSim (zubia)",
+"Dirección del puente": "Zubiaren helbidea",
+"Arrancar el programa del robot": "Abiarazi robotaren programa",
+"Abre en este ordenador el puente": "Ireki ordenagailu honetan zubia",
+"del repositorio (": "(biltegikoa) (",
+"). El robot real se ve en la vista 3D; las direcciones son las de la vista, así que gírala para que coincida con lo que ve el alumno. La velocidad la limita también el puente.": "). Benetako robota 3D ikuspegian ikusten da; norabideak ikuspegiarenak dira, beraz biratu ikasleak ikusten duenarekin bat etor dadin. Zubiak ere mugatzen du abiadura.",
+"Sin conexión con el puente de mirada (puente_mirada.py)": "Ez dago konexiorik begirada-zubiarekin (puente_mirada.py)",
+"El robot real no está conectado al puente: arranca su programa": "Benetako robota ez dago zubira konektatuta: abiarazi bere programa",
+"Dirección no válida": "Helbide baliogabea",
+"Puente conectado · robot real conectado": "Zubia konektatuta · benetako robota konektatuta",
+"Puente conectado · esperando al programa del robot": "Zubia konektatuta · robotaren programaren zain"
 }
 });
 {
@@ -3665,7 +3689,7 @@ if(!SH.parts.length&&!localStorage.getItem('ur3sim.v2'))SH.parts=DEF_PARTS.map((
 buildFields();scPlace();activate(UIR);setQ(S.q||READY,false);renderTree();renderInst();renderRSel();bg();applyCam();setRT('gfx');
 log('Listo. Pulsa ▶ en la barra inferior para ejecutar el ejemplo: Cam Locate coge las tres piezas y las deja en el palé.');
 $('#langSel').value=I18N.lang;$('#langSel').onchange=e=>I18N.set(e.target.value);$('#mB').addEventListener('change',e=>{if(e.target.id==='prefLang')I18N.set(e.target.value)});I18N.start();if(I18N.lang!=='es')I18N.set(I18N.lang);
-window.UR3SIM={get DL(){return DL},ui:()=>activate(UIR),get mo(){return mo},manual:f=>manual(f),log:(m,c)=>log(m,c),I18N,scene,rg,wg,cellM,setCell,get CELL(){return{...CELL}},get ROBOTS(){return ROBOTS},selectRobot:r=>selectRobot(r),noPick:[floorM,fGrid],baseM:r=>baseM(r||CUR),gripper:c=>gripper(c),heldM:id=>{const r=ROBOTS.find(r=>r.heldId===id);return r&&r.heldM?K.mul(cellM(),r.heldM):null},renderRSel,urLinks:()=>ROBOTS.flatMap(r=>(r===CUR?LINKS:r.v&&r.v.LINKS)||[]),save:()=>save(),run:(...a)=>run(...a),setPw:v=>setPw(v),moveJ:(...a)=>moveJ(...a),moveL:(...a)=>moveL(...a),K,check,get FK(){return FK},get root(){return root},mk,urpXml,gzipBytes,zipFiles,urscript,renderTree,get LOG(){return LOG},get V(){return V},get S(){return S},palSeq,urpImport,adopt,down,ikAny,setQ,READY};
+window.UR3SIM={get DL(){return DL},ui:()=>activate(UIR),viewAx:()=>viewAx(),get mo(){return mo},manual:f=>manual(f),log:(m,c)=>log(m,c),I18N,scene,rg,wg,cellM,setCell,get CELL(){return{...CELL}},get ROBOTS(){return ROBOTS},selectRobot:r=>selectRobot(r),noPick:[floorM,fGrid],baseM:r=>baseM(r||CUR),gripper:c=>gripper(c),heldM:id=>{const r=ROBOTS.find(r=>r.heldId===id);return r&&r.heldM?K.mul(cellM(),r.heldM):null},renderRSel,urLinks:()=>ROBOTS.flatMap(r=>(r===CUR?LINKS:r.v&&r.v.LINKS)||[]),save:()=>save(),run:(...a)=>run(...a),setPw:v=>setPw(v),moveJ:(...a)=>moveJ(...a),moveL:(...a)=>moveL(...a),K,check,get FK(){return FK},get root(){return root},mk,urpXml,gzipBytes,zipFiles,urscript,renderTree,get LOG(){return LOG},get V(){return V},get S(){return S},palSeq,urpImport,adopt,down,ikAny,setQ,READY};
 requestAnimationFrame(frame);
 setTimeout(gsDlg,300);
 }
@@ -6321,7 +6345,7 @@ const GAZE=(()=>{
  const U=window.UR3SIM;if(!U)return null;
  const VER='1.4.0',O=window.GAZE_URLS||{},CDN=O.cdn||`https://cdn.jsdelivr.net/npm/@mediapipe/tasks-vision@${VER}`,
   MODEL=O.model||'https://storage.googleapis.com/mediapipe-models/face_landmarker/face_landmarker/float16/1/face_landmarker.task',KEY='ur3sim.gaze';
- const DEF={src:'head',sel:'dwell',dwell:1.2,dz:0.36,smooth:0.5,lvl:0,bl:0.5,cal:{}};
+ const DEF={rob:'sim',url:'ws://127.0.0.1:8780',src:'head',sel:'dwell',dwell:1.2,dz:0.36,smooth:0.5,lvl:0,bl:0.5,cal:{}};
  let C=Object.assign({},DEF);try{Object.assign(C,JSON.parse(localStorage.getItem(KEY)||'{}'))}catch{}if(!C.cal||typeof C.cal!=='object')C.cal={};
  const save=()=>{try{localStorage.setItem(KEY,JSON.stringify(C))}catch{}};
  const SPD=[15,35,70],SPDN=['Lenta','Media','Rápida'];
@@ -6347,7 +6371,7 @@ const GAZE=(()=>{
 .gzp .gzb{display:flex;flex-wrap:wrap;gap:6px}.gzp .gzb .btn{flex:1 1 auto;min-height:40px;padding:4px 10px}
 .gzp label{display:grid;grid-template-columns:150px 1fr auto;align-items:center;gap:6px}
 .gzp label output{min-width:44px;text-align:right;color:var(--mut)}
-.gzp select,.gzp input[type=range]{width:100%}
+.gzp select,.gzp input[type=range],.gzp input[type=text]{width:100%}
 .gzp .gzset{display:flex;flex-direction:column;gap:8px}
 .gzstg{position:fixed;inset:0;z-index:999;background:var(--bg)}
 .gzp .gzn{color:var(--mut);font-size:12.5px;line-height:1.4;margin:0}
@@ -6384,6 +6408,9 @@ const GAZE=(()=>{
  <div class="gzb"><button class="btn pri" id="gzCam">Activar cámara</button><button class="btn gzfull" id="gzCal">Calibrar</button><button class="btn" id="gzCtr" title="Toma la posición actual como centro">Recentrar</button><button class="btn pri gzfull" id="gzGo">Empezar a mover</button><button class="btn dan" id="gzEnd" hidden>Salir (Esc)</button><button class="btn" id="gzSet" hidden>Ajustes</button></div>
  <div class="gzfull gzset">
  <label><span>Seguimiento</span><select id="gzSrc"><option value="head">Giro de la cabeza (recomendado)</option><option value="eyes">Movimiento de los ojos</option><option value="mouse">Puntero (ratón de cabeza, eye tracker o ratón)</option></select><span></span></label>
+ <label><span>Robot</span><select id="gzRb"><option value="sim">Simulador</option><option value="real">UR3 real o URSim (puente)</option></select><span></span></label>
+ <div id="gzRr" class="gzset" hidden><label><span>Dirección del puente</span><input type="text" id="gzUrl" spellcheck="false"><span></span></label><div class="gzst notr" id="gzRs"></div><div class="gzb"><button class="btn" id="gzRun">Arrancar el programa del robot</button></div>
+ <p class="gzn">Abre en este ordenador el puente <code>robot/puente_mirada.py</code> del repositorio (<code>python puente_mirada.py --robot IP_DEL_ROBOT</code>). El robot real se ve en la vista 3D; las direcciones son las de la vista, así que gírala para que coincida con lo que ve el alumno. La velocidad la limita también el puente.</p></div>
  <label><span>Seleccionar con</span><select id="gzSel"><option value="dwell">Mirada fija (permanencia)</option><option value="blink">Parpadeo largo</option></select><span></span></label>
  <label><span>Tiempo de permanencia</span><input type="range" id="gzDw" min="0.4" max="3" step="0.1"><output id="gzDwO"></output></label>
  <label><span>Zona de descanso</span><input type="range" id="gzDz" min="0.2" max="0.5" step="0.02"><output id="gzDzO"></output></label>
@@ -6399,9 +6426,9 @@ const GAZE=(()=>{
   const cl=document.createElement('div');cl.className='gzcal';cl.id='gzK';cl.hidden=true;cl.innerHTML='<div class="gzdot" id="gzKd"><i></i></div><p id="gzKt" class="notr"></p><button class="btn" id="gzKx">Cancelar</button>';document.body.appendChild(cl);
   $g('gzX').onclick=()=>toggle(false);$g('gzCam').onclick=()=>G.cam||C.src==='mouse'?stopCam():startCam();$g('gzCal').onclick=()=>startCal();$g('gzCtr').onclick=()=>recenter();
   $g('gzGo').onclick=()=>showBoard(true);$g('gzEnd').onclick=()=>showBoard(false);$g('gzSet').onclick=()=>showBoard(false);$g('gzKx').onclick=()=>endCal(false);
-  const bind=(id,k,num,fmt)=>{const e=$g(id),o=$g(id+'O');e.value=C[k];const up=()=>{if(o)o.textContent=fmt(C[k])};up();e.onchange=e.oninput=()=>{C[k]=num?+e.value:e.value;up();save();if(k==='dz'&&G.board)renderBoard();if(k==='src')srcChanged()}};
+  const bind=(id,k,num,fmt)=>{const e=$g(id),o=$g(id+'O');e.value=C[k];const up=()=>{if(o)o.textContent=fmt(C[k])};up();e.onchange=e.oninput=()=>{C[k]=num?+e.value:e.value;up();save();if(k==='dz'&&G.board)renderBoard();if(k==='src')srcChanged();if(k==='rob'){stopJog();rbClose();rbUi();rbTick();if(G.board)renderBoard()}}};
   bind('gzSrc','src',0,()=>'');bind('gzSel','sel',0,()=>'');bind('gzDw','dwell',1,v=>v.toFixed(1)+' s');bind('gzDz','dz',1,v=>Math.round(v*100)+' %');
-  bind('gzSm','smooth',1,v=>Math.round(v*100)+' %');bind('gzBl','bl',1,v=>Math.round(v*100)+' %');bind('gzLv','lvl',1,()=>'');
+  bind('gzSm','smooth',1,v=>Math.round(v*100)+' %');bind('gzBl','bl',1,v=>Math.round(v*100)+' %');bind('gzLv','lvl',1,()=>'');bind('gzRb','rob',0,()=>'');const ur=$g('gzUrl');ur.value=C.url;ur.onchange=()=>{C.url=ur.value.trim();save();rbClose();rbTick()};$g('gzRun').onclick=()=>rbSend({t:'arrancar'});rbUi();
   addEventListener('pointermove',e=>{G.mouse=[e.clientX/innerWidth,e.clientY/innerHeight]},{passive:true});
   addEventListener('keydown',e=>{if(e.key==='Escape'&&(G.board||G.cal)){stopJog();if(G.cal)endCal(false);else showBoard(false);e.preventDefault()}},true);
   document.addEventListener('visibilitychange',()=>{if(document.hidden)stopJog()});
@@ -6484,6 +6511,20 @@ const GAZE=(()=>{
   if(bad){flash(C.src==='head'?'Calibración no válida: repítela girando un poco más la cabeza hacia cada punto':'Calibración no válida: repítela moviendo un poco más los ojos hacia cada punto','bad');return}
   C.cal[C.src]={c,lo,hi};save();G.sm=null;flash('Calibración guardada','ok')}
  function recenter(){if(C.src==='mouse'||!G.sm)return;const k=C.cal[C.src];if(k){const d=[G.sm[0]-k.c[0],G.sm[1]-k.c[1]];k.c=G.sm.slice();k.lo=k.lo.map((v,i)=>v+d[i]);k.hi=k.hi.map((v,i)=>v+d[i]);save()}else G.ctr=G.sm.slice();if(!G.board)flash('Centro tomado de la posición actual','ok')}
+/* ---------- robot real a través del puente (robot/puente_mirada.py) ---------- */
+ const RB={ws:null,conn:false,robot:false,q:null,msg:'',sent:0,grip:false,retry:0};
+ function rbSend(m){if(RB.ws&&RB.ws.readyState===1)try{RB.ws.send(JSON.stringify(m))}catch{}}
+ function rbClose(){if(RB.ws){RB.ws.onclose=null;try{RB.ws.close()}catch{}}RB.ws=null;RB.conn=RB.robot=false;RB.q=null;rbUi()}
+ function rbTick(){if(C.rob!=='real'||RB.ws||$g('gzP').hidden)return;let ws;try{ws=new WebSocket(C.url)}catch(e){RB.msg='Dirección no válida';rbUi();return}RB.ws=ws;
+  ws.onopen=()=>{RB.conn=true;rbSend({t:'hola',app:'simulador-ur3-mirada'});rbUi()};
+  ws.onclose=()=>{RB.ws=null;RB.conn=RB.robot=false;RB.q=null;stopJog();rbUi()};
+  ws.onmessage=e=>{let m;try{m=JSON.parse(e.data)}catch{return}if(m.t!=='estado')return;const was=RB.robot;RB.robot=!!m.robot;RB.msg=String(m.msg||'');
+   if(Array.isArray(m.q)&&m.q.length===6&&m.q.every(Number.isFinite)&&C.rob==='real'){RB.q=m.q;U.ui();if(!U.mo&&!U.S.running)U.setQ(m.q,false)}if(was!==RB.robot)rbUi()}}
+ function rbUi(){const r=$g('gzRr');if(!r)return;r.hidden=C.rob!=='real';const t=!RB.conn?'Sin conexión con el puente de mirada (puente_mirada.py)':RB.robot?'Puente conectado · robot real conectado':'Puente conectado · esperando al programa del robot';
+  const e=$g('gzRs');e.textContent=tr(t);e.className='gzst notr '+(RB.robot?'ok':'bad');$g('gzRun').disabled=!RB.conn||RB.robot}
+ setInterval(()=>{if(C.rob==='real'&&!RB.ws)rbTick()},2000);
+ function rbVel(j){const k=j.a%3,d=U.viewAx()[k],sp=SPD[C.lvl];const v=[0,0,0,0,0,0];
+  if(j.a<3)for(let i=0;i<3;i++)v[i]=d[i]*j.s*sp/1000;else{const w=sp*0.6*Math.PI/180;for(let i=0;i<3;i++)v[3+i]=d[i]*j.s*w}return v}
  /* ---------- tablero ---------- */
  function cells(){const pg=PAGES[G.page],sp=SPD[C.lvl];return{
   NW:{k:'act',f:'page',l:'Cambiar modo',sub:PAGES[(G.page+1)%PAGES.length].n,ic:'M4 7h13l-3-3M20 17H7l3 3'},
@@ -6491,7 +6532,7 @@ const GAZE=(()=>{
   NE:{k:'act',f:'grip',l:gripClosed()?'Abrir pinza':'Cerrar pinza',ic:gripClosed()?'M7 4v16M17 4v16M3 12h4M17 12h4':'M10 4v16M14 4v16M3 12h7M14 12h7'},
   SW:{k:'act',f:'spd',l:'Velocidad',sub:SPDN[C.lvl]+' · '+sp+' mm/s',ic:'M4 18a8 8 0 1116 0M12 18l4-6'},
   SE:{k:'act',f:'lock',l:G.locked?'Desbloquear':'Bloquear tablero',ic:G.locked?'M7 11V7a5 5 0 019-3M5 11h14v10H5z':'M7 11V7a5 5 0 0110 0v4M5 11h14v10H5z'},C:{k:'ctr'}}}
- const gripClosed=()=>U.S.gw<0.084;
+ const gripClosed=()=>C.rob==='real'?RB.grip:U.S.gw<0.084;
  const arrow=r=>`<svg viewBox="0 0 24 24" style="transform:rotate(${r}deg)"><path d="M12 3l8 9h-5v9H9v-9H4z"/></svg>`,rotIc=s=>`<svg viewBox="0 0 24 24" style="transform:scaleX(${s>0?-1:1})"><path d="M12 4a8 8 0 108 8h-3a5 5 0 11-5-5v3l5-4.5L12 1z"/></svg>`,
   lineIc=d=>`<svg viewBox="0 0 24 24"><path d="${d}" fill="none" stroke="#2f7fc0" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/></svg>`;
  let CEL={};
@@ -6507,18 +6548,19 @@ const GAZE=(()=>{
    G.board=true;G.locked=false;G.hov=null;G.armed=false;renderBoard();$g('gzB').hidden=false;$g('gzCur').hidden=false;$g('gzP').classList.add('mini');
    $g('gzEnd').hidden=false;$g('gzSet').hidden=false;$g('gzCam').hidden=true;U.log('Control por mirada: tablero activado')}
   else{stopJog();G.board=false;$g('gzP').style.top='';const st=$g('stage');if(st&&G.stPar){G.stPar.appendChild(st);st.hidden=G.stHid;G.stPar=null;$g('gzStage').hidden=true}$g('gzB').hidden=true;$g('gzCur').hidden=true;$g('gzP').classList.remove('mini');$g('gzEnd').hidden=true;$g('gzSet').hidden=true;$g('gzCam').hidden=false}}
- function robotBlock(){if(window.LAYOUT&&LAYOUT.isOpen||window.CR5&&CR5.isOpen||window.MPS&&MPS.isOpen)return'Abre el entorno del UR3';
+ function robotBlock(){if(C.rob==='real'){return!RB.conn?'Sin conexión con el puente de mirada (puente_mirada.py)':!RB.robot?'El robot real no está conectado al puente: arranca su programa':''}if(window.LAYOUT&&LAYOUT.isOpen||window.CR5&&CR5.isOpen||window.MPS&&MPS.isOpen)return'Abre el entorno del UR3';
   U.ui();if(U.S.estop)return'Parada de emergencia activa';if(U.S.sgStop)return'Parada de protección activa';
   if(!U.S.power)return'El robot está apagado: enciéndelo e inícialo (botón rojo de abajo a la izquierda)';if(U.S.running)return'Hay un programa en ejecución';return''}
  function hit(c){if(!c)return null;const a=(1-C.dz)/2,col=v=>v<a?0:v<a+C.dz?1:2,x=col(c[0]),y=col(c[1]);return Object.keys(POS).find(k=>POS[k][0]===x&&POS[k][1]===y)}
- function startJog(id){const c=CEL[id];U.ui();if(U.mo)return;G.jog={id,a:c.a,s:c.s,frame:U.S.frame,v:U.S.jogV};U.S.frame='view';U.S.jogV=SPD[C.lvl];U.S.err='';U.S.jog={a:c.a,s:c.s,dl:performance.now()+300}}
- function stopJog(){if(!G.jog)return;const j=G.jog;G.jog=null;U.ui();U.S.jog=null;U.S.frame=j.frame;U.S.jogV=j.v}
+ function startJog(id){const c=CEL[id];if(C.rob==='real'){G.jog={id,a:c.a,s:c.s,real:true};RB.sent=0;return}U.ui();if(U.mo)return;G.jog={id,a:c.a,s:c.s,frame:U.S.frame,v:U.S.jogV};U.S.frame='view';U.S.jogV=SPD[C.lvl];U.S.err='';U.S.jog={a:c.a,s:c.s,dl:performance.now()+300}}
+ function stopJog(){if(!G.jog)return;const j=G.jog;G.jog=null;if(j.real){rbSend({t:'stop'});return}U.ui();U.S.jog=null;U.S.frame=j.frame;U.S.jogV=j.v}
  function fire(id){const c=CEL[id];G.firedT=performance.now();
   if(c.k==='jog'){startJog(id);return}
   if(c.f==='lock'){G.locked=!G.locked;stopJog();renderBoard();return}
   if(G.locked)return;
   if(c.f==='page'){G.page=(G.page+1)%PAGES.length;renderBoard()}
   else if(c.f==='spd'){C.lvl=(C.lvl+1)%SPD.length;save();const s=$g('gzLv');if(s)s.value=C.lvl;renderBoard()}
+  else if(c.f==='grip'&&C.rob==='real'){RB.grip=!RB.grip;rbSend({t:'pinza',cerrar:RB.grip});renderBoard()}
   else if(c.f==='grip'){U.ui();if(!U.mo){const cl=!gripClosed();Promise.resolve(U.manual(()=>U.gripper(cl))).then(()=>{if(G.board)renderBoard()})}}}
  function boardTick(now,dt){const cur=G.cur,cu=$g('gzCur'),b=$g('gzB');
   if(cur){cu.style.left=cur[0]*innerWidth+'px';cu.style.top=cur[1]*innerHeight+'px';cu.style.opacity=G.closed?0.3:1}else cu.style.opacity=0;
@@ -6528,8 +6570,9 @@ const GAZE=(()=>{
   if(G.hov&&id!==G.hov&&cur&&!lost){const a=(1-C.dz)/2,ed=[0,a,a+C.dz,1],[cx,cy]=POS[G.hov],m=0.03;if(cur[0]>ed[cx]-m&&cur[0]<ed[cx+1]+m&&cur[1]>ed[cy]-m&&cur[1]<ed[cy+1]+m)id=G.hov}
   if(id!==G.hov){G.hov=id;G.hovT=now;G.armed=true;if(G.jog&&G.jog.id!==id)stopJog()}
   if(shut||lost){if(G.jog)stopJog();G.hovT=now}
-  if(G.jog){U.ui();if(block||!U.S.jog||U.mo){stopJog();G.armed=false}else U.S.jog={a:G.jog.a,s:G.jog.s,dl:now+300}}
-  const c=id&&CEL[id],usable=c&&c.k!=='ctr'&&(!G.locked||id==='SE')&&(!block||c.k==='act'&&c.f!=='grip');
+  if(G.jog&&G.jog.real){if(block)stopJog();else if(now-RB.sent>50){RB.sent=now;rbSend({t:'vel',v:rbVel(G.jog)})}}
+  else if(G.jog){U.ui();if(block||!U.S.jog||U.mo){stopJog();G.armed=false}else U.S.jog={a:G.jog.a,s:G.jog.s,dl:now+300}}
+  const c=id&&CEL[id],usable=c&&c.k!=='ctr'&&(!G.locked||id==='SE')&&(!block||c.k==='act'&&(c.f!=='grip'||C.rob==='real'&&RB.conn));
   let prog=0;
   if(usable&&G.armed&&!G.jog&&!shut&&!lost){
    if(C.sel==='dwell'||C.src==='mouse'){prog=Math.min(1,(now-G.hovT)/1000/C.dwell);if(prog>=1){G.armed=false;fire(id)}}
@@ -6541,7 +6584,7 @@ const GAZE=(()=>{
   const pg=$g('gzPg');if(pg){const t=tr(PAGES[G.page].n)+' · '+SPD[C.lvl]+' mm/s';if(pg.textContent!==t)pg.textContent=t}
   if(!lost&&!G.jog&&c&&c.k==='act'&&c.f==='grip'){const want=gripClosed()?'Abrir pinza':'Cerrar pinza';if(CEL.NE.l!==want)renderBoard()}
   status(lost?'No se ve la cara':G.jog?'Moviendo: '+CEL[G.jog.id].l:'Tablero activo',lost?'bad':'ok')}
- function toggle(on){if(on==null)on=$g('gzP').hidden;if(on){$g('gzP').hidden=false;camBtns();if(G.cam||C.src==='mouse')G.raf||loop0();drawPrev()}
+ function toggle(on){if(on==null)on=$g('gzP').hidden;if(on){$g('gzP').hidden=false;camBtns();setTimeout(rbTick,0);if(G.cam||C.src==='mouse')G.raf||loop0();drawPrev()}
   else{showBoard(false);if(G.cal)endCal(false);$g('gzP').hidden=true;stopCam()}}
  build();camBtns();addEventListener('ur3lang',()=>{if(G.board)renderBoard()});
  return{toggle,showBoard,get state(){return G},get cfg(){return C},_fire:fire,_result:onResult}})();
