@@ -140,6 +140,24 @@ def listar_instancias(dll=None):
     return [str(x.Name) for x in cargar_api(dll).RegisteredInstanceInfo]
 
 
+def apagar_instancias(dll=None, log=print, timeout_ms=60000):
+    """Apaga y da de baja todas las instancias de PLCSIM Advanced que haya en marcha
+    (así no se queda ninguna corriendo en segundo plano). Devuelve los nombres apagados."""
+    api = cargar_api(dll); hechas = []
+    for info in list(api.RegisteredInstanceInfo):
+        name = str(info.Name)
+        try:
+            inst = api.CreateInterface(name)
+            try: inst.PowerOff(timeout_ms)
+            except TypeError: inst.PowerOff()
+            except Exception as e: log('PLCSIM: no se pudo apagar «%s»: %s' % (name, e))
+            inst.UnregisterInstance()
+            hechas.append(name)
+        except Exception as e:
+            log('PLCSIM: no se pudo cerrar «%s»: %s' % (name, e))
+    return hechas
+
+
 class ApiPLC:
     """API .NET de S7-PLCSIM Advanced (Siemens.Simatic.Simulation.Runtime.Api.x64.dll)."""
     def __init__(self, a):

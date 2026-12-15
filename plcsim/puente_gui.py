@@ -14,7 +14,7 @@ from tkinter import ttk, scrolledtext, filedialog
 
 import puente_plcsim as P
 
-VERSION = '1.0'
+VERSION = '1.1'
 SIM_URL = 'https://asiersoto-wq.github.io/simulador-ur3/'
 HELP_URL = 'https://github.com/asiersoto-wq/simulador-ur3/blob/main/plcsim/README.md'
 BASE_PORT = 8765
@@ -65,6 +65,8 @@ TXT = {
              'Si Windows avisa de que la aplicación no es conocida: «Más información» > «Ejecutar de todas formas».\n'
              'No cierres esta ventana mientras uses el simulador con el PLC.'),
   'help_more': 'Instrucciones completas', 'close': 'Cerrar',
+  'kill_exit': 'Al cerrar el puente, apagar todas las instancias de PLCSIM Advanced',
+  'l_kill': 'Apagando las instancias de PLCSIM Advanced: {names}', 'l_kill0': 'No hay instancias de PLCSIM Advanced que apagar',
   'quit_q': 'El puente está en marcha. ¿Pararlo y salir?', 'yes': 'Sí', 'no': 'No',
   'mps': 'Estaciones MPS (Festo, puerto 8770)', 'mps_t': 'MPS',
   'mps_h': 'Las estaciones usan la instancia del robot 1, o la que tengan puesta en el simulador (pestaña PLC / PROFINET).',
@@ -117,6 +119,8 @@ TXT = {
              'If Windows warns that the app is not recognized: “More info” > “Run anyway”.\n'
              'Keep this window open while you use the simulator with the PLC.'),
   'help_more': 'Full instructions', 'close': 'Close',
+  'kill_exit': 'When the bridge closes, shut down every PLCSIM Advanced instance',
+  'l_kill': 'Shutting down the PLCSIM Advanced instances: {names}', 'l_kill0': 'No PLCSIM Advanced instances to shut down',
   'quit_q': 'The bridge is running. Stop it and quit?', 'yes': 'Yes', 'no': 'No',
   'mps': 'MPS stations (Festo, port 8770)', 'mps_t': 'MPS',
   'mps_h': 'The stations use the instance of robot 1, or the one set in the simulator (PLC / PROFINET tab).',
@@ -169,6 +173,8 @@ TXT = {
              'Windowsek aplikazioa ezezaguna dela ohartarazten badu: «Informazio gehiago» > «Exekutatu hala ere».\n'
              'Ez itxi leiho hau simulagailua PLCarekin erabiltzen duzun bitartean.'),
   'help_more': 'Argibide osoak', 'close': 'Itxi',
+  'kill_exit': 'Zubia ixtean, PLCSIM Advanced-eko instantzia guztiak itzali',
+  'l_kill': 'PLCSIM Advanced-eko instantziak itzaltzen: {names}', 'l_kill0': 'Ez dago PLCSIM Advanced-eko instantziarik itzaltzeko',
   'quit_q': 'Zubia martxan dago. Gelditu eta irten?', 'yes': 'Bai', 'no': 'Ez',
   'mps': 'MPS estazioak (Festo, 8770 ataka)', 'mps_t': 'MPS',
   'mps_h': 'Estazioek 1. robotaren instantzia erabiltzen dute, edo simulagailuan jarrita dutena (PLC / PROFINET fitxa).',
@@ -199,7 +205,7 @@ def cfg_path():
     return os.path.join(base, 'PuentePLCSIM', 'config.json')
 
 
-DEFAULTS = {'lang': None, 'mode': 'api', 'robot2': False, 'mps': False, 'dll': '', 'rack': 0, 'slot': 1, 'any_origin': False,
+DEFAULTS = {'lang': None, 'mode': 'api', 'robot2': False, 'mps': False, 'dll': '', 'rack': 0, 'slot': 1, 'any_origin': False, 'kill_exit': True,
             'r': [{'inst': 'PLC_robot', 'auto': True, 'ib': 100, 'qb': 100, 'ip': '192.168.0.1', 'db': 100},
                   {'inst': 'PLC_robot2', 'auto': True, 'ib': 100, 'qb': 100, 'ip': '192.168.0.2', 'db': 100}]}
 
@@ -435,6 +441,7 @@ class App:
         self.v_mode = tk.StringVar(value=self.cfg['mode'] if self.cfg['mode'] in ('api', 'db', 'demo') else 'api')
         self.v_r2 = tk.BooleanVar(value=bool(self.cfg['robot2']))
         self.v_dll = tk.StringVar(value=self.cfg['dll']); self.v_any = tk.BooleanVar(value=bool(self.cfg['any_origin']))
+        self.v_kill = tk.BooleanVar(value=bool(self.cfg.get('kill_exit', True)))
         self.v_rack = tk.StringVar(value=str(self.cfg['rack'])); self.v_slot = tk.StringVar(value=str(self.cfg['slot']))
         self.v_lang = tk.StringVar()
 
@@ -481,6 +488,7 @@ class App:
         self.l_slot = ttk.Label(rs); self.l_slot.pack(side='left')
         ttk.Spinbox(rs, from_=0, to=31, width=4, textvariable=self.v_slot).pack(side='left', padx=(6, 14))
         self.c_any = ttk.Checkbutton(self.f_adv, variable=self.v_any); self.c_any.grid(row=2, column=0, columnspan=3, sticky='w', pady=(4, 0))
+        self.c_kill = ttk.Checkbutton(self.f_adv, variable=self.v_kill, command=self.save); self.c_kill.grid(row=3, column=0, columnspan=3, sticky='w', pady=(4, 0))
 
         bt = ttk.Frame(m); bt.grid(row=5, column=0, sticky='we', pady=(12, 0))
         self.b_start = ttk.Button(bt, style='Big.TButton', command=self.toggle); self.b_start.pack(side='left')
@@ -527,7 +535,7 @@ class App:
         self.b_adv.configure(text=('▾ ' if self.adv_open else '▸ ') + self.tr('adv'))
         self.l_dll.configure(text=self.tr('dll')); self.b_dll.configure(text=self.tr('browse'))
         self.l_rack.configure(text=self.tr('rack')); self.l_slot.configure(text=self.tr('slot'))
-        self.c_any.configure(text=self.tr('any_origin'))
+        self.c_any.configure(text=self.tr('any_origin')); self.c_kill.configure(text=self.tr('kill_exit'))
         self.b_start.configure(text=self.tr('stop' if self.running else 'start'))
         self.b_sim.configure(text=self.tr('open_sim')); self.b_help.configure(text=self.tr('help'))
         self.l_log.configure(text=self.tr('log')); self.b_clear.configure(text=self.tr('clear'))
@@ -558,7 +566,7 @@ class App:
     def save(self):
         c = self.cfg
         c.update(lang=self.lang, mode=self.v_mode.get(), robot2=self.v_r2.get(), mps=self.v_mps.get(), dll=self.v_dll.get().strip(),
-                 any_origin=self.v_any.get())
+                 any_origin=self.v_any.get(), kill_exit=self.v_kill.get())
         try: c.update(rack=int(self.v_rack.get()), slot=int(self.v_slot.get()))
         except ValueError: pass
         for r in self.robots: r.save(c['r'][r.i])
@@ -668,16 +676,28 @@ class App:
         ttk.Button(b, text=self.tr('close'), command=w.destroy).pack(side='right')
         w.grab_set()
 
+    def shutdown_plcsim(self):
+        """Al salir: apaga y da de baja las instancias de PLCSIM Advanced (si está marcada la opción)."""
+        if not self.v_kill.get() or self.v_mode.get() != 'api': return
+        try:
+            names = P.apagar_instancias(self.v_dll.get().strip() or None, log=lambda t: self.log(t, 'warn'))
+            self.log(self.tr('l_kill', names=', '.join(names)) if names else self.tr('l_kill0'))
+        except Exception as e:
+            self.log(self.tr('e_other', err=e), 'err')
+
+    def bye(self):
+        self.save(); self.shutdown_plcsim(); self.root.destroy()
+
     def quit(self):
         if not self.running:
-            self.save(); self.root.destroy(); return
+            self.bye(); return
         w = tk.Toplevel(self.root); w.title(self.tr('title')); w.transient(self.root); w.resizable(False, False)
         f = ttk.Frame(w, padding=16); f.pack()
         ttk.Label(f, text=self.tr('quit_q')).pack(pady=(0, 12))
         b = ttk.Frame(f); b.pack()
         def yes():
             for i in list(self.running): self.worker.stop(i)
-            self.save(); self.root.after(300, self.root.destroy)
+            self.save(); self.root.after(400, self.bye)
         ttk.Button(b, text=self.tr('yes'), command=yes).pack(side='left', padx=6)
         ttk.Button(b, text=self.tr('no'), command=w.destroy).pack(side='left', padx=6)
         w.grab_set()
