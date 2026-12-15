@@ -1,0 +1,83 @@
+# Compila «Simular en PLCSIM» (simularGrafcet/lanzador_plcsim.py) y el conversor 1200→1500 como .exe para Windows,
+# los prueba y los publica en la release "simular-latest":
+#   https://github.com/asiersoto-wq/simulador-ur3/releases/download/simular-latest/SimularPLCSIM.exe
+#   https://github.com/asiersoto-wq/simulador-ur3/releases/download/simular-latest/Convertir1200a1500.exe
+name: Simular en PLCSIM (.exe para Windows)
+
+on:
+  push:
+    branches: [main]
+    paths: ['simularGrafcet/**', 'plcsim/puente_plcsim.py', '.github/workflows/simular-exe.yml']
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+concurrency:
+  group: simular-exe
+  cancel-in-progress: true
+
+jobs:
+  exe:
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+          architecture: x64
+
+      - name: Instalar dependencias
+        run: |
+          python -m pip install --upgrade pip
+          pip install pythonnet websockets pyinstaller==6.22.3
+
+      - name: Compilar SimularPLCSIM.exe
+        working-directory: simularGrafcet
+        run: >
+          pyinstaller --noconfirm --clean --onefile --windowed
+          --name SimularPLCSIM --icon ../plcsim/puente.ico
+          --paths ../plcsim --hidden-import puente_plcsim --hidden-import convertir_1200_a_1500
+          --collect-all pythonnet --collect-all clr_loader --collect-submodules websockets
+          lanzador_plcsim.py
+
+      - name: Compilar Convertir1200a1500.exe
+        working-directory: simularGrafcet
+        run: >
+          pyinstaller --noconfirm --clean --onefile --windowed
+          --name Convertir1200a1500 --icon ../plcsim/puente.ico
+          --collect-all pythonnet --collect-all clr_loader
+          convertir_1200_a_1500.py
+
+      - name: Probar los .exe (pythonnet, websockets y puente en modo demo)
+        working-directory: simularGrafcet
+        shell: pwsh
+        run: |
+          $p = Start-Process -FilePath dist\SimularPLCSIM.exe -ArgumentList '--autotest','at1.txt' -Wait -PassThru
+          Get-Content at1.txt
+          if ($p.ExitCode -ne 0) { throw "La prueba de SimularPLCSIM.exe falló ($($p.ExitCode))" }
+          $p = Start-Process -FilePath dist\Convertir1200a1500.exe -ArgumentList '--autotest','at2.txt' -Wait -PassThru
+          Get-Content at2.txt
+          if ($p.ExitCode -ne 0) { throw "La prueba de Convertir1200a1500.exe falló ($($p.ExitCode))" }
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: SimularPLCSIM
+          path: |
+            simularGrafcet/dist/SimularPLCSIM.exe
+            simularGrafcet/dist/Convertir1200a1500.exe
+
+      - name: Publicar en la release simular-latest
+        if: github.ref == 'refs/heads/main'
+        shell: bash
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          NOTES="Simular en PLCSIM Advanced (Windows, no necesita Python): SimularPLCSIM.exe lo arranca todo con un clic; Convertir1200a1500.exe solo convierte el proyecto. Instrucciones: https://github.com/${{ github.repository }}/blob/main/simularGrafcet/README.md (versión compilada de ${GITHUB_SHA::7})"
+          if gh release view simular-latest >/dev/null 2>&1; then
+            gh release edit simular-latest --notes "$NOTES"
+          else
+            gh release create simular-latest --title "Simular en PLCSIM Advanced (Windows)" --notes "$NOTES" --target "$GITHUB_SHA"
+          fi
+          gh release upload simular-latest simularGrafcet/dist/SimularPLCSIM.exe simularGrafcet/dist/Convertir1200a1500.exe --clobber
