@@ -1380,7 +1380,7 @@ $('#mvMore').onclick=()=>{const x=$('#mvX'),o=x.hidden;x.hidden=!o;$('#mvMore').
 $('#align').onclick=()=>{const T=FK.tool,p=K.pos(T),yaw=Math.atan2(T[4],T[0]);manual(()=>moveL(down(p[0],p[1],p[2],yaw),0.1))};
 $('#free').onclick=()=>{const p=$('#fdP');p.hidden=!p.hidden;$('#free').classList.toggle('on',!p.hidden);if(!p.hidden)fdMode(FD.mode)};
 const jv=$('#jogV');jv.oninput=()=>{S.jogV=+jv.value;$('#jogVo').textContent=jv.value+' mm/s'};
-function jogStep(dt){if(spdF()<=0){S.warn=stLbl();return}const{a,s}=S.jog,T=FK.tool,p=K.pos(T),k=a%3,dir=S.frame==='base'?[0,1,2].map(i=>i===k?1:0):S.frame==='view'?viewAx()[k]:K.col(T,k);let Tn;
+function jogStep(dt){if(S.jog.dl&&performance.now()>S.jog.dl){S.jog=null;return}if(spdF()<=0){S.warn=stLbl();return}const{a,s}=S.jog,T=FK.tool,p=K.pos(T),k=a%3,dir=S.frame==='base'?[0,1,2].map(i=>i===k?1:0):S.frame==='view'?viewAx()[k]:K.col(T,k);let Tn;
  if(a<3){const st=S.jogV/1000*dt*s;Tn=T.slice();Tn[3]+=dir[0]*st;Tn[7]+=dir[1]*st;Tn[11]+=dir[2]*st}
  else{const g=S.jogV*0.6*d2r*dt*s,h=Math.sin(g/2);Tn=K.q2m(K.qmul([Math.cos(g/2),dir[0]*h,dir[1]*h,dir[2]*h],K.m2q(T)),p)}
  const r=K.ik(Tn,S.q,tcpM(),30);if(!r.ok||Math.max(...r.q.map((v,i)=>Math.abs(v-S.q[i])))>0.15){S.warn='Límite de alcance o singularidad';return}
@@ -2048,7 +2048,7 @@ if(!SH.parts.length&&!localStorage.getItem('ur3sim.v2'))SH.parts=DEF_PARTS.map((
 buildFields();scPlace();activate(UIR);setQ(S.q||READY,false);renderTree();renderInst();renderRSel();bg();applyCam();setRT('gfx');
 log('Listo. Pulsa ▶ en la barra inferior para ejecutar el ejemplo: Cam Locate coge las tres piezas y las deja en el palé.');
 $('#langSel').value=I18N.lang;$('#langSel').onchange=e=>I18N.set(e.target.value);$('#mB').addEventListener('change',e=>{if(e.target.id==='prefLang')I18N.set(e.target.value)});I18N.start();if(I18N.lang!=='es')I18N.set(I18N.lang);
-window.UR3SIM={get DL(){return DL},I18N,scene,rg,wg,cellM,setCell,get CELL(){return{...CELL}},get ROBOTS(){return ROBOTS},selectRobot:r=>selectRobot(r),noPick:[floorM,fGrid],baseM:r=>baseM(r||CUR),gripper:c=>gripper(c),heldM:id=>{const r=ROBOTS.find(r=>r.heldId===id);return r&&r.heldM?K.mul(cellM(),r.heldM):null},renderRSel,urLinks:()=>ROBOTS.flatMap(r=>(r===CUR?LINKS:r.v&&r.v.LINKS)||[]),save:()=>save(),run:(...a)=>run(...a),setPw:v=>setPw(v),moveJ:(...a)=>moveJ(...a),moveL:(...a)=>moveL(...a),K,check,get FK(){return FK},get root(){return root},mk,urpXml,gzipBytes,zipFiles,urscript,renderTree,get LOG(){return LOG},get V(){return V},get S(){return S},palSeq,urpImport,adopt,down,ikAny,setQ,READY};
+window.UR3SIM={get DL(){return DL},ui:()=>activate(UIR),get mo(){return mo},manual:f=>manual(f),log:(m,c)=>log(m,c),I18N,scene,rg,wg,cellM,setCell,get CELL(){return{...CELL}},get ROBOTS(){return ROBOTS},selectRobot:r=>selectRobot(r),noPick:[floorM,fGrid],baseM:r=>baseM(r||CUR),gripper:c=>gripper(c),heldM:id=>{const r=ROBOTS.find(r=>r.heldId===id);return r&&r.heldM?K.mul(cellM(),r.heldM):null},renderRSel,urLinks:()=>ROBOTS.flatMap(r=>(r===CUR?LINKS:r.v&&r.v.LINKS)||[]),save:()=>save(),run:(...a)=>run(...a),setPw:v=>setPw(v),moveJ:(...a)=>moveJ(...a),moveL:(...a)=>moveL(...a),K,check,get FK(){return FK},get root(){return root},mk,urpXml,gzipBytes,zipFiles,urscript,renderTree,get LOG(){return LOG},get V(){return V},get S(){return S},palSeq,urpImport,adopt,down,ikAny,setQ,READY};
 requestAnimationFrame(frame);
 setTimeout(gsDlg,300);
 }
