@@ -69,8 +69,16 @@ const IO_PP={
  Q:[['Cinta_adelante','Cinta avanza (hacia el final)','Q0'],['Cinta_atras','Cinta retrocede','Q1'],['Separador','Avance del separador (retiene la pieza)','Q2'],['Lista','Estación lista para recibir (simulador)','Q3'],
   ['Retraer_brazo','Retraer la corredera del Pick&Place','Q4'],['Avanzar_brazo','Avanzar la corredera del Pick&Place','Q5'],['Bajar_ventosa','Bajar la ventosa','Q6'],['Vacio','Vacío activado','Q7'],
   ['L_marcha','Pupitre: piloto de MARCHA','Q1.0'],['L_rearme','Pupitre: piloto de REARME','Q1.1'],['L_Q1','Pupitre: piloto Q1','Q1.2'],['L_Q2','Pupitre: piloto Q2','Q1.3'],null,null,null,null]};
+const IO_SEP={
+ I:[['B_inicio','Pieza al inicio de la cinta 1','I0'],['B_medio','Pieza delante del tope (cinta 1)','I1'],['B_fin_libre','NO hay pieza al final de la cinta 1 (punto de recogida)','I2'],['Sensor_distancia','Sensor de distancia, salida de conmutación (1 = superficie cerca: carcasa con inserto)','I3'],
+  ['Cinta2_inicio','Pieza al inicio de la cinta 2 (barrera de luz)','I4'],['Cinta2_fin','Pieza al final de la cinta 2','I5'],null,['Sig_lista','Estación siguiente lista (simulador)','I7'],
+  ['Marcha','Pupitre: pulsador MARCHA (START, NA)','I1.0'],['Paro','Pupitre: pulsador PARO (STOP, NC: 0 = pulsado)','I1.1'],['Auto','Pupitre: llave AUTO/MAN (1 = automático)','I1.2'],['Rearme','Pupitre: pulsador REARME (RESET)','I1.3'],null,['Seta','Parada de emergencia (1 = desenclavada)','I1.5'],null,null],
+ Q:[['Cinta_adelante','Cinta 1 avanza','Q0'],['Cinta_atras','Cinta 1 retrocede','Q1'],['Desviador','Avance del desviador (lleva la pieza a la cinta 2)','Q2'],['Tope','Activar el tope (retiene la pieza bajo el sensor de distancia)','Q3'],
+  ['Cinta2_adelante','Cinta 2 avanza','Q4'],['Cinta2_atras','Cinta 2 retrocede','Q5'],null,['Lista','Estación lista para recibir (simulador)','Q7'],
+  ['L_marcha','Pupitre: piloto de MARCHA','Q1.0'],['L_rearme','Pupitre: piloto de REARME','Q1.1'],['L_Q1','Pupitre: piloto Q1 (pieza en el punto de recogida)','Q1.2'],['L_Q2','Pupitre: piloto Q2 (cinta 2 llena)','Q1.3'],null,null,null,null]};
 // módulo de cinta de cada estación: sensores de inicio (I0), intermedio (I1) y final (I2), separador (palanca y posición donde para la pieza)
-const CV={dist:{i0X:0.135,i1X:0.008,i2X:-0.138,sepX:0.10,sepStop:0.128},pp:{i0X:0.135,i1X:-0.004,i2X:-0.138,sepX:-0.016,sepStop:0.012}};
+const CV={dist:{i0X:0.135,i1X:0.008,i2X:-0.138,sepX:0.10,sepStop:0.128},pp:{i0X:0.135,i1X:-0.004,i2X:-0.138,sepX:-0.016,sepStop:0.012},
+ sep:{i0X:0.150,i1X:0.101,i2X:-0.150,sepX:0.085,sepStop:0.113,sepQ:3,gap:-0.04,endStop:true}};
 const SYSLINK={I:[13,14,15,16,17,18,19,20],Q:[1,2,3,4,5,6,7,8]};
 const ref=i=>(i<8?'0.':'1.')+(i%8);
 function demoProg(){const u=GRAF.uid;
@@ -92,7 +100,21 @@ function demoPP(){const s=(n,x,y,acts,cmt,init)=>({id:'s'+n,n,init:!!init,x,y,ac
     s(17,200,900,'Separador','Subir'),s(18,200,1020,'Retraer_brazo\nCinta_adelante','Al final'),s(19,200,1140,'','Al final'),s(20,200,1260,'Cinta_adelante','Entregar')],
    trans:[t('t10',200,120,'X3 & B_inicio',[10],[11]),t('t11',200,240,'B_medio',[11],[12]),t('t12',200,360,'Pieza_aspirada',[12],[13]),t('t13',200,480,'Ventosa_arriba',[13],[14]),
     t('t14',200,600,'Brazo_delante',[14],[15]),t('t15',200,720,'t/X15/0.5s',[15],[16]),t('t16',200,840,'t/X16/0.3s',[16],[17]),t('t17',200,960,'Ventosa_arriba',[17],[18]),
-    t('t18',200,1080,'!B_fin_libre & Brazo_atras',[18],[19]),t('t19',200,1200,'Sig_lista',[19],[20],'siguiente lista'),t('t20',200,1320,'B_fin_libre & t/X20/1s',[20],[10]),t('t21',460,1200,'B_fin_libre',[19],[10],'retirada')]}]}}
+    t('t18',200,1080,'!B_fin_libre & Brazo_atras',[18],[19]),t('t19',200,1200,'Sig_lista',[19],[20],'siguiente lista'),t('t20',200,1320,'B_fin_libre & t/X20/1s',[20],[10]),t('t21',460,1200,'B_fin_libre',[19],[10],'retirada'),
+    t('t22',460,360,'t/X12/2s & !Pieza_aspirada',[12],[17],'rampa vacía')]}]}}
+function demoSep(){const s=(n,x,y,acts,cmt,init)=>({id:'s'+n,n,init:!!init,x,y,acts,cmt}),t=(id,x,y,cond,up,dn,cmt)=>({id,x,y,cond,up:up.map(n=>'s'+n),dn:dn.map(n=>'s'+n),cmt:cmt||''});
+ return{charts:[
+  {name:'G1',cmt:'Modos de marcha',steps:[s(0,200,60,'L_rearme\nF/G2:{10}','Esperando rearme',1),s(1,200,180,'F/G2:{10}','Rearme'),s(2,200,300,'L_marcha','Preparada'),s(3,200,420,'L_Q2 ? Cinta2_inicio','Ciclo')],
+   trans:[t('t0',200,120,'↑Rearme & Seta',[0],[1]),t('t1',200,240,'t/X1/1s',[1],[2]),t('t2',200,360,'↑Marcha',[2],[3]),
+    t('t3',200,480,'!Paro | !Auto & X10',[3],[2],'fin de ciclo'),t('t4',620,240,'!Seta',[1],[0],'emergencia'),t('t5',620,360,'!Seta',[2],[0]),t('t6',620,480,'!Seta',[3],[0])]},
+  {name:'G2',cmt:'Producción',steps:[s(10,200,60,'Tope\nLista ? !B_inicio','Reposo',1),s(11,200,180,'Tope\nCinta_adelante','Al tope'),s(12,200,300,'Tope','Medir'),
+    s(13,200,420,'Cinta_adelante','A la recogida'),s(14,200,540,'L_Q1','En la recogida'),s(15,200,660,'Cinta_adelante','Entregar'),
+    s(16,560,420,'Desviador\nCinta_adelante\nCinta2_adelante','A la cinta 2'),s(17,560,540,'Tope\nDesviador\nCinta2_adelante','Pasando'),s(18,560,660,'Tope\nCinta2_adelante','Cinta 2')],
+   trans:[t('t10',200,120,'X3 & B_inicio',[10],[11]),t('t11',200,240,'B_medio',[11],[12]),
+    t('t12',200,360,'t/X12/0.5s & Sensor_distancia & B_fin_libre',[12],[13],'con inserto'),t('t13',200,480,'!B_fin_libre',[13],[14]),
+    t('t14',200,600,'Sig_lista',[14],[15],'siguiente lista'),t('t15',200,720,'B_fin_libre & t/X15/1s',[15],[10]),t('t16',380,600,'B_fin_libre',[14],[10],'retirada'),
+    t('t17',560,360,'t/X12/0.5s & !Sensor_distancia & !Cinta2_inicio',[12],[16],'sin inserto'),t('t18',560,480,'Cinta2_inicio',[16],[17]),
+    t('t19',560,600,'!Cinta2_inicio | t/X17/4s',[17],[18]),t('t20',560,720,'Cinta2_fin & t/X18/1s | t/X18/3s',[18],[10])]}]}}
 const TYPES={dist:{name:'Distribución/cinta',ref:'8034566',io:IO_DIST,demo:demoProg,
  init(s){Object.assign(s,{stack:[],fx:null,push:0,cyl:0,belt:[],bpos:0,sep:0,air:true,btn:{start:0,stop:0,reset:0},key:1,estop:0,nextReady:0,cylT:s.cylT||0.5,beltV:s.beltV||0.12})},
  build:buildDist,tick:tickDist,sensors:sensDist,accept:acceptBelt,outPt,inPt,draw:drawDist,cv:CV.dist,hs:{i:7,q:7},wirable:[3,7,12,14,15],
@@ -102,7 +124,12 @@ const TYPES={dist:{name:'Distribución/cinta',ref:'8034566',io:IO_DIST,demo:demo
  init(s){Object.assign(s,{chute:[],seat:null,seatW:0,h:0,v:0,vac:0,cup:null,belt:[],bpos:0,sep:0,air:true,btn:{start:0,stop:0,reset:0},key:1,estop:0,nextReady:0,cylT:s.cylT||0.6,beltV:s.beltV||0.12})},
  build:buildPP,tick:tickPP,sensors:sensPP,accept:acceptBelt,outPt,inPt,draw:drawPP,cv:CV.pp,hs:{i:3,q:3},wirable:[3,12,14,15],
  surfaces:surfPP,wpPose:poseBelt,grabFrom:grabBelt,help:helpPP,loader:loaderPP,load:loadActPP,saveX:s=>({ins:[s.seat,...s.chute].filter(Boolean)}),loadX:(s,o)=>{s.chute=(o.ins||[]).filter(k=>INS[k]).slice(0,PP.cap+1)},
- card:'8 entradas, 8 salidas · 24 V DC · 6 bar',scl:'plcsim/PickPlace_ejemplo.scl'}};
+ card:'8 entradas, 8 salidas · 24 V DC · 6 bar',scl:'plcsim/PickPlace_ejemplo.scl'},
+ sep:{name:'Separación',ref:'8038802',io:IO_SEP,demo:demoSep,ni:4,
+ init(s){Object.assign(s,{belt:[],b2:[],bpos:0,bpos2:0,sep:1,sw:0,ain:0,dist:SP.dsH,air:true,btn:{start:0,stop:0,reset:0},key:1,estop:0,nextReady:0,cylT:s.cylT||0.3,beltV:s.beltV||0.12})},
+ build:buildSep,tick:tickSep,sensors:sensSep,accept:acceptBelt,outPt,inPt,draw:drawSep,cv:CV.sep,hs:{i:7,q:7},wirable:[6,7,12,14,15],
+ surfaces:surfSep,wpPose:poseSep,grabFrom:grabSep,help:helpSep,loader:loaderSep,load:loadActSep,saveX:()=>({}),loadX:()=>{},inX:(s,b)=>{b[2]=s.ain>>8&255;b[3]=s.ain&255},
+ card:'8 entradas, 8 salidas, 1 entrada analógica · 24 V DC · 6 bar',scl:'plcsim/Separacion_ejemplo.scl'}};
 function outPt(s){return l2w(s,[DI.bx0-0.01,DI.by,DI.bz])}function inPt(s){return l2w(s,[DI.bx1-0.02,DI.by,DI.bz])}
 /* ---------------- estaciones ---------------- */
 const LS='ur3sim.mps';
@@ -260,15 +287,16 @@ function tickDist(s,dt,Q){// Q: salidas efectivas (ya cortadas por la seta)
 // separador y cinta (comunes)
 function beltTick(s,dt,Q){const c=TYPES[s.type].cv;
  // separador (imán giratorio)
- s.sep+=((Q[2]?1:0)-s.sep)*Math.min(1,dt/0.04);
+ s.sep+=((Q[c.sepQ??2]?1:0)-s.sep)*Math.min(1,dt/0.04);
  // cinta: controlador de motor (horario/antihorario, las dos a la vez = parada rápida)
  const dir=Q[0]&&!Q[1]?-1:Q[1]&&!Q[0]?1:0,v=dir*s.beltV;s.bpos+=v*dt;
- if(dir){const list=s.belt.slice().sort((a,b)=>dir<0?a.x-b.x:b.x-a.x);let prev=null;const gone=[];
+ if(dir){const list=s.belt.slice().sort((a,b)=>dir<0?a.x-b.x:b.x-a.x);let prev=null;const gone=[],stop=c.endStop&&!nextOf(s)?DI.bx0+WR+0.003:-9;
   for(const b of list){let x=b.x+v*dt;
-   if(dir<0){if(prev)x=Math.max(x,prev.x+2*WR);if(s.sep>0.5&&b.x>=c.sepStop-0.004)x=Math.max(x,c.sepStop)}
+   if(dir<0){x=Math.max(x,stop);if(prev)x=Math.max(x,prev.x+2*WR);if(s.sep>0.5&&b.x>=c.sepStop-0.004)x=Math.max(x,c.sepStop)}
    else{x=Math.min(x,DI.bx1-WR-0.002);if(prev)x=Math.min(x,prev.x-2*WR);if(s.sep>0.5&&b.x<=c.sepStop-2*WR-0.012)x=Math.min(x,c.sepStop-2*WR-0.016)}
    b.x=x;prev=b;if(x<DI.bx0-0.004)gone.push(b)}
-  for(const b of gone){s.belt=s.belt.filter(o=>o!==b);const w=WP.find(o=>o.id===b.id);if(w)handOver(s,w)}}}
+  for(const b of gone){s.belt=s.belt.filter(o=>o!==b);const w=WP.find(o=>o.id===b.id);if(w)handOver(s,w)}}
+ if(c.div)c.div(s,dt,Q)}
 /* ---------------- física de la estación Pick&Place ---------------- */
 function sensPP(s){const I=sensBelt(s,Array(16).fill(0));I[4]=s.h<0.03?1:0;I[5]=s.h>0.97?1:0;I[6]=s.v<0.05?1:0;I[7]=s.vac&&s.cup?1:0;return I}
 function bodyUnderCup(s){const b=s.belt.find(o=>Math.abs(o.x-PP.cx)<0.012);return b?WP.find(w=>w.id===b.id):null}
@@ -286,6 +314,72 @@ function tickPP(s,dt,Q){
  // el siguiente inserto baja por la rampa hasta el asiento
  if(!s.seat&&s.chute.length){s.seatW-=dt;if(s.seatW<=0){s.seat=s.chute.shift();s.seatW=0.4}}
  beltTick(s,dt,Q)}
+/* ---------------- estación de separación (manual de Festo 8038803) ---------------- */
+// Dos módulos de cinta: la cinta 1 cruza la placa como en las otras estaciones (entrada en +X, punto de recogida en −X) y la
+// cinta 2 sale en ángulo recto hacia −Y. Un tope (Q3) retiene la pieza bajo el sensor de distancia (I3 / AIn0); el desviador
+// (Q2, actuador giratorio con brazo) lleva la pieza a la cinta 2. Cotas aproximadas, tomadas del vídeo de Festo.
+const SP={b2X:-0.04,y0:-0.052,y1:-0.33,i4Y:-0.075,i5Y:-0.302,stopY:-0.30,swX:0,swY:DI.by+0.045,swA:0.82,dsH:0.07,thr:0.051,colY:DI.by+0.085};
+function buildSep(s){const G=basePlate(s),V=s.V,c=CV.sep,{bz,by}=DI;buildConveyor(G,s,c);
+ // cinta 2 (hacia −Y)
+ const X=SP.b2X,L=SP.y0-SP.y1,yc=(SP.y0+SP.y1)/2;
+ for(const sg of[-1,1]){bx(G,0.004,L-0.004,0.04,mAlu,X+sg*0.019,yc,bz-0.024);bx(G,0.002,L-0.004,0.006,mAluD,X+sg*0.0215,yc,bz-0.006);bx(G,0.008,L-0.01,0.016,mAluD,X+sg*0.0265,yc,bz-0.003)}
+ const tex=beltTex();tex.repeat.set(10,1);V.tex2=tex;const b=bx(G,L-0.024,0.03,0.003,new THREE.MeshStandardMaterial({map:tex,roughness:0.95}),X,yc,bz-0.0015);b.rotation.z=PI/2;
+ bx(G,0.03,L-0.05,0.003,mBelt,X,yc,bz-0.04);
+ for(const y of[SP.y0-0.012,SP.y1+0.012])cy(G,0.0195,0.03,mBelt,X,y,bz-0.0195,'x');
+ for(const y of[-0.12,-0.28]){bx(G,0.04,0.003,bz-0.044,mAluD,X,y,(bz-0.044)/2);bx(G,0.05,0.035,0.003,mAluD,X,y,0.0015)}
+ cy(G,0.02,0.07,mGrey,X+0.05,SP.y1+0.025,0.07,'x');bx(G,0.02,0.05,0.05,mGrey,X+0.02,SP.y1+0.025,0.07);   // motorreductor de la cinta 2
+ bx(G,0.05,0.006,0.03,mAluD,X,SP.y1-0.004,bz+0.01);   // tope del final de la cinta 2
+ // sensores de la cinta 2: barrera de luz al inicio (I4) y sensor al final (I5)
+ for(const sg of[-1,1])bx(G,0.012,0.012,0.02,mBlk,X+sg*0.036,SP.i4Y,bz+0.008);V.s4=led(G,X+0.036,SP.i4Y,bz+0.02,0xffc400);
+ const bm=new THREE.Mesh(new THREE.CylinderGeometry(0.0008,0.0008,0.06,6),new THREE.MeshBasicMaterial({color:0xff2020,transparent:true,opacity:0.7}));bm.rotation.z=PI/2;bm.position.set(X,SP.i4Y,bz+0.008);G.add(bm);V.beam4=bm;
+ bx(G,0.012,0.012,0.012,mBlk,X+0.036,SP.i5Y,bz+0.008);V.s5=led(G,X+0.036,SP.i5Y,bz+0.016);
+ // sensor de distancia encima del tope (columna en el lado +Y)
+ const xs=c.sepStop;bx(G,0.014,0.014,bz+0.09,mProf,xs,SP.colY,(bz+0.09)/2);bx(G,0.012,SP.colY-by+0.01,0.01,mAluD,xs,(SP.colY+by)/2,bz+SP.dsH+0.04);
+ bx(G,0.02,0.03,0.035,mBlk,xs,by,bz+SP.dsH+0.0175);bx(G,0.02,0.03,0.004,mBlue,xs,by,bz+SP.dsH+0.036);V.ds=led(G,xs+0.006,by-0.016,bz+SP.dsH+0.025);
+ const sp=new THREE.Mesh(new THREE.CylinderGeometry(0.003,0.003,0.0008,12),new THREE.MeshBasicMaterial({color:0xff3030}));sp.rotation.x=PI/2;G.add(sp);V.spot=sp;sp.position.set(xs,by,bz+0.0006);
+ // desviador: actuador giratorio bajo la placa blanca y brazo que barre la cinta 1 hacia la cinta 2
+ bx(G,0.03,0.03,bz-0.05,mAluD,SP.swX,SP.swY+0.01,(bz-0.05)/2);bx(G,0.06,0.045,0.004,mWhite,SP.swX,SP.swY+0.004,bz-0.048);cy(G,0.016,0.03,mBlk,SP.swX,SP.swY,bz-0.03,'z');
+ const arm=new THREE.Group();arm.position.set(SP.swX,SP.swY,bz+0.007);G.add(arm);V.arm=arm;cy(arm,0.011,0.016,mWhite,0,0,0,'z');bx(arm,0.092,0.007,0.014,mWhite,-0.046,0,0);bx(arm,0.03,0.016,0.004,mWhite,-0.02,0,0.007);
+ V.swL=led(G,SP.swX+0.02,SP.swY+0.02,bz-0.045);
+ // terminal de válvulas
+ bx(G,0.05,0.03,0.04,mGrey,0.11,-0.25,0.02);bx(G,0.05,0.031,0.008,mRed,0.11,-0.25,0.03);V.vL=led(G,0.095,-0.266,0.035);
+ buildAir(G);buildConsole(G,s)}
+function drawSep(s){const V=s.V;V.arm.rotation.z=s.sw*SP.swA;V.tex2.offset.x=-s.bpos2/(SP.y0-SP.y1)*10;setLed(V.ds,s.I[3]);setLed(V.s4,s.I[4]);V.beam4.visible=!s.I[4];setLed(V.s5,s.I[5]);setLed(V.swL,s.sw>0.5);
+ V.spot.position.z=DI.bz+SP.dsH-s.dist+0.0006;setLed(V.vL,s.Qe[2]||s.Qe[3])}
+function sensSep(s){const I=sensBelt(s,Array(16).fill(0)),c=CV.sep;
+ const b=s.belt.find(o=>Math.abs(o.x-c.sepStop)<0.013),w=b&&WP.find(o=>o.id===b.id);
+ // sin pieza ve la cinta; con una carcasa vacía ve el fondo del hueco; con inserto, la cara del inserto
+ s.dist=SP.dsH-(w?(w.ins?WH:WH-IH):0);const V=Math.max(0,Math.min(10,(s.dist-0.02)/0.06*10));s.ain=Math.round(V/10*27648);
+ I[3]=s.dist<SP.thr?1:0;I[4]=s.b2.some(o=>Math.abs(o.y-SP.i4Y)<WR)?1:0;I[5]=s.b2.some(o=>Math.abs(o.y-SP.i5Y)<WR)?1:0;return I}
+function tickSep(s,dt,Q){if(s.air){const v=dt/Math.max(0.1,s.cylT);s.sw=Q[2]?Math.min(1,s.sw+v):Math.max(0,s.sw-v)}beltTick(s,dt,Q)}
+const outPt2=s=>l2w(s,[SP.b2X,SP.y1-0.01,DI.bz]);
+CV.sep.div=function(s,dt,Q){// desvío a la cinta 2 y movimiento de la cinta 2 (se llama desde beltTick)
+ const d2=Q[4]&&!Q[5]?-1:Q[5]&&!Q[4]?1:0,v2=d2*s.beltV;s.bpos2+=v2*dt;
+ if(s.sw>0.5)for(const b of s.belt.slice())if(b.x<SP.b2X+0.025&&b.x>SP.b2X-0.03){
+  if(d2<0&&!s.b2.some(o=>o.y>DI.by-2*WR-0.004)){s.belt=s.belt.filter(o=>o!==b);s.b2.push({id:b.id,y:DI.by,x0:b.x});const w=WP.find(o=>o.id===b.id);if(w)w.loc={k:'b2',s:s.id}}
+  else b.x=SP.b2X+0.025}
+ if(!d2)return;const list=s.b2.slice().sort((a,b)=>d2<0?a.y-b.y:b.y-a.y),nx=nextAt(s,outPt2(s)),gone=[];let prev=null;
+ for(const b of list){let y=b.y+v2*dt;if(d2<0){if(!nx)y=Math.max(y,SP.stopY);if(prev)y=Math.max(y,prev.y+2*WR);if(y<SP.y1-0.004)gone.push(b)}else{y=Math.min(y,DI.by-0.03);if(prev)y=Math.min(y,prev.y-2*WR)}b.y=y;prev=b}
+ for(const b of gone){s.b2=s.b2.filter(o=>o!==b);const w=WP.find(o=>o.id===b.id);if(!w)continue;if(nx&&TYPES[nx.type].accept(nx,w,outPt2(s)))continue;
+  const p=l2w(s,[SP.b2X,SP.y1-0.025,0]);w.loc={k:'free',x:p[0],y:p[1],z:0,a:s.a};w.loc.z=supportZ(p[0],p[1],p[2]+0.2,w)}};
+function poseSep(s,w){if(w.loc.k!=='b2')return poseBelt(s,w);const b=s.b2.find(o=>o.id===w.id),y=b?b.y:SP.stopY,k=b?Math.max(0,Math.min(1,(y-(DI.by-0.04))/0.04)):0;
+ return[SP.b2X+((b?b.x0:SP.b2X)-SP.b2X)*k,y,DI.bz]}
+function grabSep(s,w){if(w.loc.k==='b2'){s.b2=s.b2.filter(b=>b.id!==w.id);return true}return grabBelt(s,w)}
+function surfSep(s,l){const r=surfPP(s,l);if(!r)return r;if(Math.abs(l[0]-SP.b2X)<0.02&&l[1]<SP.y0&&l[1]>SP.y1)return{z:DI.bz,b2:true};return r}
+function loaderSep(s){const sw=c=>`<i class="sw" style="background:#${c.c.toString(16).padStart(6,'0')}"></i>`;
+ return`<b>Carcasa vacía al inicio de la cinta</b>${Object.entries(COLS).map(([k,c])=>`<button data-mag="b:${k}" title="Poner una carcasa ${c.n} sin inserto al principio de la cinta 1">${sw(c)}+ ${c.n}</button>`).join('')}
+ <span style="flex-basis:100%"></span><b>Carcasa con inserto</b>${Object.entries(COLS).map(([k,c])=>`<button data-mag="c:${k}" title="Poner una carcasa ${c.n} con termómetro al principio de la cinta 1">${sw(c)}+ ${c.n}</button>`).join('')}<button data-mag="belt" title="Quitar todas las piezas de las cintas y las que están sueltas">Retirar piezas</button>
+ <label title="Simula la señal de la estación siguiente (I0.7) si no hay otra estación conectada"><input type="checkbox" id="mpNext"${s.nextReady?' checked':''}> Estación siguiente lista</label>`}
+function loadActSep(s,k){if(/^[bc]:/.test(k)&&COLS[k.slice(2)]){const x=DI.bx1-WR-0.006;if(!s.belt.some(b=>b.x>x-2*WR)){const w={id:wpN++,col:k.slice(2),ins:k[0]==='c'?'th':null,loc:{k:'belt',s:s.id,x}};WP.push(w);s.belt.push({id:w.id,x})}}
+ if(k==='belt'){for(const w of WP.slice())if(w.loc.k==='b2'&&w.loc.s===s.id)delWp(w);s.b2=[]}}
+TYPES.sep.ioX=s=>`<h3>Entrada analógica</h3><table class="mp-io"><thead><tr><th class="v">Valor</th><th>PLC</th><th>Festo</th><th>Significado</th><th></th></tr></thead><tbody><tr><td class="v notr">${s.ain}</td><td><code class="notr">%IW${s.ib+2}</code></td><td class="notr"><code>AIn0</code></td><td>Sensor de distancia (salida analógica, 0–10 V = 0–27648)</td><td class="notr">${(s.ain/2764.8).toFixed(2)} V · ${Math.round(s.dist*1000)} mm</td></tr></tbody></table>`;
+function helpSep(s){return`<h3>Funcionamiento (manual de Festo 8038803, apartado 9)</h3><p>La estación de separación reparte las piezas entre dos cintas según lo que mide el sensor de distancia que hay encima del tope. Aquí el sensor está ajustado (teach-in) para distinguir las carcasas con inserto (ve la cara del inserto, más cerca) de las vacías (ve el fondo del hueco). Condición inicial: no hay pieza al principio de la cinta 1. Posición inicial: tope extendido, desviador retraído y cintas paradas.</p>
+ <ol><li>Cuando se detecta una pieza al principio (I0), la cinta 1 la lleva hasta el tope.</li><li>El sensor delante del tope (I1) para la cinta.</li><li>El sensor de distancia (I3 y la entrada analógica AIn0) identifica la pieza.</li><li>Carcasa con inserto: si el punto de recogida está libre (piloto Q1 apagado), se retira el tope y la cinta 1 la lleva al final, donde se para y se enciende el piloto Q1.</li><li>Carcasa sin inserto: si la cinta 2 no está llena (piloto Q2 apagado), se retira el tope, se extiende el desviador y se encienden las dos cintas. Cuando la pieza pasa la barrera de luz del inicio de la cinta 2 (I4), se vuelve a extender el tope, se retira el desviador y se para la cinta 1. La cinta 2 lleva la pieza hasta el final (I5).</li></ol>
+ <p>En la cinta 2 caben 6 piezas; con la séptima la barrera de luz del inicio queda tapada y se enciende el piloto Q2 (cinta 2 llena).</p>
+ <h3>GRAFCET de ejemplo</h3><p><b>G1 · Modos de marcha</b>: igual que en las otras estaciones.</p>
+ <p><b>G2 · Producción</b>: en reposo el tope está extendido y la estación avisa con «Lista» (Q0.7) a la anterior. Con una pieza al inicio la lleva al tope (X11) y la mide (X12). Divergencia en O: con inserto va al punto de recogida (X13-X15); sin inserto va a la cinta 2 (X16-X18).</p>
+ <h3>Con las otras estaciones y los robots</h3><p>Por defecto la estación Pick&amp;Place entrega aquí sus piezas: si la rampa de insertos se queda vacía, las carcasas llegan sin inserto y se apartan a la cinta 2. Los robots pueden coger las piezas del punto de recogida (final de la cinta 1) o del final de la cinta 2. Si pones otra estación al final de la cinta 1 o de la cinta 2, la pieza pasa a ella.</p>
+ <h3>Simplificaciones</h3><p class="mut">Cotas aproximadas, tomadas del vídeo de Festo. Rango de la salida analógica (20–80 mm = 0–10 V) y umbral de la salida de conmutación (51 mm) elegidos para el simulador. I0.7 y Q0.7 son señales del simulador para enlazar estaciones. La entrada analógica se lee en el PLC en %IW (dirección de entradas + 2).</p>`}
 function handOver(s,w){const p=TYPES[s.type].outPt(s);for(const o of ST)if(o!==s&&TYPES[o.type].accept(o,w,p))return;
  // cae: al borde de la placa, o al suelo si no hay nada debajo
  const lp=[DI.bx0-0.025,DI.by,0],wp=l2w(s,lp);w.loc={k:'free',x:wp[0],y:wp[1],z:0,a:s.a};w.loc.z=supportZ(wp[0],wp[1],wp[2]+0.2,w)}
@@ -316,6 +410,7 @@ function dropAt(w,M){// M: matriz mundo (rg) del centro de la base de la pieza
  const p=[M[3],M[7],M[11]],a=Math.atan2(M[4],M[0]);
  for(const s of ST){const l=w2l(s,p),r=TYPES[s.type].surfaces(s,l);if(!r)continue;
   if(r.mag&&s.stack.length+(s.fx?1:0)<7&&l[2]>DI.mz-0.01){s.stack.push(w.id);w.loc={k:'mag',s:s.id};return 'mag'}
+  if(r.b2&&l[2]>DI.bz-0.015&&l[2]<DI.bz+0.08){if(s.b2.some(b=>Math.abs(b.y-l[1])<2*WR-0.002))break;s.b2.push({id:w.id,y:l[1],x0:SP.b2X});w.loc={k:'b2',s:s.id};return 'belt'}
   if(r.belt&&l[2]>DI.bz-0.015&&l[2]<DI.bz+0.08&&l[0]>DI.bx0&&l[0]<DI.bx1-WR){if(s.belt.some(b=>Math.abs(b.x-l[0])<2*WR-0.002))break;s.belt.push({id:w.id,x:l[0]});w.loc={k:'belt',s:s.id,x:l[0]};return 'belt'}}
  w.loc={k:'free',x:p[0],y:p[1],z:supportZ(p[0],p[1],p[2]+0.003,w),a};return 'free'}
 /* ---------------- pose de cada pieza y dibujo ---------------- */
@@ -344,8 +439,8 @@ function tick(now){const t=now/1000;let dt=last?Math.min(0.1,t-last):0;last=t;
    s.Q=Q;const Qe=Q.map((v,i)=>s.estop&&i<8?0:v?1:0);s.Qe=Qe;ty.tick(s,h,Qe)}
   if(!dt){s.I=ty.sensors(s);s.Q=s.Q||Array(16).fill(0);s.Qe=s.Qe||Array(16).fill(0)}}
  draw();bridgeTick(t);if(UI.open)uiTick(t)}
-function nextOf(s){// la estación cuya entrada de cinta está junto a la salida de la cinta de s
- const p=TYPES[s.type].outPt(s);for(const o of ST)if(o!==s){const l=w2l(o,p);if(Math.abs(l[1]-DI.by)<0.03&&l[0]>DI.bx1-0.06&&l[0]<DI.bx1+0.05&&Math.abs(l[2]-DI.bz)<0.04)return o}return null}
+function nextOf(s){return nextAt(s,TYPES[s.type].outPt(s))}// la estación cuya entrada de cinta está junto a la salida de la cinta de s
+function nextAt(s,p){for(const o of ST)if(o!==s){const l=w2l(o,p);if(Math.abs(l[1]-DI.by)<0.03&&l[0]>DI.bx1-0.06&&l[0]<DI.bx1+0.05&&Math.abs(l[2]-DI.bz)<0.04)return o}return null}
 function hsAuto(s){// «estación siguiente lista» = salida «Lista» de la estación siguiente
  const o=nextOf(s);return o?(o.Qe&&o.Qe[TYPES[o.type].hs.q]?1:0):null}
 /* ---------------- robots: coger y soltar piezas ---------------- */
@@ -368,36 +463,44 @@ function setIn(id){const p=parseId(id);if(p&&p.k==='I')p.s.wIn[p.i]=1}
 /* ---------------- puente PLCSIM (Puente PLCSIM, puerto 8770) ---------------- */
 const BRG={on:false,ws:null,ok:false,txt:'Desconectado',cpu:'',port:8770,lastTx:'',tRe:0,tTx:0};
 function bridgeConnect(){if(BRG.ws)return;let ws;try{ws=new WebSocket('ws://127.0.0.1:'+BRG.port)}catch(e){BRG.txt='Error: '+e.message;return}BRG.ws=ws;BRG.txt='Conectando con el Puente PLCSIM…';
- ws.onopen=()=>{BRG.txt='Conectado con el puente';ws.send(JSON.stringify({t:'hola',kind:'mps',ver:1,st:ST.map(s=>({id:s.id,name:s.name,inst:s.inst,ib:s.ib,qb:s.qb,ni:2,nq:2}))}));BRG.lastTx=''};
+ ws.onopen=()=>{BRG.txt='Conectado con el puente';ws.send(JSON.stringify({t:'hola',kind:'mps',ver:1,st:ST.map(s=>({id:s.id,name:s.name,inst:s.inst,ib:s.ib,qb:s.qb,ni:TYPES[s.type].ni||2,nq:2}))}));BRG.lastTx=''};
  ws.onmessage=e=>{let m;try{m=JSON.parse(e.data)}catch{return}if(m.t==='info'){BRG.ok=!!m.ok;BRG.txt=m.txt||'';BRG.cpu=m.cpu||''}
   if(m.t==='in'&&m.st)for(const id in m.st){const s=ST.find(o=>o.id===id),b=m.st[id];if(!s||!Array.isArray(b))continue;for(let i=0;i<16;i++)s.Qplc[i]=(b[i>>3]>>(i&7))&1}
   if(m.t==='err'){BRG.txt=m.txt;BRG.ok=false}};
  ws.onclose=()=>{BRG.ws=null;BRG.ok=false;if(BRG.on)BRG.txt=T('Sin puente en')+' ws://127.0.0.1:'+BRG.port+'. '+T('Abre el Puente PLCSIM y marca «Estaciones MPS».');for(const s of ST)s.Qplc.fill(0)};ws.onerror=()=>{}}
 function bridgeTick(t){if(!BRG.on){if(BRG.ws){BRG.ws.onclose=null;BRG.ws.close();BRG.ws=null;BRG.ok=false;BRG.txt='Desconectado';for(const s of ST)s.Qplc.fill(0)}return}
  if(!BRG.ws){if(t>BRG.tRe){BRG.tRe=t+3;bridgeConnect()}return}if(BRG.ws.readyState!==1)return;
- const st={};for(const s of ST){const b=[0,0];for(let i=0;i<16;i++)if(s.I[i])b[i>>3]|=1<<(i&7);st[s.id]=b}const j=JSON.stringify(st);if(j!==BRG.lastTx||t>BRG.tTx+0.2){BRG.lastTx=j;BRG.tTx=t;BRG.ws.send(JSON.stringify({t:'out',st}))}}
-function bridgeHello(){if(BRG.ws&&BRG.ws.readyState===1)BRG.ws.send(JSON.stringify({t:'hola',kind:'mps',ver:1,st:ST.map(s=>({id:s.id,name:s.name,inst:s.inst,ib:s.ib,qb:s.qb,ni:2,nq:2}))}))}
+ const st={};for(const s of ST){const ty=TYPES[s.type],b=Array(ty.ni||2).fill(0);for(let i=0;i<16;i++)if(s.I[i])b[i>>3]|=1<<(i&7);if(ty.inX)ty.inX(s,b);st[s.id]=b}const j=JSON.stringify(st);if(j!==BRG.lastTx||t>BRG.tTx+0.2){BRG.lastTx=j;BRG.tTx=t;BRG.ws.send(JSON.stringify({t:'out',st}))}}
+function bridgeHello(){if(BRG.ws&&BRG.ws.readyState===1)BRG.ws.send(JSON.stringify({t:'hola',kind:'mps',ver:1,st:ST.map(s=>({id:s.id,name:s.name,inst:s.inst,ib:s.ib,qb:s.qb,ni:TYPES[s.type].ni||2,nq:2}))}))}
 /* ---------------- guardar / cargar ---------------- */
 let svT=0;
-function save(){clearTimeout(svT);svT=setTimeout(()=>{try{localStorage.setItem(LS,JSON.stringify({v:3,br:BRG.on,sel:SEL,st:ST.map(s=>({type:s.type,name:s.name,x:s.x,y:s.y,z:s.z,a:s.a,sup:s.sup,mode:s.mode,ib:s.ib,qb:s.qb,inst:s.inst,prog:s.prog,cylT:s.cylT,beltV:s.beltV,key:s.key,nextReady:s.nextReady,...TYPES[s.type].saveX(s)})),
+function save(){clearTimeout(svT);svT=setTimeout(()=>{try{localStorage.setItem(LS,JSON.stringify({v:4,br:BRG.on,sel:SEL,st:ST.map(s=>({type:s.type,name:s.name,x:s.x,y:s.y,z:s.z,a:s.a,sup:s.sup,mode:s.mode,ib:s.ib,qb:s.qb,inst:s.inst,prog:s.prog,cylT:s.cylT,beltV:s.beltV,key:s.key,nextReady:s.nextReady,...TYPES[s.type].saveX(s)})),
   free:WP.filter(w=>w.loc.k==='free').map(w=>({c:w.col,ins:w.ins||undefined,...w.loc}))}))}catch{}},300)}
 function loadMag(s,cols){for(const c of cols){if(s.stack.length+(s.fx?1:0)>=7)break;const w={id:wpN++,col:c,loc:{k:'mag',s:s.id}};WP.push(w);s.stack.push(w.id)}}
 // v1 → v2: la cinta pasó a cruzar la placa (como en la estación real); se gira la estación para que conserve su huella
 function migrate1(o){o.a=(o.a||0)-PI/2;for(const c of(o.prog&&o.prog.charts)||[])for(const t of c.trans||[])if(t.cond==='X3 & !Almacen_vacio & !B_inicio')t.cond='X3 & !Almacen_vacio & !B_medio'}
 // posiciones por defecto: la estación Pick&Place sobre la mesa con el final de su cinta cerca del robot; la de distribución, en su carro, delante
-const DEF={dist:{x:0.15,y:-0.79,z:0.03,a:-PI/2,sup:'carro'},pp:{x:0.15,y:-0.40,z:0.03,a:-PI/2,sup:'mesa'}};
+const DEF={dist:{x:0.15,y:-1.18,z:0.03,a:-PI/2,sup:'carro'},pp:{x:0.15,y:-0.79,z:0.03,a:-PI/2,sup:'carro'},sep:{x:0.15,y:-0.40,z:0.03,a:-PI/2,sup:'mesa'}};
+const DEF3={dist:{x:0.15,y:-0.79,a:-PI/2},pp:{x:0.15,y:-0.40,a:-PI/2}};// posiciones por defecto de la v3 (antes de la estación de separación)
 function addPP(init){// añade una estación Pick&Place a continuación de la última estación (o en su sitio por defecto)
  const last=ST[ST.length-1];let o;
  const at=(q,d)=>q&&Math.hypot(q.x-d.x,q.y-d.y)<0.02&&Math.abs(q.a-d.a)<0.01;
- if(init&&last&&last.type==='dist'&&at(last,{x:0.15,y:-0.40,a:-PI/2})&&last.sup==='mesa'){Object.assign(last,DEF.dist);rebuild(last);o={...DEF.pp}}
- else if(init&&at(last,DEF.dist))o={...DEF.pp}
+ if(init&&last&&last.type==='dist'&&at(last,{x:0.15,y:-0.40,a:-PI/2})&&last.sup==='mesa'){Object.assign(last,DEF3.dist,{z:0.03,sup:'carro'});rebuild(last);o={...DEF3.pp,z:0.03,sup:'mesa'}}
+ else if(init&&at(last,DEF3.dist))o={...DEF3.pp,z:0.03,sup:'mesa'}
  else if(last){const p=l2w(last,[-(DI.L+0.04),0,0]);o={x:p[0],y:p[1],z:last.z,a:last.a,sup:'carro'}}else o={...DEF.pp};
- const b=ST.reduce((m,x)=>Math.max(m,x.ib+2,x.qb+2),0);const n=newStation('pp',{name:'Pick&Place'+(ST.some(x=>x.type==='pp')?' '+(ST.length+1):''),ib:b,qb:b,...o});n.chute=['th','cl','hy','th','cl'];if(init){ENG.get(n.id).start();n.run=true}return n}
+ const b=ST.reduce((m,x)=>Math.max(m,x.ib+(TYPES[x.type].ni||2),x.qb+2),0);const n=newStation('pp',{name:'Pick&Place'+(ST.some(x=>x.type==='pp')?' '+(ST.length+1):''),ib:b,qb:b,...o});n.chute=['th','cl','hy','th','cl'];if(init){ENG.get(n.id).start();n.run=true}return n}
+function addSep(init){// añade una estación de separación a continuación de la última (con la distribución y la Pick&Place de la v3 en su sitio, las corre hacia atrás)
+ const D=ST.find(o=>o.type==='dist'),P=ST.find(o=>o.type==='pp'),near=(q,d)=>q&&Math.hypot(q.x-d.x,q.y-d.y)<0.02&&Math.abs(q.a-d.a)<0.01;let o;
+ if(init&&near(D,DEF3.dist)&&near(P,DEF3.pp)&&ST[ST.length-1]===P){Object.assign(D,{x:DEF.dist.x,y:DEF.dist.y,sup:'carro'});Object.assign(P,{x:DEF.pp.x,y:DEF.pp.y,sup:'carro'});rebuild(D);rebuild(P);o={...DEF.sep}}
+ else{const last=ST[ST.length-1];if(last){const p=l2w(last,[-(DI.L+0.04),0,0]);o={x:p[0],y:p[1],z:last.z,a:last.a,sup:'carro'}}else o={...DEF.sep}}
+ const b=ST.reduce((m,x)=>Math.max(m,x.ib+(TYPES[x.type].ni||2),x.qb+2),0);const n=newStation('sep',{name:'Separación'+(ST.some(x=>x.type==='sep')?' '+(ST.length+1):''),ib:b,qb:b,...o});if(init){ENG.get(n.id).start();n.run=true}return n}
 function load(){let d=null;try{d=JSON.parse(localStorage.getItem(LS)||'null')}catch{}
  if(d&&Array.isArray(d.st)&&d.st.length){for(const o of d.st){if(!TYPES[o.type])continue;if((d.v||1)<2)migrate1(o);const s=newStation(o.type,o);s.key=o.key??1;s.nextReady=o.nextReady||0;TYPES[o.type].loadX(s,o)}
   for(const f of d.free||[])if(COLS[f.c])WP.push({id:wpN++,col:f.c,ins:INS[f.ins]?f.ins:null,loc:{k:'free',x:f.x,y:f.y,z:f.z,a:f.a||0}});BRG.on=!!d.br;SEL=Math.min(d.sel||0,ST.length-1);
-  if((d.v||1)<3&&!ST.some(o=>o.type==='pp'))addPP(true)}
- else{const s=newStation('dist',{name:'Distribución',...DEF.dist});loadMag(s,['r','n','p','r']);addPP(true)}
+  if((d.v||1)<3&&!ST.some(o=>o.type==='pp'))addPP(true);
+  if((d.v||1)<4&&!ST.some(o=>o.type==='sep'))addSep(true)}
+ else{const s=newStation('dist',{name:'Distribución',...DEF.dist});loadMag(s,['r','n','p','r']);const p=newStation('pp',{name:'Pick&Place',ib:2,qb:2,...DEF.pp});p.chute=['th','cl','hy','th','cl'];
+  const q=newStation('sep',{name:'Separación',ib:4,qb:4,...DEF.sep});for(const o of[s,p,q]){ENG.get(o.id).start();o.run=true}}
  for(const s of ST)if(s.mode==='graf'&&!s.cp.errs.length){ENG.get(s.id).start();s.run=true}}
 /* ---------------- interfaz: entorno de la estación ---------------- */
 const UI={open:false,tab:'graf',ed:null,sig:'',t:0};
@@ -504,7 +607,7 @@ function ioRows(s,k){const io=TYPES[s.type].io[k],base=k==='I'?s.ib:s.qb;return 
 function ioPage(s){return`<p>Direcciones según la tabla de ocupación de contactos del manual (SysLink): byte 0 = estación, byte 1 = pupitre de mando. La dirección %I/%Q es la del PLC con las direcciones de la pestaña «PLC / PROFINET».</p>
  <h3>Entradas</h3><table class="mp-io" id="mpIoI"><thead><tr><th class="v">Valor</th><th>PLC</th><th>Festo</th><th>Símbolo</th><th>Significado</th><th>SysLink</th><th></th></tr></thead><tbody>${ioRows(s,'I')}</tbody></table>
  <h3>Salidas</h3><table class="mp-io" id="mpIoQ"><thead><tr><th class="v">Valor</th><th>PLC</th><th>Festo</th><th>Símbolo</th><th>Significado</th><th>SysLink</th><th></th></tr></thead><tbody>${ioRows(s,'Q')}</tbody></table>
- <p class="mut">Con la seta pulsada se cortan los 24 V de las salidas de la estación (byte 0); los pilotos del pupitre siguen funcionando. ${s.mode==='man'?'':'Para poner salidas a mano elige «Manual» en Control.'}</p>`}
+ ${TYPES[s.type].ioX?TYPES[s.type].ioX(s):''}<p class="mut">Con la seta pulsada se cortan los 24 V de las salidas de la estación (byte 0); los pilotos del pupitre siguen funcionando. ${s.mode==='man'?'':'Para poner salidas a mano elige «Manual» en Control.'}</p>`}
 function plcPage(s){const led=BRG.on?(BRG.ok?'ok':BRG.ws?'w':'e'):'';return`<p>Como en las estaciones reales, el PLC lee los sensores en sus entradas y mueve los actuadores con sus salidas. El navegador no puede hablar PROFINET, así que el <b>Puente PLCSIM</b> (el mismo programa que usan los robots) copia cada 20 ms las entradas de la estación en las %I de la CPU de PLCSIM Advanced y lee sus %Q.</p>
  <div class="mp-f"><span>Dirección de entradas</span><span><input type="number" id="mpIb" min="0" max="32000" value="${s.ib}" style="width:110px"> <span class="notr">%IB${s.ib} (estación) y %IB${s.ib+1} (pupitre)</span></span>
  <span>Dirección de salidas</span><span><input type="number" id="mpQb" min="0" max="32000" value="${s.qb}" style="width:110px"> <span class="notr">%QB${s.qb} (estación) y %QB${s.qb+1} (pupitre)</span></span>
@@ -521,8 +624,8 @@ function cfgPage(s){return`<div class="mp-cards"><div class="mp-card"><b>${esc(T
  <span>X (mm)</span><input type="number" id="mpX" value="${Math.round(s.x*1000)}" step="10"><span>Y (mm)</span><input type="number" id="mpY" value="${Math.round(s.y*1000)}" step="10"><span>Giro (°)</span><input type="number" id="mpA" value="${Math.round(s.a*r2d)}" step="90">
  <span>Soporte</span><select id="mpSup"><option value="mesa"${s.sup==='mesa'?' selected':''}>Sobre la mesa del robot</option><option value="carro"${s.sup==='carro'?' selected':''}>Carro propio</option></select></div>
  <h3>Ajustes</h3><div class="mp-f"><span>Velocidad de la cinta (m/s)</span><input type="number" id="mpV" value="${s.beltV}" min="0.02" max="0.4" step="0.01"><span>Tiempo de la corredera (s)</span><input type="number" id="mpT" value="${s.cylT}" min="0.1" max="3" step="0.1"></div>
- <p class="mut">Las coordenadas son las del robot 1. La cinta de la estación Pick&amp;Place por defecto termina cerca del robot para que pueda coger las piezas. Las estaciones se enlazan solas si la salida de una cinta queda junto a la entrada de otra: entonces la pieza pasa a la siguiente y la entrada «Sig_lista» de la primera (I0.7 en distribución, I0.3 en Pick&amp;Place) es la salida «Lista» de la segunda (Q0.7 / Q0.3).</p>
- <h3>Estaciones</h3><div class="row" style="display:flex;gap:8px;flex-wrap:wrap"><button class="mp-btn pri" data-cf="add">+ Añadir estación de distribución</button><button class="mp-btn pri" data-cf="addpp">+ Añadir estación Pick&amp;Place</button>${ST.length>1?'<button class="mp-btn" data-cf="del">Quitar esta estación</button>':''}<button class="mp-btn" data-cf="demo">Restablecer el GRAFCET de ejemplo</button><button class="mp-btn" data-cf="exp">Exportar GRAFCET (.json)</button><label class="mp-btn" style="display:inline-flex;align-items:center">Importar GRAFCET<input type="file" id="mpImp" accept=".json" hidden></label></div>
+ <p class="mut">Las coordenadas son las del robot 1. La cinta 1 de la estación de separación por defecto termina cerca del robot para que pueda coger las piezas. Las estaciones se enlazan solas si la salida de una cinta queda junto a la entrada de otra: entonces la pieza pasa a la siguiente y la entrada «Sig_lista» de la primera (I0.7 en distribución y separación, I0.3 en Pick&amp;Place) es la salida «Lista» de la segunda (Q0.7 / Q0.3).</p>
+ <h3>Estaciones</h3><div class="row" style="display:flex;gap:8px;flex-wrap:wrap"><button class="mp-btn pri" data-cf="add">+ Añadir estación de distribución</button><button class="mp-btn pri" data-cf="addpp">+ Añadir estación Pick&amp;Place</button><button class="mp-btn pri" data-cf="addsep">+ Añadir estación de separación</button>${ST.length>1?'<button class="mp-btn" data-cf="del">Quitar esta estación</button>':''}<button class="mp-btn" data-cf="demo">Restablecer el GRAFCET de ejemplo</button><button class="mp-btn" data-cf="exp">Exportar GRAFCET (.json)</button><label class="mp-btn" style="display:inline-flex;align-items:center">Importar GRAFCET<input type="file" id="mpImp" accept=".json" hidden></label></div>
  <p class="mut">Próximas estaciones (verificación, procesamiento, manipulación, clasificación…) se añadirán como nuevos tipos con el mismo sistema: su modelo 3D, sus E/S según el manual y el paso de piezas por la entrada y la salida.</p>`}
 function helpPage(s){return TYPES[s.type].help(s)}
 function helpDist(s){return`<h3>Funcionamiento (manual de Festo, apartado 9)</h3><p>Condiciones iniciales: no hay pieza al principio de la cinta y hay al menos una pieza en el almacén. Posición inicial: corredera retraída y motor de la cinta parado.</p>
@@ -545,6 +648,7 @@ root.addEventListener('click',e=>{const s=ST[SEL];if(!s)return;const fz=e.target
  if(qm){const i=+qm.dataset.qm;s.Qm[i]=s.Qm[i]?0:1;renderTab()}
  if(cf){const a=cf.dataset.cf;if(a==='add'){const p=ST[ST.length-1];const o=l2w(p,[-(DI.L+0.04),0,0]);const n=newStation('dist',{x:o[0],y:o[1],z:p.z,a:p.a,sup:'carro',name:'Distribución '+(ST.length+1)});SEL=ST.indexOf(n);renderAll();save()}
   if(a==='addpp'){const n=addPP(false);SEL=ST.indexOf(n);renderAll();save()}
+  if(a==='addsep'){const n=addSep(false);SEL=ST.indexOf(n);renderAll();save()}
   if(a==='del'&&ST.length>1)delStation(s);
   if(a==='demo'){s.prog=TYPES[s.type].demo();recompile(s);UI.ed=null;save();renderAll()}
   if(a==='exp'){const b=new Blob([JSON.stringify({grafcet:1,station:s.type,prog:s.prog},null,1)],{type:'application/json'});const u=URL.createObjectURL(b);const l=document.createElement('a');l.href=u;l.download=(s.name||'estacion').replace(/\W+/g,'_')+'_grafcet.json';document.body.appendChild(l);l.click();l.remove();setTimeout(()=>URL.revokeObjectURL(u),2000)}}});
@@ -570,14 +674,14 @@ function stTxt(s){const E=ENG.get(s.id);if(s.mode==='graf'){if(s.cp&&s.cp.errs.l
 function uiTick(t){const s=ST[SEL];if(!s)return;if(view3.clientWidth){const w=view3.clientWidth,h=view3.clientHeight;if(view3.width!==Math.round(w*R3.getPixelRatio())||view3.height!==Math.round(h*R3.getPixelRatio())){R3.setSize(w,h,false);cam3.aspect=w/h;cam3.updateProjectionMatrix()}R3.render(U.scene,cam3)}
  if(t-UI.t<0.15)return;UI.t=t;$('#mpSt').textContent=stTxt(s);const E=ENG.get(s.id);$('#mpRun').hidden=s.mode!=='graf';$('#mpStop').hidden=s.mode!=='graf';
  const sig=s.mode+'|'+(E.run?[...E.act].join(',')+'|'+[...E.ok].join(','):'-');if(UI.tab==='graf'&&UI.ed&&sig!==UI.sig){UI.sig=sig;UI.ed.live()}
- const sig2=s.I.join('')+s.Qe.join('')+JSON.stringify(s.force)+BRG.txt+BRG.ok+s.mode;if((UI.tab==='io'||UI.tab==='plc')&&sig2!==UI.sig2&&!root.querySelector('[data-pg] input:focus')){UI.sig2=sig2;renderTab()}
+ const sig2=s.I.join('')+(s.ain||'')+s.Qe.join('')+JSON.stringify(s.force)+BRG.txt+BRG.ok+s.mode;if((UI.tab==='io'||UI.tab==='plc')&&sig2!==UI.sig2&&!root.querySelector('[data-pg] input:focus')){UI.sig2=sig2;renderTab()}
  const pb=(k,on)=>{const b=root.querySelector(`[data-pb="${k}"]`);if(b)b.classList.toggle('on',!!on)};pb('start',s.Qe[8]);pb('reset',s.Qe[9]);
  const q1=$('#mpQ1'),q2=$('#mpQ2');if(q1)q1.classList.toggle('on',!!s.Qe[10]);if(q2)q2.classList.toggle('on',!!s.Qe[11]);const k=$('#mpKey');if(k)k.textContent=s.key?'AUTO':'MAN';const es=$('#mpEs');if(es)es.classList.toggle('on',!!s.estop);
- const mg=$('#mpMag [data-cnt]');if(mg){const t=s.type==='pp'?nIns(s)+'/'+(PP.cap+1):(s.stack.length+(s.fx?1:0))+'/7';if(mg.textContent!==t)mg.textContent=t}}
+ const mg=$('#mpMag [data-cnt]');if(mg&&s.type!=='sep'){const t=s.type==='pp'?nIns(s)+'/'+(PP.cap+1):(s.stack.length+(s.fx?1:0))+'/7';if(mg.textContent!==t)mg.textContent=t}}
 function openEnv(){UI.open=true;root.hidden=false;renderAll();orb.cell=false;applyCam3();if(window.I18N&&I18N.lang!=='es')I18N.walk(root)}
 function close(){UI.open=false;root.hidden=true}
 document.addEventListener('keydown',e=>{if(UI.open&&e.key==='Escape'&&!e.target.closest('input,textarea,select'))close()});
 load();renderAll();
 function openSt(id){const i=ST.findIndex(s=>s.id===id);if(i>=0)SEL=i;openEnv()}
-return{tick,hit,open:openEnv,openSt,rebuild,close,grab,release,lost,src,dst,val,clearIn,setIn,ST,WP,ENG,TYPES,BRG,press,get isOpen(){return UI.open},save,DI,newStation,supportZ}})();
+return{DEF,tick,hit,open:openEnv,openSt,rebuild,close,grab,release,lost,src,dst,val,clearIn,setIn,ST,WP,ENG,TYPES,BRG,press,get isOpen(){return UI.open},save,DI,newStation,supportZ}})();
 if(MPS&&window.UR3SIM){window.MPS=MPS;window.UR3SIM.MPS=MPS;if(window.UR3SIM.renderRSel)window.UR3SIM.renderRSel()}

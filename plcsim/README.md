@@ -256,6 +256,26 @@ Por defecto en **%IB2/%IB3** y **%QB2/%QB3** (se puede cambiar en la pestaña PL
 | %Q2.6 | Q6 | Bajar_ventosa | Bajar ventosa |
 | %Q2.7 | Q7 | Vacio | Vacío |
 
+### Estación de separación
+
+Por defecto en **%IB4/%IB5**, **%IW6** (sensor de distancia analógico, 0–10 V = 0…27648) y **%QB4/%QB5**. Ejemplo: `Separacion_ejemplo.scl`.
+
+| Dirección | Manual | Símbolo | Significado |
+|---|---|---|---|
+| %I4.0 | I0 | B_inicio | Pieza al inicio de la cinta 1 |
+| %I4.1 | I1 | B_medio | Pieza delante del tope |
+| %I4.2 | I2 | B_fin_libre | NO hay pieza al final de la cinta 1 (punto de recogida) |
+| %I4.3 | I3 | Sensor_distancia | Sensor de distancia, salida de conmutación (1 = carcasa con inserto) |
+| %I4.4 | I4 | Cinta2_inicio | Pieza al inicio de la cinta 2 (barrera de luz) |
+| %I4.5 | I5 | Cinta2_fin | Pieza al final de la cinta 2 |
+| %I4.7 | — | Sig_lista | Estación siguiente lista (*señal del simulador*) |
+| %IW6 | AIn0 | — | Sensor de distancia, salida analógica |
+| %Q4.0 / %Q4.1 | Q0 / Q1 | Cinta_adelante / Cinta_atras | Cinta 1 |
+| %Q4.2 | Q2 | Desviador | Avance del desviador (a la cinta 2) |
+| %Q4.3 | Q3 | Tope | Activar el tope |
+| %Q4.4 / %Q4.5 | Q4 / Q5 | Cinta2_adelante / Cinta2_atras | Cinta 2 |
+| %Q4.7 | — | Lista | Estación lista para recibir (*señal del simulador*) |
+
 ### Paso a paso
 
 1. En TIA Portal, en la CPU 1512C-1 PN, abre las propiedades de la **DI 16/DQ 16** integrada y pon la dirección inicial de entradas y de salidas en **0**. Así valen las direcciones de Festo. Si usas otra CPU, una ET 200SP u otras direcciones, escribe las tuyas en la pestaña **PLC / PROFINET** de la estación. (Los módulos del robot UR empiezan en 200 y no se pisan.)

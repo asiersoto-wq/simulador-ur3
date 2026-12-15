@@ -1,0 +1,134 @@
+// Ejemplo para TIA Portal (S7-1500) con la estación de separación MPS de Festo (manual 8038803) del simulador.
+// Hace lo mismo que el GRAFCET de ejemplo de la página (G1 modos de marcha, G2 producción) con dos variables de etapa.
+// Importar: Fuentes externas > Agregar nueva fuente externa > este archivo >
+// clic derecho > Generar bloques a partir de la fuente. Llamar desde el OB1.
+//
+// Por defecto la estación de separación usa %IB4/%IB5 (estación y pupitre), %IW6 (sensor de distancia analógico)
+// y %QB4/%QB5. Puedes cambiarlas en la pestaña PLC / PROFINET o usar otra instancia de PLCSIM Advanced:
+//
+//   "Separacion_DB"(B_inicio := %I4.0, B_medio := %I4.1, B_fin_libre := %I4.2, Sensor_distancia := %I4.3,
+//                   Cinta2_inicio := %I4.4, Cinta2_fin := %I4.5, Sig_lista := %I4.7, Distancia := %IW6,
+//                   Marcha := %I5.0, Paro := %I5.1, Auto := %I5.2, Rearme := %I5.3, Seta := %I5.5,
+//                   Cinta_adelante => %Q4.0, Cinta_atras => %Q4.1, Desviador => %Q4.2, Tope => %Q4.3,
+//                   Cinta2_adelante => %Q4.4, Cinta2_atras => %Q4.5, Lista => %Q4.7,
+//                   L_marcha => %Q5.0, L_rearme => %Q5.1, L_Q1 => %Q5.2, L_Q2 => %Q5.3);
+//
+// Tabla de ocupación de contactos (manual 8038803, apartado 5.2), bit dentro del byte:
+//   I0 pieza al inicio de la cinta 1 · I1 pieza en el centro de la cinta 1 (delante del tope) · I2 NO hay pieza al final de la cinta 1
+//   I3 sensor de distancia (salida de conmutación) · I4 pieza al inicio de la cinta 2 · I5 pieza al final de la cinta 2
+//   Q0 cinta 1 avanza · Q1 cinta 1 retrocede · Q2 avance del desviador · Q3 activar el tope · Q4 cinta 2 avanza · Q5 cinta 2 retrocede
+//   AIn0 sensor de distancia (salida analógica 0–10 V = 0…27648)
+//   Pupitre (byte siguiente): I.0 MARCHA · I.1 PARO (NC) · I.2 llave AUTO/MAN · I.3 REARME · I.5 parada de emergencia
+//                             Q.0 piloto MARCHA · Q.1 piloto REARME · Q.2 piloto Q1 (pieza en la recogida) · Q.3 piloto Q2 (cinta 2 llena)
+//   I7 «estación siguiente lista» y Q7 «lista para recibir» son señales del simulador (en el sistema real, acoplador óptico).
+// En el simulador el sensor está ajustado para que I3 = 1 con una carcasa con inserto (la superficie está más cerca).
+FUNCTION_BLOCK "Separacion"
+{ S7_Optimized_Access := 'TRUE' }
+VERSION : 0.1
+   VAR_INPUT
+      B_inicio : Bool;            // I0
+      B_medio : Bool;             // I1 pieza delante del tope
+      B_fin_libre : Bool;         // I2 1 = punto de recogida libre
+      Sensor_distancia : Bool;    // I3 1 = carcasa con inserto
+      Cinta2_inicio : Bool;       // I4 barrera de luz al inicio de la cinta 2
+      Cinta2_fin : Bool;          // I5
+      Sig_lista : Bool;           // I7 estación siguiente lista (simulador)
+      Distancia : Int;            // AIn0 (solo para mostrarla)
+      Marcha : Bool;
+      Paro : Bool;                // NC: FALSE = pulsado
+      Auto : Bool;
+      Rearme : Bool;
+      Seta : Bool;                // TRUE = desenclavada
+   END_VAR
+   VAR_OUTPUT
+      Cinta_adelante : Bool;      // Q0
+      Cinta_atras : Bool;         // Q1
+      Desviador : Bool;           // Q2
+      Tope : Bool;                // Q3 activo = retiene la pieza
+      Cinta2_adelante : Bool;     // Q4
+      Cinta2_atras : Bool;        // Q5
+      Lista : Bool;               // Q7 lista para recibir (simulador)
+      L_marcha : Bool;
+      L_rearme : Bool;
+      L_Q1 : Bool;
+      L_Q2 : Bool;
+      Distancia_mm : Real;
+      Etapa_G1 : Int;
+      Etapa_G2 : Int;
+   END_VAR
+   VAR
+      G1 : Int;                   // 0 esperando rearme · 1 rearme · 2 preparada · 3 ciclo
+      G2 : Int := 10;             // 10 reposo … 18 cinta 2 (como el GRAFCET de la página)
+      T_X1 : TON_TIME;
+      T_X12 : TON_TIME;
+      T_X15 : TON_TIME;
+      T_X17 : TON_TIME;
+      T_X18a : TON_TIME;
+      T_X18b : TON_TIME;
+      F_Marcha : R_TRIG;
+      F_Rearme : R_TRIG;
+   END_VAR
+
+BEGIN
+	#F_Marcha(CLK := #Marcha);
+	#F_Rearme(CLK := #Rearme);
+	#T_X1(IN := #G1 = 1, PT := T#1S);
+	#T_X12(IN := #G2 = 12, PT := T#500MS);
+	#T_X15(IN := #G2 = 15, PT := T#1S);
+	#T_X17(IN := #G2 = 17, PT := T#4S);
+	#T_X18a(IN := #G2 = 18, PT := T#1S);
+	#T_X18b(IN := #G2 = 18, PT := T#3S);
+
+	// ---- G1: modos de marcha
+	IF NOT #Seta THEN
+	    #G1 := 0;
+	ELSE
+	    CASE #G1 OF
+	        0: IF #F_Rearme.Q THEN #G1 := 1; END_IF;
+	        1: IF #T_X1.Q THEN #G1 := 2; END_IF;
+	        2: IF #F_Marcha.Q THEN #G1 := 3; END_IF;
+	        3: IF NOT #Paro OR (NOT #Auto AND #G2 = 10) THEN #G1 := 2; END_IF;
+	    END_CASE;
+	END_IF;
+
+	// ---- G2: producción (forzado a 10 en las etapas 0 y 1 de G1)
+	IF #G1 <= 1 THEN
+	    #G2 := 10;
+	ELSE
+	    CASE #G2 OF
+	        10: IF #G1 = 3 AND #B_inicio THEN #G2 := 11; END_IF;           // llega una pieza
+	        11: IF #B_medio THEN #G2 := 12; END_IF;                        // está en el tope
+	        12: IF #T_X12.Q AND #Sensor_distancia AND #B_fin_libre THEN
+	                #G2 := 13;                                             // con inserto: al punto de recogida
+	            ELSIF #T_X12.Q AND NOT #Sensor_distancia AND NOT #Cinta2_inicio THEN
+	                #G2 := 16;                                             // sin inserto: a la cinta 2
+	            END_IF;
+	        13: IF NOT #B_fin_libre THEN #G2 := 14; END_IF;
+	        14: IF #Sig_lista THEN
+	                #G2 := 15;
+	            ELSIF #B_fin_libre THEN                                    // la han retirado
+	                #G2 := 10;
+	            END_IF;
+	        15: IF #B_fin_libre AND #T_X15.Q THEN #G2 := 10; END_IF;
+	        16: IF #Cinta2_inicio THEN #G2 := 17; END_IF;
+	        17: IF NOT #Cinta2_inicio OR #T_X17.Q THEN #G2 := 18; END_IF;
+	        18: IF (#Cinta2_fin AND #T_X18a.Q) OR #T_X18b.Q THEN #G2 := 10; END_IF;
+	    END_CASE;
+	END_IF;
+
+	// ---- acciones
+	#Tope := #G2 = 10 OR #G2 = 11 OR #G2 = 12 OR #G2 = 17 OR #G2 = 18;
+	#Desviador := #G2 = 16 OR #G2 = 17;
+	#Cinta_adelante := #G2 = 11 OR #G2 = 13 OR #G2 = 15 OR #G2 = 16;
+	#Cinta_atras := FALSE;
+	#Cinta2_adelante := #G2 >= 16 AND #G2 <= 18;
+	#Cinta2_atras := FALSE;
+	#Lista := #G2 = 10 AND NOT #B_inicio;
+	#L_rearme := #G1 = 0;
+	#L_marcha := #G1 = 2;
+	#L_Q1 := #G2 = 14;
+	#L_Q2 := #G1 = 3 AND #Cinta2_inicio;
+	#Distancia_mm := 20.0 + INT_TO_REAL(#Distancia) / 27648.0 * 60.0;   // escala del simulador: 0–10 V = 20–80 mm
+	#Etapa_G1 := #G1;
+	#Etapa_G2 := #G2;
+END_FUNCTION_BLOCK
