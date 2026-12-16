@@ -190,10 +190,17 @@ function physics(q){const hard=colMsg(q);if(hard){collide('Colisión: '+hard,tru
  ST.tauExt=te;
  if(c1.push.length){for(const p of c1.push){p.c.x+=p.dx;p.c.y+=p.dy}settle();save()}return true}
 function collide(m,hard){if(!hard&&ST.collAct==='back'){alarm(m);backStart();return}if(!hard&&ST.collAct==='drag'){alarm(m);ST.alarms=ST.alarms.filter(a=>a!==m);ST.drag=true;log('Después de la colisión el robot pasa a modo arrastre','warn');renderTop();return}if(hard||ST.collAct==='stop'||!RUN.on){alarm(m);return}ST.hold=true;RUN.paused=true;if(!ST.alarms.includes(m))ST.alarms.push(m);log(m+' · programa en pausa','err');renderTop();renderRun()}
+// matriz de la base del brazo en el sistema del mundo (wg), con la mesa movida en la vista general
+function baseW(){return K.mul(K.mul(K.tr(CG.position.x,CG.position.y,CG.position.z),K.rz(CG.rotation.z)),K.mul(K.tr(BASE.x,BASE.y,0),K.rz(BASE.a)))}
+function heldM(id){return ST.held&&ST.held.mps&&ST.held.id===id?K.mul(baseW(),K.mul(fk(ST.q)[6],ST.held.rel)):null}
+function dropMps(){if(ST.held&&ST.held.mps){if(window.MPS)MPS.lost(ST.held.id);ST.held=null}}
 /* pinza: DO de herramienta 1. Al cerrar coge el cubo que está entre los dedos; al abrir lo suelta y cae sobre la mesa o sobre otro cubo */
 function gripSet(on){if(!!ST.grip===on)return;ST.grip=on?1:0;const f=fk(ST.q)[6],T=K.mul(f,K.tr(0,0,GRIP)),p=K.pos(T);
  if(on&&!ST.held){const z=K.col(T,2);if(z[2]<-0.9){let best=null;for(const c of ST.cubes){const d=Math.hypot(c.x-p[0],c.y-p[1]),dz=Math.abs(c.z+CUBE/2-p[2]);if(d<0.015&&dz<0.018&&(!best||d<best.d))best={c,d}}
-   if(best){const c=best.c,cm=K.mul(K.tr(c.x,c.y,c.z+CUBE/2),K.rz(c.a));ST.held={id:c.id,rel:K.mul(K.inv(f),cm)};log(`Pinza: cubo ${c.id} cogido`);settle()}}}
+   if(best){const c=best.c,cm=K.mul(K.tr(c.x,c.y,c.z+CUBE/2),K.rz(c.a));ST.held={id:c.id,rel:K.mul(K.inv(f),cm)};log(`Pinza: cubo ${c.id} cogido`);settle()}
+   else if(window.MPS){const B=baseW(),m=MPS.grab('C5',K.mul(B,T));// piezas de las estaciones Festo MPS
+    if(m){ST.held={id:m.id,mps:1,rel:K.mul(K.inv(f),K.mul(K.inv(B),m.M))};log(`Pinza: pieza MPS ${m.id.slice(1)} cogida`)}}}}
+ else if(!on&&ST.held&&ST.held.mps){const id=ST.held.id,T2=K.mul(baseW(),K.mul(f,ST.held.rel));ST.held=null;if(window.MPS){const w=MPS.release(id,T2);log(w==='mag'?'Pieza MPS metida en el almacén':w==='belt'?'Pieza MPS dejada en la estación':'Pieza MPS soltada');MPS.save()}save()}
  else if(!on&&ST.held){const c=ST.cubes.find(x=>x.id===ST.held.id),T2=K.mul(f,ST.held.rel);ST.held=null;c.x=T2[3];c.y=T2[7];c.a=Math.atan2(T2[4],T2[0]);c.z=Math.max(0,T2[11]-CUBE/2);settle();log(`Pinza: cubo ${c.id} soltado`);save()}
  ST.TDO[0]=on}
 /* ---------- registro y alarmas ---------- */
@@ -980,10 +987,10 @@ $('#crDw').addEventListener('click',e=>{if(dlgK==='alarm'){alarmClick(e);return}
  if(t.dataset.lang){I18N.set(t.dataset.lang);return}
  if(t.dataset.bs==='go'){try{canMove();if(RUN.on||busyQ())throw new Error('El robot se está moviendo');enqueue(planJ(ST.home.map(v=>v*d2r)))}catch(er){log(er.message,'warn')}}
  if(t.dataset.bs==='set'){ST.home=ST.q.map(v=>+(v*r2d).toFixed(4));save();renderSetPg()}if(t.dataset.bs==='def'){ST.home=READY.slice();save();renderSetPg()}
- if(t.id==='crCubes'&&!RUN.on){ST.held=null;ST.grip=0;ST.TDO[0]=false;ST.cubes=DEFCUBES();save();log('Cubos recolocados')}
+ if(t.id==='crCubes'&&!RUN.on){dropMps();ST.held=null;ST.grip=0;ST.TDO[0]=false;ST.cubes=DEFCUBES();save();log('Cubos recolocados')}
  if(t.id==='crReset'&&!RUN.on){if(!t.dataset.ok){t.dataset.ok=1;t.textContent=tr('Pulsa otra vez para borrar los puntos y los programas');t.classList.add('pri');return}
   ST.tools=DEFTOOLS();ST.users=DEFUSERS();ST.tool=1;ST.user=0;ST.projects=null;ST.threads=[DEFSCRIPT];ST.blocks=null;ST.blocksLua='';ST.blocksThr=[];ST.points=DEFPTS().map(fixPoint);ST.glob='';
-  const t0=Date.now();ST.projects=[{name:'ejemplo_script',type:'script',threads:[DEFSCRIPT],points:DEFPTS(),glob:'',time:t0},{name:'ejemplo_bloques',type:'blocks',blocks:null,points:DEFPTS(),glob:'',time:t0+1}];pjLoad(1);BL.reload();ST.held=null;ST.grip=0;ST.TDO[0]=false;ST.cubes=DEFCUBES();save();log('Ejemplo restablecido');closeDlg();show('prog')}
+  const t0=Date.now();ST.projects=[{name:'ejemplo_script',type:'script',threads:[DEFSCRIPT],points:DEFPTS(),glob:'',time:t0},{name:'ejemplo_bloques',type:'blocks',blocks:null,points:DEFPTS(),glob:'',time:t0+1}];pjLoad(1);BL.reload();dropMps();ST.held=null;ST.grip=0;ST.TDO[0]=false;ST.cubes=DEFCUBES();save();log('Ejemplo restablecido');closeDlg();show('prog')}
  if(t.id==='crCollSw'){ST.collOn=!ST.collOn;ST.coll=ST.collOn?(ST.collLv||3):0;if(ST.collOn)ST.collLv=ST.coll;save();renderSetPg()}
  if(t.dataset.lvl){ST.coll=ST.collLv=+t.dataset.lvl;save();renderSetPg()}
  const fs=t.closest('[data-frset]');if(fs){const i=+fs.dataset.i;if(fs.dataset.frset==='users'){ST.users[i]=m2p(tcpT()).map(v=>+v.toFixed(3));log(`Usuario ${i} = posición actual del TCP`)}else{ST.tools[i]=[0,0,Math.round(GRIP*1000),0,0,0];log(`Herramienta ${i} = TCP de la pinza`)}
@@ -1308,5 +1315,5 @@ function openEnv(){if(open)return;open=true;root.hidden=false;CG.updateMatrixWor
 function close(){open=false;root.hidden=true;$('#crMenu').hidden=true;closeDlg()}
 function hit(e,cam,el){const b=el.getBoundingClientRect(),rc=new THREE.Raycaster();rc.setFromCamera(new THREE.Vector2((e.clientX-b.left)/b.width*2-1,-(e.clientY-b.top)/b.height*2+1),cam);return rc.intersectObjects(hitObjs(),true)[0]||null}
 draw();renderTop();renderJog();
-return{tick,open:openEnv,close,hit,src,dst,val,clearIn,setIn,DSP,get isOpen(){return open},ST,RUN,fk,ik,m2p,p2m,curPose,runProg,stopAll,LUA,BL,show,COM,get QN(){return QU.length+ACT.length},setDrag,dyn,thr,TRAYS,dashRun,SAF,TH,acode,robotMode,openSet,get BACK(){return BACK},CG,BASE}})();
+return{heldM,baseW,gripSet,tick,open:openEnv,close,hit,src,dst,val,clearIn,setIn,DSP,get isOpen(){return open},ST,RUN,fk,ik,m2p,p2m,curPose,runProg,stopAll,LUA,BL,show,COM,get QN(){return QU.length+ACT.length},setDrag,dyn,thr,TRAYS,dashRun,SAF,TH,acode,robotMode,openSet,get BACK(){return BACK},CG,BASE}})();
 if(CR5&&window.UR3SIM){window.CR5=CR5;window.UR3SIM.CR5=CR5;if(window.UR3SIM.renderRSel)window.UR3SIM.renderRSel()}

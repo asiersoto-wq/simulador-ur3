@@ -153,7 +153,7 @@ I18N.load({"en":{"Distribución":"Distributing",
 "G2 · Producción":"G2 · Production",
 ": con X3, si hay piezas y el principio de la cinta está libre, expulsa (X11), retrocede (X12), transporta hasta la barrera de luz (X13) y espera (X14). Divergencia en O: si la estación siguiente está lista entrega la pieza (X15); si alguien la retira, vuelve al reposo.":": with X3, if there are workpieces and the start of the conveyor is free, it ejects (X11), retracts (X12), transports to the light barrier (X13) and waits (X14). OR divergence: if the next station is ready it delivers the workpiece (X15); if someone removes it, it goes back to idle.",
 "Con los robots":"With the robots",
-"Los robots UR pueden coger las piezas del final de la cinta o de cualquier sitio: baja la pinza en vertical hasta la mitad de la pieza y ciérrala. Si sueltas una pieza encima del tubo del almacén, entra en él; si la sueltas en la cinta, la cinta la lleva.":"The UR robots can pick the workpieces at the end of the conveyor or anywhere else: lower the gripper vertically to half the workpiece height and close it. If you release a workpiece above the magazine tube, it goes into it; if you release it on the conveyor, the conveyor carries it.",
+"Los robots (UR3 y CR5) pueden coger las piezas del final de la cinta o de cualquier sitio: baja la pinza en vertical hasta la mitad de la pieza y ciérrala. Si sueltas una pieza encima del tubo del almacén, entra en él; si la sueltas en la cinta, la cinta la lleva.":"The robots (UR3 and CR5) can pick the workpieces at the end of the conveyor or anywhere else: lower the gripper vertically to half the workpiece height and close it. If you release a workpiece above the magazine tube, it goes into it; if you release it on the conveyor, the conveyor carries it.",
 "En el robot,":"On the robot,",
 "Instalación > Cableado de E/S":"Installation > I/O wiring",
 "tiene todas las señales de la estación: por ejemplo,":"has all the station signals: for example,",
@@ -488,7 +488,7 @@ I18N.load({"en":{"Distribución":"Distributing",
 "G2 · Producción":"G2 · Ekoizpena",
 ": con X3, si hay piezas y el principio de la cinta está libre, expulsa (X11), retrocede (X12), transporta hasta la barrera de luz (X13) y espera (X14). Divergencia en O: si la estación siguiente está lista entrega la pieza (X15); si alguien la retira, vuelve al reposo.":": X3rekin, piezak badaude eta zintaren hasiera libre badago, kanporatzen du (X11), atzera egiten du (X12), argi-hesiraino garraiatzen du (X13) eta itxaron egiten du (X14). EDO dibergentzia: hurrengo estazioa prest badago pieza entregatzen du (X15); norbaitek kentzen badu, atsedenera itzultzen da.",
 "Con los robots":"Robotekin",
-"Los robots UR pueden coger las piezas del final de la cinta o de cualquier sitio: baja la pinza en vertical hasta la mitad de la pieza y ciérrala. Si sueltas una pieza encima del tubo del almacén, entra en él; si la sueltas en la cinta, la cinta la lleva.":"UR robotek piezak zintaren amaieratik edo edozein lekutatik har ditzakete: jaitsi pintza bertikalki piezaren erdiraino eta itxi. Pieza bat biltegiko hodiaren gainean askatzen baduzu, barrura sartzen da; zintan askatzen baduzu, zintak eramaten du.",
+"Los robots (UR3 y CR5) pueden coger las piezas del final de la cinta o de cualquier sitio: baja la pinza en vertical hasta la mitad de la pieza y ciérrala. Si sueltas una pieza encima del tubo del almacén, entra en él; si la sueltas en la cinta, la cinta la lleva.":"Robotek (UR3 eta CR5) piezak zintaren amaieratik edo edozein lekutatik har ditzakete: jaitsi pintza bertikalki piezaren erdiraino eta itxi. Pieza bat biltegiko hodiaren gainean askatzen baduzu, barrura sartzen da; zintan askatzen baduzu, zintak eramaten du.",
 "En el robot,":"Robotean,",
 "Instalación > Cableado de E/S":"Instalazioa > S/I kableatua",
 "tiene todas las señales de la estación: por ejemplo,":"estazioaren seinale guztiak ditu: adibidez,",
@@ -910,3 +910,39 @@ I18N.load({
 "Volver a ocultar los GRAFCET de ejemplo": "Ezkutatu berriro adibideko GRAFCETak"
 }
 });
+/* v33: puntos de recogida/entrega para los robots (UR3 y CR5) */
+I18N.load({
+en:{
+"Puntos para los robots":"Points for the robots",
+"Coordenadas del TCP para coger o dejar una pieza en cada punto de esta estación, en milímetros (X, Y, Z) en la base de cada robot, con la herramienta apuntando hacia abajo (UR: RX 180°, RY 0°; CR5: Rx 180°, Ry 0°). ✓ = el robot llega con la distribución actual; ✗ = fuera de su alcance (mueve los equipos en la vista general).":"TCP coordinates to pick or place a workpiece at each point of this station, in millimetres (X, Y, Z) in each robot's base, with the tool pointing down (UR: RX 180°, RY 0°; CR5: Rx 180°, Ry 0°). ✓ = the robot reaches it with the current layout; ✗ = out of reach (move the equipment in the overview).",
+"Punto":"Point","Dejar":"Place","Coger":"Pick",
+"Almacén (pieza de arriba)":"Magazine (top workpiece)",
+"Almacén (meter por arriba)":"Magazine (insert from the top)",
+"Final de la cinta":"End of the conveyor",
+"Principio de la cinta":"Start of the conveyor",
+"Final de la cinta 2":"End of conveyor 2",
+"Rampa 1 (abajo)":"Chute 1 (bottom)",
+"Rampa (abajo)":"Chute (bottom)",
+"Mesa de medición":"Measuring table",
+"Para coger: baja en vertical hasta el punto (la pinza debe quedar centrada en la pieza ±12 mm) y cierra la pinza (UR: nodo de pinza del programa; CR5: ToolDO(1, ON) o el bloque de pinza). Para dejar: abre la pinza encima del punto; la pieza entra en la cinta, en el almacén o en la rampa. Si la sueltas en otro sitio, cae sobre lo que haya debajo. Los robots no chocan con las estaciones.":"To pick: move straight down to the point (the gripper must be centred on the workpiece ±12 mm) and close the gripper (UR: gripper node in the program; CR5: ToolDO(1, ON) or the gripper block). To place: open the gripper above the point; the workpiece goes onto the conveyor, into the magazine or into the chute. If you release it anywhere else, it falls onto whatever is below. The robots do not collide with the stations.",
+"Pinza: pieza MPS 1 cogida":"Gripper: MPS workpiece 1 picked",
+"Pieza MPS dejada en la estación":"MPS workpiece left in the station",
+"Pieza MPS soltada":"MPS workpiece released"
+},
+eu:{
+"Puntos para los robots":"Robotentzako puntuak",
+"Coordenadas del TCP para coger o dejar una pieza en cada punto de esta estación, en milímetros (X, Y, Z) en la base de cada robot, con la herramienta apuntando hacia abajo (UR: RX 180°, RY 0°; CR5: Rx 180°, Ry 0°). ✓ = el robot llega con la distribución actual; ✗ = fuera de su alcance (mueve los equipos en la vista general).":"TCParen koordenatuak estazio honetako puntu bakoitzean pieza bat hartzeko edo uzteko, milimetrotan (X, Y, Z) robot bakoitzaren oinarrian, tresna beherantz begira dagoela (UR: RX 180°, RY 0°; CR5: Rx 180°, Ry 0°). ✓ = robota iristen da oraingo banaketarekin; ✗ = ez da iristen (mugitu ekipoak ikuspegi orokorrean).",
+"Punto":"Puntua","Dejar":"Utzi","Coger":"Hartu",
+"Almacén (pieza de arriba)":"Biltegia (goiko pieza)",
+"Almacén (meter por arriba)":"Biltegia (goitik sartu)",
+"Final de la cinta":"Zintaren amaiera",
+"Principio de la cinta":"Zintaren hasiera",
+"Final de la cinta 2":"{n}. zintaren amaiera",
+"Rampa 1 (abajo)":"{n}. arrapala (behean)",
+"Rampa (abajo)":"Arrapala (behean)",
+"Mesa de medición":"Neurketa-mahaia",
+"Para coger: baja en vertical hasta el punto (la pinza debe quedar centrada en la pieza ±12 mm) y cierra la pinza (UR: nodo de pinza del programa; CR5: ToolDO(1, ON) o el bloque de pinza). Para dejar: abre la pinza encima del punto; la pieza entra en la cinta, en el almacén o en la rampa. Si la sueltas en otro sitio, cae sobre lo que haya debajo. Los robots no chocan con las estaciones.":"Hartzeko: jaitsi bertikalki punturaino (pintzak piezan zentratuta egon behar du ±12 mm) eta itxi pintza (UR: programako pintza-nodoa; CR5: ToolDO(1, ON) edo pintza-blokea). Uzteko: ireki pintza puntuaren gainean; pieza zintan, biltegian edo arrapalan sartzen da. Beste leku batean askatzen baduzu, azpian dagoenaren gainera erortzen da. Robotek ez dute estazioekin talka egiten.",
+"Pinza: pieza MPS 1 cogida":"Atzaparra: {n}. MPS pieza hartuta",
+"Pieza MPS dejada en la estación":"MPS pieza estazioan utzita",
+"Pieza MPS soltada":"MPS pieza askatuta"
+}});

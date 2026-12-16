@@ -8,9 +8,15 @@ const T=s=>I18N.tr(s);
 const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const LS='ur3sim.layout',FLOOR=-0.76,UR_T={x0:-0.35,x1:0.75,y0:-0.6,y1:0.6},CR_T={x0:-0.3,x1:0.7,y0:0.75,y1:1.65};
 const SNAPS=[[0,0,'Libre'],[1,1,'1 mm · 1°'],[5,5,'5 mm · 5°'],[10,15,'10 mm · 15°'],[50,90,'50 mm · 90°']];
-const ST={cr5:{x:0,y:0,z:0,a:0},snap:3,move:false};
-try{const d=JSON.parse(localStorage.getItem(LS)||'null');if(d){if(d.ur)U.setCell(d.ur);if(d.cr5)Object.assign(ST.cr5,d.cr5);if(d.snap!=null)ST.snap=d.snap}}catch{}
-function save(){try{localStorage.setItem(LS,JSON.stringify({v:1,ur:U.CELL,cr5:ST.cr5,snap:ST.snap}))}catch{}}
+// v33: por defecto la mesa del CR5 va junto a la línea Festo (lado −X), para que el CR5 llegue a las estaciones que el UR3 no alcanza
+// (almacén de distribución, Pick&Place, medición, rampas de clasificación). Pose de la base del brazo en el mundo:
+const CR_DEF={x:-0.42,y:-1.10,z:0,a:0};
+function crOff(p){const B=window.CR5&&CR5.BASE||{x:0.2,y:0.86,a:-PI/2},ga=Math.atan2(Math.sin(p.a-B.a),Math.cos(p.a-B.a)),c=Math.cos(ga),s=Math.sin(ga);return{x:p.x-(B.x*c-B.y*s),y:p.y-(B.x*s+B.y*c),z:p.z,a:ga}}
+const ST={cr5:crOff(CR_DEF),snap:3,move:false};
+try{const d=JSON.parse(localStorage.getItem(LS)||'null');if(d){if(d.ur)U.setCell(d.ur);
+  // guardado antes de la v33 con el CR5 sin mover (en su sitio antiguo): pasa al sitio nuevo
+  const old=d.cr5&&(d.v||1)<2&&Math.abs(d.cr5.x)+Math.abs(d.cr5.y)+Math.abs(d.cr5.z||0)+Math.abs(d.cr5.a||0)<1e-6;if(d.cr5&&!old)Object.assign(ST.cr5,d.cr5);if(d.snap!=null)ST.snap=d.snap}}catch{}
+function save(){try{localStorage.setItem(LS,JSON.stringify({v:2,ur:U.CELL,cr5:ST.cr5,snap:ST.snap}))}catch{}}
 function applyCr(){if(!window.CR5||!CR5.CG)return;const g=ST.cr5;CR5.CG.position.set(g.x,g.y,g.z);CR5.CG.rotation.set(0,0,g.a);CR5.CG.updateMatrixWorld(true)}
 applyCr();
 /* ---------- poses ---------- */
@@ -33,7 +39,7 @@ function setPose(u,p){p={...getPose(u),...p};p.a=wrapA(p.a);
  else if(u.kind==='cr5'){const B=CR5.BASE,ga=wrapA(p.a-B.a),[x,y]=rot(B.x,B.y,ga);Object.assign(ST.cr5,{x:p.x-x,y:p.y-y,z:p.z,a:ga});applyCr()}
  else{const s=u.s;Object.assign(s,{x:p.x,y:p.y,z:p.z,a:p.a});if(s.G){s.G.position.set(s.x,s.y,s.z);s.G.rotation.z=s.a}}
  boxDirty=true}
-function defPose(u){if(u.kind==='ur')return{x:0,y:0,z:0,a:0};if(u.kind==='cr5'){const B=CR5.BASE;return{x:B.x,y:B.y,z:0,a:B.a}}
+function defPose(u){if(u.kind==='ur')return{x:0,y:0,z:0,a:0};if(u.kind==='cr5')return{...CR_DEF}
  const s=u.s,first=MPS.ST.find(o=>o.type===s.type)===s;if(!first)return null;const d=MPS.DEF&&MPS.DEF[s.type];return d?{x:d.x,y:d.y,z:d.z,a:d.a}:null}
 // al soltar una estación: «sobre la mesa» si su centro cae en la mesa de los UR, si no, con su carro
 function fixSupport(u){if(u.kind!=='mps'||!MPS.rebuild)return;const s=u.s,on=inR(toLoc(U.CELL,s.x,s.y),UR_T),want=on?'mesa':'carro';if(s.sup===want)return;

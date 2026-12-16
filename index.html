@@ -820,7 +820,7 @@ I18N.load({"en":{"Distribución":"Distributing",
 "G2 · Producción":"G2 · Production",
 ": con X3, si hay piezas y el principio de la cinta está libre, expulsa (X11), retrocede (X12), transporta hasta la barrera de luz (X13) y espera (X14). Divergencia en O: si la estación siguiente está lista entrega la pieza (X15); si alguien la retira, vuelve al reposo.":": with X3, if there are workpieces and the start of the conveyor is free, it ejects (X11), retracts (X12), transports to the light barrier (X13) and waits (X14). OR divergence: if the next station is ready it delivers the workpiece (X15); if someone removes it, it goes back to idle.",
 "Con los robots":"With the robots",
-"Los robots UR pueden coger las piezas del final de la cinta o de cualquier sitio: baja la pinza en vertical hasta la mitad de la pieza y ciérrala. Si sueltas una pieza encima del tubo del almacén, entra en él; si la sueltas en la cinta, la cinta la lleva.":"The UR robots can pick the workpieces at the end of the conveyor or anywhere else: lower the gripper vertically to half the workpiece height and close it. If you release a workpiece above the magazine tube, it goes into it; if you release it on the conveyor, the conveyor carries it.",
+"Los robots (UR3 y CR5) pueden coger las piezas del final de la cinta o de cualquier sitio: baja la pinza en vertical hasta la mitad de la pieza y ciérrala. Si sueltas una pieza encima del tubo del almacén, entra en él; si la sueltas en la cinta, la cinta la lleva.":"The robots (UR3 and CR5) can pick the workpieces at the end of the conveyor or anywhere else: lower the gripper vertically to half the workpiece height and close it. If you release a workpiece above the magazine tube, it goes into it; if you release it on the conveyor, the conveyor carries it.",
 "En el robot,":"On the robot,",
 "Instalación > Cableado de E/S":"Installation > I/O wiring",
 "tiene todas las señales de la estación: por ejemplo,":"has all the station signals: for example,",
@@ -1155,7 +1155,7 @@ I18N.load({"en":{"Distribución":"Distributing",
 "G2 · Producción":"G2 · Ekoizpena",
 ": con X3, si hay piezas y el principio de la cinta está libre, expulsa (X11), retrocede (X12), transporta hasta la barrera de luz (X13) y espera (X14). Divergencia en O: si la estación siguiente está lista entrega la pieza (X15); si alguien la retira, vuelve al reposo.":": X3rekin, piezak badaude eta zintaren hasiera libre badago, kanporatzen du (X11), atzera egiten du (X12), argi-hesiraino garraiatzen du (X13) eta itxaron egiten du (X14). EDO dibergentzia: hurrengo estazioa prest badago pieza entregatzen du (X15); norbaitek kentzen badu, atsedenera itzultzen da.",
 "Con los robots":"Robotekin",
-"Los robots UR pueden coger las piezas del final de la cinta o de cualquier sitio: baja la pinza en vertical hasta la mitad de la pieza y ciérrala. Si sueltas una pieza encima del tubo del almacén, entra en él; si la sueltas en la cinta, la cinta la lleva.":"UR robotek piezak zintaren amaieratik edo edozein lekutatik har ditzakete: jaitsi pintza bertikalki piezaren erdiraino eta itxi. Pieza bat biltegiko hodiaren gainean askatzen baduzu, barrura sartzen da; zintan askatzen baduzu, zintak eramaten du.",
+"Los robots (UR3 y CR5) pueden coger las piezas del final de la cinta o de cualquier sitio: baja la pinza en vertical hasta la mitad de la pieza y ciérrala. Si sueltas una pieza encima del tubo del almacén, entra en él; si la sueltas en la cinta, la cinta la lleva.":"Robotek (UR3 eta CR5) piezak zintaren amaieratik edo edozein lekutatik har ditzakete: jaitsi pintza bertikalki piezaren erdiraino eta itxi. Pieza bat biltegiko hodiaren gainean askatzen baduzu, barrura sartzen da; zintan askatzen baduzu, zintak eramaten du.",
 "En el robot,":"Robotean,",
 "Instalación > Cableado de E/S":"Instalazioa > S/I kableatua",
 "tiene todas las señales de la estación: por ejemplo,":"estazioaren seinale guztiak ditu: adibidez,",
@@ -1577,6 +1577,42 @@ I18N.load({
 "Volver a ocultar los GRAFCET de ejemplo": "Ezkutatu berriro adibideko GRAFCETak"
 }
 });
+/* v33: puntos de recogida/entrega para los robots (UR3 y CR5) */
+I18N.load({
+en:{
+"Puntos para los robots":"Points for the robots",
+"Coordenadas del TCP para coger o dejar una pieza en cada punto de esta estación, en milímetros (X, Y, Z) en la base de cada robot, con la herramienta apuntando hacia abajo (UR: RX 180°, RY 0°; CR5: Rx 180°, Ry 0°). ✓ = el robot llega con la distribución actual; ✗ = fuera de su alcance (mueve los equipos en la vista general).":"TCP coordinates to pick or place a workpiece at each point of this station, in millimetres (X, Y, Z) in each robot's base, with the tool pointing down (UR: RX 180°, RY 0°; CR5: Rx 180°, Ry 0°). ✓ = the robot reaches it with the current layout; ✗ = out of reach (move the equipment in the overview).",
+"Punto":"Point","Dejar":"Place","Coger":"Pick",
+"Almacén (pieza de arriba)":"Magazine (top workpiece)",
+"Almacén (meter por arriba)":"Magazine (insert from the top)",
+"Final de la cinta":"End of the conveyor",
+"Principio de la cinta":"Start of the conveyor",
+"Final de la cinta 2":"End of conveyor 2",
+"Rampa 1 (abajo)":"Chute 1 (bottom)",
+"Rampa (abajo)":"Chute (bottom)",
+"Mesa de medición":"Measuring table",
+"Para coger: baja en vertical hasta el punto (la pinza debe quedar centrada en la pieza ±12 mm) y cierra la pinza (UR: nodo de pinza del programa; CR5: ToolDO(1, ON) o el bloque de pinza). Para dejar: abre la pinza encima del punto; la pieza entra en la cinta, en el almacén o en la rampa. Si la sueltas en otro sitio, cae sobre lo que haya debajo. Los robots no chocan con las estaciones.":"To pick: move straight down to the point (the gripper must be centred on the workpiece ±12 mm) and close the gripper (UR: gripper node in the program; CR5: ToolDO(1, ON) or the gripper block). To place: open the gripper above the point; the workpiece goes onto the conveyor, into the magazine or into the chute. If you release it anywhere else, it falls onto whatever is below. The robots do not collide with the stations.",
+"Pinza: pieza MPS 1 cogida":"Gripper: MPS workpiece 1 picked",
+"Pieza MPS dejada en la estación":"MPS workpiece left in the station",
+"Pieza MPS soltada":"MPS workpiece released"
+},
+eu:{
+"Puntos para los robots":"Robotentzako puntuak",
+"Coordenadas del TCP para coger o dejar una pieza en cada punto de esta estación, en milímetros (X, Y, Z) en la base de cada robot, con la herramienta apuntando hacia abajo (UR: RX 180°, RY 0°; CR5: Rx 180°, Ry 0°). ✓ = el robot llega con la distribución actual; ✗ = fuera de su alcance (mueve los equipos en la vista general).":"TCParen koordenatuak estazio honetako puntu bakoitzean pieza bat hartzeko edo uzteko, milimetrotan (X, Y, Z) robot bakoitzaren oinarrian, tresna beherantz begira dagoela (UR: RX 180°, RY 0°; CR5: Rx 180°, Ry 0°). ✓ = robota iristen da oraingo banaketarekin; ✗ = ez da iristen (mugitu ekipoak ikuspegi orokorrean).",
+"Punto":"Puntua","Dejar":"Utzi","Coger":"Hartu",
+"Almacén (pieza de arriba)":"Biltegia (goiko pieza)",
+"Almacén (meter por arriba)":"Biltegia (goitik sartu)",
+"Final de la cinta":"Zintaren amaiera",
+"Principio de la cinta":"Zintaren hasiera",
+"Final de la cinta 2":"{n}. zintaren amaiera",
+"Rampa 1 (abajo)":"{n}. arrapala (behean)",
+"Rampa (abajo)":"Arrapala (behean)",
+"Mesa de medición":"Neurketa-mahaia",
+"Para coger: baja en vertical hasta el punto (la pinza debe quedar centrada en la pieza ±12 mm) y cierra la pinza (UR: nodo de pinza del programa; CR5: ToolDO(1, ON) o el bloque de pinza). Para dejar: abre la pinza encima del punto; la pieza entra en la cinta, en el almacén o en la rampa. Si la sueltas en otro sitio, cae sobre lo que haya debajo. Los robots no chocan con las estaciones.":"Hartzeko: jaitsi bertikalki punturaino (pintzak piezan zentratuta egon behar du ±12 mm) eta itxi pintza (UR: programako pintza-nodoa; CR5: ToolDO(1, ON) edo pintza-blokea). Uzteko: ireki pintza puntuaren gainean; pieza zintan, biltegian edo arrapalan sartzen da. Beste leku batean askatzen baduzu, azpian dagoenaren gainera erortzen da. Robotek ez dute estazioekin talka egiten.",
+"Pinza: pieza MPS 1 cogida":"Atzaparra: {n}. MPS pieza hartuta",
+"Pieza MPS dejada en la estación":"MPS pieza estazioan utzita",
+"Pieza MPS soltada":"MPS pieza askatuta"
+}});
 /* textos de la vista general (v25) */
 I18N.load({
 "en": {
@@ -4297,10 +4333,17 @@ function physics(q){const hard=colMsg(q);if(hard){collide('Colisión: '+hard,tru
  ST.tauExt=te;
  if(c1.push.length){for(const p of c1.push){p.c.x+=p.dx;p.c.y+=p.dy}settle();save()}return true}
 function collide(m,hard){if(!hard&&ST.collAct==='back'){alarm(m);backStart();return}if(!hard&&ST.collAct==='drag'){alarm(m);ST.alarms=ST.alarms.filter(a=>a!==m);ST.drag=true;log('Después de la colisión el robot pasa a modo arrastre','warn');renderTop();return}if(hard||ST.collAct==='stop'||!RUN.on){alarm(m);return}ST.hold=true;RUN.paused=true;if(!ST.alarms.includes(m))ST.alarms.push(m);log(m+' · programa en pausa','err');renderTop();renderRun()}
+// matriz de la base del brazo en el sistema del mundo (wg), con la mesa movida en la vista general
+function baseW(){return K.mul(K.mul(K.tr(CG.position.x,CG.position.y,CG.position.z),K.rz(CG.rotation.z)),K.mul(K.tr(BASE.x,BASE.y,0),K.rz(BASE.a)))}
+function heldM(id){return ST.held&&ST.held.mps&&ST.held.id===id?K.mul(baseW(),K.mul(fk(ST.q)[6],ST.held.rel)):null}
+function dropMps(){if(ST.held&&ST.held.mps){if(window.MPS)MPS.lost(ST.held.id);ST.held=null}}
 /* pinza: DO de herramienta 1. Al cerrar coge el cubo que está entre los dedos; al abrir lo suelta y cae sobre la mesa o sobre otro cubo */
 function gripSet(on){if(!!ST.grip===on)return;ST.grip=on?1:0;const f=fk(ST.q)[6],T=K.mul(f,K.tr(0,0,GRIP)),p=K.pos(T);
  if(on&&!ST.held){const z=K.col(T,2);if(z[2]<-0.9){let best=null;for(const c of ST.cubes){const d=Math.hypot(c.x-p[0],c.y-p[1]),dz=Math.abs(c.z+CUBE/2-p[2]);if(d<0.015&&dz<0.018&&(!best||d<best.d))best={c,d}}
-   if(best){const c=best.c,cm=K.mul(K.tr(c.x,c.y,c.z+CUBE/2),K.rz(c.a));ST.held={id:c.id,rel:K.mul(K.inv(f),cm)};log(`Pinza: cubo ${c.id} cogido`);settle()}}}
+   if(best){const c=best.c,cm=K.mul(K.tr(c.x,c.y,c.z+CUBE/2),K.rz(c.a));ST.held={id:c.id,rel:K.mul(K.inv(f),cm)};log(`Pinza: cubo ${c.id} cogido`);settle()}
+   else if(window.MPS){const B=baseW(),m=MPS.grab('C5',K.mul(B,T));// piezas de las estaciones Festo MPS
+    if(m){ST.held={id:m.id,mps:1,rel:K.mul(K.inv(f),K.mul(K.inv(B),m.M))};log(`Pinza: pieza MPS ${m.id.slice(1)} cogida`)}}}}
+ else if(!on&&ST.held&&ST.held.mps){const id=ST.held.id,T2=K.mul(baseW(),K.mul(f,ST.held.rel));ST.held=null;if(window.MPS){const w=MPS.release(id,T2);log(w==='mag'?'Pieza MPS metida en el almacén':w==='belt'?'Pieza MPS dejada en la estación':'Pieza MPS soltada');MPS.save()}save()}
  else if(!on&&ST.held){const c=ST.cubes.find(x=>x.id===ST.held.id),T2=K.mul(f,ST.held.rel);ST.held=null;c.x=T2[3];c.y=T2[7];c.a=Math.atan2(T2[4],T2[0]);c.z=Math.max(0,T2[11]-CUBE/2);settle();log(`Pinza: cubo ${c.id} soltado`);save()}
  ST.TDO[0]=on}
 /* ---------- registro y alarmas ---------- */
@@ -5087,10 +5130,10 @@ $('#crDw').addEventListener('click',e=>{if(dlgK==='alarm'){alarmClick(e);return}
  if(t.dataset.lang){I18N.set(t.dataset.lang);return}
  if(t.dataset.bs==='go'){try{canMove();if(RUN.on||busyQ())throw new Error('El robot se está moviendo');enqueue(planJ(ST.home.map(v=>v*d2r)))}catch(er){log(er.message,'warn')}}
  if(t.dataset.bs==='set'){ST.home=ST.q.map(v=>+(v*r2d).toFixed(4));save();renderSetPg()}if(t.dataset.bs==='def'){ST.home=READY.slice();save();renderSetPg()}
- if(t.id==='crCubes'&&!RUN.on){ST.held=null;ST.grip=0;ST.TDO[0]=false;ST.cubes=DEFCUBES();save();log('Cubos recolocados')}
+ if(t.id==='crCubes'&&!RUN.on){dropMps();ST.held=null;ST.grip=0;ST.TDO[0]=false;ST.cubes=DEFCUBES();save();log('Cubos recolocados')}
  if(t.id==='crReset'&&!RUN.on){if(!t.dataset.ok){t.dataset.ok=1;t.textContent=tr('Pulsa otra vez para borrar los puntos y los programas');t.classList.add('pri');return}
   ST.tools=DEFTOOLS();ST.users=DEFUSERS();ST.tool=1;ST.user=0;ST.projects=null;ST.threads=[DEFSCRIPT];ST.blocks=null;ST.blocksLua='';ST.blocksThr=[];ST.points=DEFPTS().map(fixPoint);ST.glob='';
-  const t0=Date.now();ST.projects=[{name:'ejemplo_script',type:'script',threads:[DEFSCRIPT],points:DEFPTS(),glob:'',time:t0},{name:'ejemplo_bloques',type:'blocks',blocks:null,points:DEFPTS(),glob:'',time:t0+1}];pjLoad(1);BL.reload();ST.held=null;ST.grip=0;ST.TDO[0]=false;ST.cubes=DEFCUBES();save();log('Ejemplo restablecido');closeDlg();show('prog')}
+  const t0=Date.now();ST.projects=[{name:'ejemplo_script',type:'script',threads:[DEFSCRIPT],points:DEFPTS(),glob:'',time:t0},{name:'ejemplo_bloques',type:'blocks',blocks:null,points:DEFPTS(),glob:'',time:t0+1}];pjLoad(1);BL.reload();dropMps();ST.held=null;ST.grip=0;ST.TDO[0]=false;ST.cubes=DEFCUBES();save();log('Ejemplo restablecido');closeDlg();show('prog')}
  if(t.id==='crCollSw'){ST.collOn=!ST.collOn;ST.coll=ST.collOn?(ST.collLv||3):0;if(ST.collOn)ST.collLv=ST.coll;save();renderSetPg()}
  if(t.dataset.lvl){ST.coll=ST.collLv=+t.dataset.lvl;save();renderSetPg()}
  const fs=t.closest('[data-frset]');if(fs){const i=+fs.dataset.i;if(fs.dataset.frset==='users'){ST.users[i]=m2p(tcpT()).map(v=>+v.toFixed(3));log(`Usuario ${i} = posición actual del TCP`)}else{ST.tools[i]=[0,0,Math.round(GRIP*1000),0,0,0];log(`Herramienta ${i} = TCP de la pinza`)}
@@ -5415,7 +5458,7 @@ function openEnv(){if(open)return;open=true;root.hidden=false;CG.updateMatrixWor
 function close(){open=false;root.hidden=true;$('#crMenu').hidden=true;closeDlg()}
 function hit(e,cam,el){const b=el.getBoundingClientRect(),rc=new THREE.Raycaster();rc.setFromCamera(new THREE.Vector2((e.clientX-b.left)/b.width*2-1,-(e.clientY-b.top)/b.height*2+1),cam);return rc.intersectObjects(hitObjs(),true)[0]||null}
 draw();renderTop();renderJog();
-return{tick,open:openEnv,close,hit,src,dst,val,clearIn,setIn,DSP,get isOpen(){return open},ST,RUN,fk,ik,m2p,p2m,curPose,runProg,stopAll,LUA,BL,show,COM,get QN(){return QU.length+ACT.length},setDrag,dyn,thr,TRAYS,dashRun,SAF,TH,acode,robotMode,openSet,get BACK(){return BACK},CG,BASE}})();
+return{heldM,baseW,gripSet,tick,open:openEnv,close,hit,src,dst,val,clearIn,setIn,DSP,get isOpen(){return open},ST,RUN,fk,ik,m2p,p2m,curPose,runProg,stopAll,LUA,BL,show,COM,get QN(){return QU.length+ACT.length},setDrag,dyn,thr,TRAYS,dashRun,SAF,TH,acode,robotMode,openSet,get BACK(){return BACK},CG,BASE}})();
 if(CR5&&window.UR3SIM){window.CR5=CR5;window.UR3SIM.CR5=CR5;if(window.UR3SIM.renderRSel)window.UR3SIM.renderRSel()}
 /* ================= GRAFCET (IEC 60848): motor de ejecución y editor gráfico (v24) ================= */
 // Cada estación MPS se programa con uno o varios grafcets que evolucionan en paralelo (G1, G2…).
@@ -6331,7 +6374,7 @@ function dropAt(w,M){// M: matriz mundo (rg) del centro de la base de la pieza
  w.loc={k:'free',x:p[0],y:p[1],z:supportZ(p[0],p[1],p[2]+0.003,w),a};return 'free'}
 /* ---------------- pose de cada pieza y dibujo ---------------- */
 function worldPose(w){const L=w.loc;if(L.k==='free')return K.mul(K.tr(L.x,L.y,L.z),K.rz(L.a||0));
- if(L.k==='held'){const M=U.heldM&&U.heldM('W'+w.id);return M||null}
+ if(L.k==='held'){const M=U.heldM&&U.heldM('W'+w.id)||window.CR5&&CR5.heldM&&CR5.heldM('W'+w.id);return M||null}
  const s=ST.find(o=>o.id===L.s);if(!s)return null;const p=TYPES[s.type].wpPose(s,w);if(!p)return null;const M=K.mul(stM(s),K.tr(p[0],p[1],p[2]));return p[3]?K.mul(M,K.rx(p[3])):M}// p[3]: inclinación (rampas)
 function draw(){for(const w of WP){const g=meshOf(w),M=worldPose(w);syncIns(w,g);if(!M){g.visible=false;continue}g.visible=true;g.matrixAutoUpdate=false;
   // la pieza agarrada por un robot: su matriz es la del centro de la pieza; aquí se dibuja desde la base
@@ -6367,6 +6410,30 @@ function grab(by,Tw){if(Tw[10]>-0.95)return null;const p=[Tw[3],Tw[7],Tw[11]];le
  if(!best)return null;const w=best.w;
  if(w.loc.k!=='free'){const s=ST.find(o=>o.id===w.loc.s);if(!s||!TYPES[s.type].grabFrom(s,w))return null}
  const Mc=K.mul(best.M,K.tr(0,0,WH/2));w.loc={k:'held',by};return{id:'W'+w.id,w:2*WR,M:Mc}}
+// puntos de recogida y de entrega de cada estación para los robots: centro de la base de la pieza (sistema del mundo)
+function robotPts(s){const t=s.type,o=[],P=(k,n,l)=>o.push({k,n,p:l2w(s,[l[0],l[1],l[2]]),tilt:l[3]||0});
+ const endX=DI.bx0+WR+0.003,startX=DI.bx1-WR-0.006;
+ if(t==='dist'){P('get','Almacén (pieza de arriba)',[DI.magX,DI.magY,DI.mz+WH*Math.max(1,s.stack.length)]);P('put','Almacén (meter por arriba)',[DI.magX,DI.magY,DI.mz+WH*(s.stack.length+(s.fx?1:0)+1)+0.02])}
+ if(t!=='sort')P('get','Final de la cinta',[endX,DI.by,DI.bz]);
+ P('put','Principio de la cinta',[startX,DI.by,DI.bz]);
+ if(t==='sep')P('get','Final de la cinta 2',[SP.b2X,SP.stopY,DI.bz]);
+ if(t==='meas'){const q=soPose(0,SO.uMax);q[0]=MS.slX;P('get','Rampa (abajo)',q);P('get','Mesa de medición',[MS.tx,MS.ty,DI.bz])}
+ if(t==='sort')for(let k=0;k<3;k++)P('get','Rampa '+(k+1)+' (abajo)',soPose(k,SO.uMax));
+ return o}
+// ¿llega cada robot a un punto? TCP vertical hacia abajo a media altura de la pieza; se prueban varios giros de la herramienta
+const GZ=0.013;// altura del TCP sobre la base de la pieza al coger (la pinza coge entre 3 y 29 mm)
+function robotsReach(p,tilt){const o=[],Kc=U.K,dn=yaw=>K.mul(K.tr(p[0],p[1],p[2]+GZ),K.mul(K.rz(yaw),K.rx(PI))),Y=[0,PI/4,PI/2,3*PI/4,PI,-PI/4,-PI/2,-3*PI/4];
+ for(const r of U.ROBOTS||[]){const B=K.mul(U.cellM(),U.baseM(r)),Bi=K.inv(B),tz=K.tr(0,0,U.S&&U.S.tcpZ||0.15);let ok=false;
+  for(const y of Y){const T=K.mul(Bi,dn(y));for(const sd of[[0,-1.2,1.8,-2.2,-1.57,0],[PI,-1.2,1.8,-2.2,-1.57,0],[-PI/2,-1.2,1.8,-2.2,-1.57,0],[PI/2,-1.2,1.8,-2.2,-1.57,0]]){const x=Kc.ik(T,sd,tz);if(x&&x.ok){ok=true;break}}if(ok)break}
+  const l=K.mul(Bi,K.tr(p[0],p[1],p[2]+GZ));o.push({n:r.name.replace('Robot','UR3 ·'),ok,x:l[3],y:l[7],z:l[11]})}
+ if(window.CR5&&CR5.baseW){const Bi=K.inv(CR5.baseW());let ok=false;for(const y of Y){const T=K.mul(K.mul(Bi,dn(y)),K.tr(0,0,-0.145));for(const a of[0,PI/2,-PI/2,PI])if(CR5.ik(T,[a,0,PI/2,0,-PI/2,0])){ok=true;break}if(ok)break}
+  const l=K.mul(Bi,K.tr(p[0],p[1],p[2]+GZ));o.push({n:'CR5',ok,x:l[3],y:l[7],z:l[11]})}
+ return o}
+function robotHelp(s){const pts=robotPts(s);if(!pts.length)return'';const mm=v=>(v*1000).toFixed(0);let rob=null;
+ const rows=pts.map(pt=>{const r=robotsReach(pt.p,pt.tilt);rob=rob||r;return`<tr><td>${pt.k==='get'?'Coger':'Dejar'}</td><td>${pt.n}</td>${r.map(o=>`<td class="${o.ok?'ok':'no'}">${o.ok?'✓':'✗'} <span class="notr">${mm(o.x)}, ${mm(o.y)}, ${mm(o.z)}</span></td>`).join('')}</tr>`}).join('');
+ return`<h3>Puntos para los robots</h3><p>Coordenadas del TCP para coger o dejar una pieza en cada punto de esta estación, en milímetros (X, Y, Z) en la base de cada robot, con la herramienta apuntando hacia abajo (UR: RX 180°, RY 0°; CR5: Rx 180°, Ry 0°). ✓ = el robot llega con la distribución actual; ✗ = fuera de su alcance (mueve los equipos en la vista general).</p>
+ <table class="mp-rp"><tr><th></th><th>Punto</th>${rob.map(o=>`<th>${o.n}</th>`).join('')}</tr>${rows}</table>
+ <p class="mut">Para coger: baja en vertical hasta el punto (la pinza debe quedar centrada en la pieza ±12 mm) y cierra la pinza (UR: nodo de pinza del programa; CR5: ToolDO(1, ON) o el bloque de pinza). Para dejar: abre la pinza encima del punto; la pieza entra en la cinta, en el almacén o en la rampa. Si la sueltas en otro sitio, cae sobre lo que haya debajo. Los robots no chocan con las estaciones.</p>`}
 function release(id,Mc){const w=WP.find(x=>'W'+x.id===id);if(!w)return '';return dropAt(w,K.mul(Mc,K.tr(0,0,-WH/2)))}
 function lost(id){const w=WP.find(x=>'W'+x.id===id);if(w&&w.loc.k==='held')delWp(w)}
 /* ---------------- cableado con los robots (Instalación > Cableado de E/S) ---------------- */
@@ -6459,6 +6526,7 @@ const CSS=`#mpsEnv{position:fixed;inset:0;z-index:60;background:var(--bg);color:
 .mp-top .mp-st{font-size:13px;opacity:.95;display:flex;align-items:center;gap:6px}.mp-top select{width:auto;min-height:38px}.mp-top input[type=checkbox]{accent-color:#fff}
 .mp-body{flex:1;display:flex;min-height:0}
 .mp-left{width:min(42vw,560px);flex:none;display:flex;flex-direction:column;border-right:1px solid var(--line);min-height:0;background:var(--pan)}
+.mp-rp{border-collapse:collapse;font-size:13px;margin:6px 0}.mp-rp td,.mp-rp th{border:1px solid #d4d8dc;padding:3px 7px;text-align:left;white-space:nowrap}.mp-rp td.ok{color:#17663a}.mp-rp td.no{color:#a23}.mp-rp th{background:#f1f3f5}
 .mp-v3{position:relative;flex:1;min-height:200px}.mp-v3 canvas{width:100%;height:100%;display:block;cursor:grab}
 .mp-v3 .vb{position:absolute;left:6px;top:6px;display:flex;gap:4px}.mp-v3 .vb button{min-height:30px;padding:0 8px;border:1px solid var(--line);background:var(--pan);color:var(--ink);border-radius:4px;cursor:pointer;font-size:13px}
 .mp-v3 .hint{position:absolute;left:6px;bottom:6px;font-size:12px;color:var(--mut);background:var(--pan);padding:2px 6px;border-radius:4px;opacity:.9}
@@ -6546,7 +6614,7 @@ function show(tab){UI.tab=tab;root.querySelectorAll('.mp-tabs [data-tab]').forEa
 root.querySelector('.mp-tabs').onclick=e=>{const b=e.target.closest('[data-tab]');if(b)show(b.dataset.tab)};
 function renderTab(){const s=ST[SEL];if(!s)return;const pg=root.querySelector(`[data-pg="${UI.tab}"]`);
  if(UI.tab==='graf'){if(hidden(s)){if(UI.ed||UI.lk!==s){UI.ed=null;UI.lk=s;pg.innerHTML=lockPage(s)}return}UI.lk=null;if(!UI.ed||UI.edS!==s){pg.innerHTML='';UI.ed=GRAF.Editor(pg,{prog:()=>s.prog,engine:()=>s.mode==='graf'?ENG.get(s.id):null,symList:()=>symList(s),readonly:()=>false,onChange:()=>{recompile(s);save()}});UI.edS=s;UI.ed.setErrs(s.cp.errs)}else UI.ed.render();return}
- if(UI.tab==='io')pg.innerHTML=ioPage(s);if(UI.tab==='plc')pg.innerHTML=plcPage(s);if(UI.tab==='cfg')pg.innerHTML=cfgPage(s);if(UI.tab==='help')pg.innerHTML=helpOf(s)}
+ if(UI.tab==='io')pg.innerHTML=ioPage(s);if(UI.tab==='plc')pg.innerHTML=plcPage(s);if(UI.tab==='cfg')pg.innerHTML=cfgPage(s);if(UI.tab==='help')pg.innerHTML=helpOf(s)+robotHelp(s)}
 function ioRows(s,k){const io=TYPES[s.type].io[k],base=k==='I'?s.ib:s.qb;return io.map((x,i)=>{const v=k==='I'?s.I[i]:s.Qe[i],forced=k==='I'&&s.force[i]!=null,wired=k==='I'&&s.wIn[i];
   const sl=i<8?SYSLINK[k][i]:'';const ctl=k==='I'?`<button data-fz="${i}" title="Forzar la entrada: automático → 1 → 0">${forced?'F='+s.force[i]:'Forzar'}</button>`:s.mode==='man'?`<button data-qm="${i}">${s.Qm[i]?'Poner a 0':'Poner a 1'}</button>`:'';
   return`<tr><td class="v"><span class="b${v?' on':''}">${v?1:0}</span></td><td><code class="notr">%${k}${base+(i>>3)}.${i&7}</code></td><td class="notr"><code>${k}${ref(i)}</code></td><td class="notr">${x?esc(x[0]):''}</td><td>${x?esc(x[1]):'<span class="mut">libre</span>'}${wired?' <span class="f">(cableada)</span>':''}${forced?' <span class="f">(forzada)</span>':''}</td><td class="mut notr">${sl}</td><td>${ctl}</td></tr>`}).join('')}
@@ -6579,7 +6647,7 @@ function helpDist(s){return`<h3>Funcionamiento (manual de Festo, apartado 9)</h3
  <h3>Puesta en marcha con el pupitre</h3><ol><li>Comprueba la alimentación y el aire (casilla «Aire 6 bar»).</li><li>Mete piezas en el almacén.</li><li>Pulsa REARME cuando su piloto se encienda: la estación va a la posición inicial.</li><li>Cuando se encienda el piloto de MARCHA, púlsalo: empieza el ciclo. Con la llave en MAN hace un solo ciclo.</li><li>PARO para al terminar el ciclo; la seta para en el acto.</li></ol>
  <h3>GRAFCET de ejemplo</h3><p><b>G1 · Modos de marcha</b>: espera el rearme (X0), lleva la estación a la posición inicial forzando G2 (X1), queda preparada (X2) y pasa a ciclo con MARCHA (X3). La seta vuelve a X0 desde cualquier etapa.</p>
  <p><b>G2 · Producción</b>: con X3, si hay piezas y el principio de la cinta está libre, expulsa (X11), retrocede (X12), transporta hasta la barrera de luz (X13) y espera (X14). Divergencia en O: si la estación siguiente está lista entrega la pieza (X15); si alguien la retira, vuelve al reposo.</p>
- <h3>Con los robots</h3><p>Los robots UR pueden coger las piezas del final de la cinta o de cualquier sitio: baja la pinza en vertical hasta la mitad de la pieza y ciérrala. Si sueltas una pieza encima del tubo del almacén, entra en él; si la sueltas en la cinta, la cinta la lleva.</p>
+ <h3>Con los robots</h3><p>Los robots (UR3 y CR5) pueden coger las piezas del final de la cinta o de cualquier sitio: baja la pinza en vertical hasta la mitad de la pieza y ciérrala. Si sueltas una pieza encima del tubo del almacén, entra en él; si la sueltas en la cinta, la cinta la lleva.</p>
  <p>En el robot, <b>Instalación > Cableado de E/S</b> tiene todas las señales de la estación: por ejemplo, <code>${esc(s.name)} · I0.2 B_fin_libre</code> → <code>DI0</code> del robot para saber si hay una pieza esperando, y <code>DO0</code> del robot → <code>I0.7 Sig_lista</code> para pedir la siguiente.</p>
  <h3>Simplificaciones</h3><p class="mut">Cotas, velocidad de la cinta y tiempo del cilindro aproximados. Las piezas no chocan con los robots. I0.7 y Q0.7 son señales del simulador para enlazar estaciones (en el sistema real se usa un acoplador óptico). La seta corta las salidas de la estación (byte 0).</p>`}
 function helpPP(s){return`<h3>Funcionamiento (manual de Festo 8034663, apartados 8 y 9)</h3><p>La estación Pick&amp;Place mete un inserto (termómetro, reloj o higrómetro) en la carcasa que llega por la cinta. Condiciones iniciales: no hay pieza al principio de la cinta y hay insertos en la rampa. Posición inicial: cinta parada, separador extendido, ventosa arriba, corredera retraída y vacío apagado.</p>
@@ -6636,7 +6704,7 @@ root.addEventListener('keydown',e=>{if(e.key==='Enter'&&e.target.id==='mpPw'){co
 document.addEventListener('keydown',e=>{if(UI.open&&e.key==='Escape'&&!e.target.closest('input,textarea,select'))close()});
 load();renderAll();
 function openSt(id){const i=ST.findIndex(s=>s.id===id);if(i>=0)SEL=i;openEnv()}
-return{pwHash,DEF,tick,hit,open:openEnv,openSt,rebuild,close,grab,release,lost,src,dst,val,clearIn,setIn,ST,WP,ENG,TYPES,BRG,press,get isOpen(){return UI.open},save,DI,newStation,supportZ}})();
+return{robotPts,pwHash,DEF,tick,hit,open:openEnv,openSt,rebuild,close,grab,release,lost,src,dst,val,clearIn,setIn,ST,WP,ENG,TYPES,BRG,press,get isOpen(){return UI.open},save,DI,newStation,supportZ}})();
 if(MPS&&window.UR3SIM){window.MPS=MPS;window.UR3SIM.MPS=MPS;if(window.UR3SIM.renderRSel)window.UR3SIM.renderRSel()}
 /* ================= vista general (v25): todos los equipos en 3D, abrir su entorno, arrastrar y ajuste fino ================= */
 // Coordenadas: las del mundo (suelo de la nave), con el mismo origen y ejes que la base del robot 1 en su sitio original.
@@ -6648,9 +6716,15 @@ const T=s=>I18N.tr(s);
 const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const LS='ur3sim.layout',FLOOR=-0.76,UR_T={x0:-0.35,x1:0.75,y0:-0.6,y1:0.6},CR_T={x0:-0.3,x1:0.7,y0:0.75,y1:1.65};
 const SNAPS=[[0,0,'Libre'],[1,1,'1 mm · 1°'],[5,5,'5 mm · 5°'],[10,15,'10 mm · 15°'],[50,90,'50 mm · 90°']];
-const ST={cr5:{x:0,y:0,z:0,a:0},snap:3,move:false};
-try{const d=JSON.parse(localStorage.getItem(LS)||'null');if(d){if(d.ur)U.setCell(d.ur);if(d.cr5)Object.assign(ST.cr5,d.cr5);if(d.snap!=null)ST.snap=d.snap}}catch{}
-function save(){try{localStorage.setItem(LS,JSON.stringify({v:1,ur:U.CELL,cr5:ST.cr5,snap:ST.snap}))}catch{}}
+// v33: por defecto la mesa del CR5 va junto a la línea Festo (lado −X), para que el CR5 llegue a las estaciones que el UR3 no alcanza
+// (almacén de distribución, Pick&Place, medición, rampas de clasificación). Pose de la base del brazo en el mundo:
+const CR_DEF={x:-0.42,y:-1.10,z:0,a:0};
+function crOff(p){const B=window.CR5&&CR5.BASE||{x:0.2,y:0.86,a:-PI/2},ga=Math.atan2(Math.sin(p.a-B.a),Math.cos(p.a-B.a)),c=Math.cos(ga),s=Math.sin(ga);return{x:p.x-(B.x*c-B.y*s),y:p.y-(B.x*s+B.y*c),z:p.z,a:ga}}
+const ST={cr5:crOff(CR_DEF),snap:3,move:false};
+try{const d=JSON.parse(localStorage.getItem(LS)||'null');if(d){if(d.ur)U.setCell(d.ur);
+  // guardado antes de la v33 con el CR5 sin mover (en su sitio antiguo): pasa al sitio nuevo
+  const old=d.cr5&&(d.v||1)<2&&Math.abs(d.cr5.x)+Math.abs(d.cr5.y)+Math.abs(d.cr5.z||0)+Math.abs(d.cr5.a||0)<1e-6;if(d.cr5&&!old)Object.assign(ST.cr5,d.cr5);if(d.snap!=null)ST.snap=d.snap}}catch{}
+function save(){try{localStorage.setItem(LS,JSON.stringify({v:2,ur:U.CELL,cr5:ST.cr5,snap:ST.snap}))}catch{}}
 function applyCr(){if(!window.CR5||!CR5.CG)return;const g=ST.cr5;CR5.CG.position.set(g.x,g.y,g.z);CR5.CG.rotation.set(0,0,g.a);CR5.CG.updateMatrixWorld(true)}
 applyCr();
 /* ---------- poses ---------- */
@@ -6673,7 +6747,7 @@ function setPose(u,p){p={...getPose(u),...p};p.a=wrapA(p.a);
  else if(u.kind==='cr5'){const B=CR5.BASE,ga=wrapA(p.a-B.a),[x,y]=rot(B.x,B.y,ga);Object.assign(ST.cr5,{x:p.x-x,y:p.y-y,z:p.z,a:ga});applyCr()}
  else{const s=u.s;Object.assign(s,{x:p.x,y:p.y,z:p.z,a:p.a});if(s.G){s.G.position.set(s.x,s.y,s.z);s.G.rotation.z=s.a}}
  boxDirty=true}
-function defPose(u){if(u.kind==='ur')return{x:0,y:0,z:0,a:0};if(u.kind==='cr5'){const B=CR5.BASE;return{x:B.x,y:B.y,z:0,a:B.a}}
+function defPose(u){if(u.kind==='ur')return{x:0,y:0,z:0,a:0};if(u.kind==='cr5')return{...CR_DEF}
  const s=u.s,first=MPS.ST.find(o=>o.type===s.type)===s;if(!first)return null;const d=MPS.DEF&&MPS.DEF[s.type];return d?{x:d.x,y:d.y,z:d.z,a:d.a}:null}
 // al soltar una estación: «sobre la mesa» si su centro cae en la mesa de los UR, si no, con su carro
 function fixSupport(u){if(u.kind!=='mps'||!MPS.rebuild)return;const s=u.s,on=inR(toLoc(U.CELL,s.x,s.y),UR_T),want=on?'mesa':'carro';if(s.sup===want)return;

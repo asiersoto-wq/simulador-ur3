@@ -640,7 +640,7 @@ function dropAt(w,M){// M: matriz mundo (rg) del centro de la base de la pieza
  w.loc={k:'free',x:p[0],y:p[1],z:supportZ(p[0],p[1],p[2]+0.003,w),a};return 'free'}
 /* ---------------- pose de cada pieza y dibujo ---------------- */
 function worldPose(w){const L=w.loc;if(L.k==='free')return K.mul(K.tr(L.x,L.y,L.z),K.rz(L.a||0));
- if(L.k==='held'){const M=U.heldM&&U.heldM('W'+w.id);return M||null}
+ if(L.k==='held'){const M=U.heldM&&U.heldM('W'+w.id)||window.CR5&&CR5.heldM&&CR5.heldM('W'+w.id);return M||null}
  const s=ST.find(o=>o.id===L.s);if(!s)return null;const p=TYPES[s.type].wpPose(s,w);if(!p)return null;const M=K.mul(stM(s),K.tr(p[0],p[1],p[2]));return p[3]?K.mul(M,K.rx(p[3])):M}// p[3]: inclinación (rampas)
 function draw(){for(const w of WP){const g=meshOf(w),M=worldPose(w);syncIns(w,g);if(!M){g.visible=false;continue}g.visible=true;g.matrixAutoUpdate=false;
   // la pieza agarrada por un robot: su matriz es la del centro de la pieza; aquí se dibuja desde la base
@@ -676,6 +676,30 @@ function grab(by,Tw){if(Tw[10]>-0.95)return null;const p=[Tw[3],Tw[7],Tw[11]];le
  if(!best)return null;const w=best.w;
  if(w.loc.k!=='free'){const s=ST.find(o=>o.id===w.loc.s);if(!s||!TYPES[s.type].grabFrom(s,w))return null}
  const Mc=K.mul(best.M,K.tr(0,0,WH/2));w.loc={k:'held',by};return{id:'W'+w.id,w:2*WR,M:Mc}}
+// puntos de recogida y de entrega de cada estación para los robots: centro de la base de la pieza (sistema del mundo)
+function robotPts(s){const t=s.type,o=[],P=(k,n,l)=>o.push({k,n,p:l2w(s,[l[0],l[1],l[2]]),tilt:l[3]||0});
+ const endX=DI.bx0+WR+0.003,startX=DI.bx1-WR-0.006;
+ if(t==='dist'){P('get','Almacén (pieza de arriba)',[DI.magX,DI.magY,DI.mz+WH*Math.max(1,s.stack.length)]);P('put','Almacén (meter por arriba)',[DI.magX,DI.magY,DI.mz+WH*(s.stack.length+(s.fx?1:0)+1)+0.02])}
+ if(t!=='sort')P('get','Final de la cinta',[endX,DI.by,DI.bz]);
+ P('put','Principio de la cinta',[startX,DI.by,DI.bz]);
+ if(t==='sep')P('get','Final de la cinta 2',[SP.b2X,SP.stopY,DI.bz]);
+ if(t==='meas'){const q=soPose(0,SO.uMax);q[0]=MS.slX;P('get','Rampa (abajo)',q);P('get','Mesa de medición',[MS.tx,MS.ty,DI.bz])}
+ if(t==='sort')for(let k=0;k<3;k++)P('get','Rampa '+(k+1)+' (abajo)',soPose(k,SO.uMax));
+ return o}
+// ¿llega cada robot a un punto? TCP vertical hacia abajo a media altura de la pieza; se prueban varios giros de la herramienta
+const GZ=0.013;// altura del TCP sobre la base de la pieza al coger (la pinza coge entre 3 y 29 mm)
+function robotsReach(p,tilt){const o=[],Kc=U.K,dn=yaw=>K.mul(K.tr(p[0],p[1],p[2]+GZ),K.mul(K.rz(yaw),K.rx(PI))),Y=[0,PI/4,PI/2,3*PI/4,PI,-PI/4,-PI/2,-3*PI/4];
+ for(const r of U.ROBOTS||[]){const B=K.mul(U.cellM(),U.baseM(r)),Bi=K.inv(B),tz=K.tr(0,0,U.S&&U.S.tcpZ||0.15);let ok=false;
+  for(const y of Y){const T=K.mul(Bi,dn(y));for(const sd of[[0,-1.2,1.8,-2.2,-1.57,0],[PI,-1.2,1.8,-2.2,-1.57,0],[-PI/2,-1.2,1.8,-2.2,-1.57,0],[PI/2,-1.2,1.8,-2.2,-1.57,0]]){const x=Kc.ik(T,sd,tz);if(x&&x.ok){ok=true;break}}if(ok)break}
+  const l=K.mul(Bi,K.tr(p[0],p[1],p[2]+GZ));o.push({n:r.name.replace('Robot','UR3 ·'),ok,x:l[3],y:l[7],z:l[11]})}
+ if(window.CR5&&CR5.baseW){const Bi=K.inv(CR5.baseW());let ok=false;for(const y of Y){const T=K.mul(K.mul(Bi,dn(y)),K.tr(0,0,-0.145));for(const a of[0,PI/2,-PI/2,PI])if(CR5.ik(T,[a,0,PI/2,0,-PI/2,0])){ok=true;break}if(ok)break}
+  const l=K.mul(Bi,K.tr(p[0],p[1],p[2]+GZ));o.push({n:'CR5',ok,x:l[3],y:l[7],z:l[11]})}
+ return o}
+function robotHelp(s){const pts=robotPts(s);if(!pts.length)return'';const mm=v=>(v*1000).toFixed(0);let rob=null;
+ const rows=pts.map(pt=>{const r=robotsReach(pt.p,pt.tilt);rob=rob||r;return`<tr><td>${pt.k==='get'?'Coger':'Dejar'}</td><td>${pt.n}</td>${r.map(o=>`<td class="${o.ok?'ok':'no'}">${o.ok?'✓':'✗'} <span class="notr">${mm(o.x)}, ${mm(o.y)}, ${mm(o.z)}</span></td>`).join('')}</tr>`}).join('');
+ return`<h3>Puntos para los robots</h3><p>Coordenadas del TCP para coger o dejar una pieza en cada punto de esta estación, en milímetros (X, Y, Z) en la base de cada robot, con la herramienta apuntando hacia abajo (UR: RX 180°, RY 0°; CR5: Rx 180°, Ry 0°). ✓ = el robot llega con la distribución actual; ✗ = fuera de su alcance (mueve los equipos en la vista general).</p>
+ <table class="mp-rp"><tr><th></th><th>Punto</th>${rob.map(o=>`<th>${o.n}</th>`).join('')}</tr>${rows}</table>
+ <p class="mut">Para coger: baja en vertical hasta el punto (la pinza debe quedar centrada en la pieza ±12 mm) y cierra la pinza (UR: nodo de pinza del programa; CR5: ToolDO(1, ON) o el bloque de pinza). Para dejar: abre la pinza encima del punto; la pieza entra en la cinta, en el almacén o en la rampa. Si la sueltas en otro sitio, cae sobre lo que haya debajo. Los robots no chocan con las estaciones.</p>`}
 function release(id,Mc){const w=WP.find(x=>'W'+x.id===id);if(!w)return '';return dropAt(w,K.mul(Mc,K.tr(0,0,-WH/2)))}
 function lost(id){const w=WP.find(x=>'W'+x.id===id);if(w&&w.loc.k==='held')delWp(w)}
 /* ---------------- cableado con los robots (Instalación > Cableado de E/S) ---------------- */
@@ -768,6 +792,7 @@ const CSS=`#mpsEnv{position:fixed;inset:0;z-index:60;background:var(--bg);color:
 .mp-top .mp-st{font-size:13px;opacity:.95;display:flex;align-items:center;gap:6px}.mp-top select{width:auto;min-height:38px}.mp-top input[type=checkbox]{accent-color:#fff}
 .mp-body{flex:1;display:flex;min-height:0}
 .mp-left{width:min(42vw,560px);flex:none;display:flex;flex-direction:column;border-right:1px solid var(--line);min-height:0;background:var(--pan)}
+.mp-rp{border-collapse:collapse;font-size:13px;margin:6px 0}.mp-rp td,.mp-rp th{border:1px solid #d4d8dc;padding:3px 7px;text-align:left;white-space:nowrap}.mp-rp td.ok{color:#17663a}.mp-rp td.no{color:#a23}.mp-rp th{background:#f1f3f5}
 .mp-v3{position:relative;flex:1;min-height:200px}.mp-v3 canvas{width:100%;height:100%;display:block;cursor:grab}
 .mp-v3 .vb{position:absolute;left:6px;top:6px;display:flex;gap:4px}.mp-v3 .vb button{min-height:30px;padding:0 8px;border:1px solid var(--line);background:var(--pan);color:var(--ink);border-radius:4px;cursor:pointer;font-size:13px}
 .mp-v3 .hint{position:absolute;left:6px;bottom:6px;font-size:12px;color:var(--mut);background:var(--pan);padding:2px 6px;border-radius:4px;opacity:.9}
@@ -855,7 +880,7 @@ function show(tab){UI.tab=tab;root.querySelectorAll('.mp-tabs [data-tab]').forEa
 root.querySelector('.mp-tabs').onclick=e=>{const b=e.target.closest('[data-tab]');if(b)show(b.dataset.tab)};
 function renderTab(){const s=ST[SEL];if(!s)return;const pg=root.querySelector(`[data-pg="${UI.tab}"]`);
  if(UI.tab==='graf'){if(hidden(s)){if(UI.ed||UI.lk!==s){UI.ed=null;UI.lk=s;pg.innerHTML=lockPage(s)}return}UI.lk=null;if(!UI.ed||UI.edS!==s){pg.innerHTML='';UI.ed=GRAF.Editor(pg,{prog:()=>s.prog,engine:()=>s.mode==='graf'?ENG.get(s.id):null,symList:()=>symList(s),readonly:()=>false,onChange:()=>{recompile(s);save()}});UI.edS=s;UI.ed.setErrs(s.cp.errs)}else UI.ed.render();return}
- if(UI.tab==='io')pg.innerHTML=ioPage(s);if(UI.tab==='plc')pg.innerHTML=plcPage(s);if(UI.tab==='cfg')pg.innerHTML=cfgPage(s);if(UI.tab==='help')pg.innerHTML=helpOf(s)}
+ if(UI.tab==='io')pg.innerHTML=ioPage(s);if(UI.tab==='plc')pg.innerHTML=plcPage(s);if(UI.tab==='cfg')pg.innerHTML=cfgPage(s);if(UI.tab==='help')pg.innerHTML=helpOf(s)+robotHelp(s)}
 function ioRows(s,k){const io=TYPES[s.type].io[k],base=k==='I'?s.ib:s.qb;return io.map((x,i)=>{const v=k==='I'?s.I[i]:s.Qe[i],forced=k==='I'&&s.force[i]!=null,wired=k==='I'&&s.wIn[i];
   const sl=i<8?SYSLINK[k][i]:'';const ctl=k==='I'?`<button data-fz="${i}" title="Forzar la entrada: automático → 1 → 0">${forced?'F='+s.force[i]:'Forzar'}</button>`:s.mode==='man'?`<button data-qm="${i}">${s.Qm[i]?'Poner a 0':'Poner a 1'}</button>`:'';
   return`<tr><td class="v"><span class="b${v?' on':''}">${v?1:0}</span></td><td><code class="notr">%${k}${base+(i>>3)}.${i&7}</code></td><td class="notr"><code>${k}${ref(i)}</code></td><td class="notr">${x?esc(x[0]):''}</td><td>${x?esc(x[1]):'<span class="mut">libre</span>'}${wired?' <span class="f">(cableada)</span>':''}${forced?' <span class="f">(forzada)</span>':''}</td><td class="mut notr">${sl}</td><td>${ctl}</td></tr>`}).join('')}
@@ -888,7 +913,7 @@ function helpDist(s){return`<h3>Funcionamiento (manual de Festo, apartado 9)</h3
  <h3>Puesta en marcha con el pupitre</h3><ol><li>Comprueba la alimentación y el aire (casilla «Aire 6 bar»).</li><li>Mete piezas en el almacén.</li><li>Pulsa REARME cuando su piloto se encienda: la estación va a la posición inicial.</li><li>Cuando se encienda el piloto de MARCHA, púlsalo: empieza el ciclo. Con la llave en MAN hace un solo ciclo.</li><li>PARO para al terminar el ciclo; la seta para en el acto.</li></ol>
  <h3>GRAFCET de ejemplo</h3><p><b>G1 · Modos de marcha</b>: espera el rearme (X0), lleva la estación a la posición inicial forzando G2 (X1), queda preparada (X2) y pasa a ciclo con MARCHA (X3). La seta vuelve a X0 desde cualquier etapa.</p>
  <p><b>G2 · Producción</b>: con X3, si hay piezas y el principio de la cinta está libre, expulsa (X11), retrocede (X12), transporta hasta la barrera de luz (X13) y espera (X14). Divergencia en O: si la estación siguiente está lista entrega la pieza (X15); si alguien la retira, vuelve al reposo.</p>
- <h3>Con los robots</h3><p>Los robots UR pueden coger las piezas del final de la cinta o de cualquier sitio: baja la pinza en vertical hasta la mitad de la pieza y ciérrala. Si sueltas una pieza encima del tubo del almacén, entra en él; si la sueltas en la cinta, la cinta la lleva.</p>
+ <h3>Con los robots</h3><p>Los robots (UR3 y CR5) pueden coger las piezas del final de la cinta o de cualquier sitio: baja la pinza en vertical hasta la mitad de la pieza y ciérrala. Si sueltas una pieza encima del tubo del almacén, entra en él; si la sueltas en la cinta, la cinta la lleva.</p>
  <p>En el robot, <b>Instalación > Cableado de E/S</b> tiene todas las señales de la estación: por ejemplo, <code>${esc(s.name)} · I0.2 B_fin_libre</code> → <code>DI0</code> del robot para saber si hay una pieza esperando, y <code>DO0</code> del robot → <code>I0.7 Sig_lista</code> para pedir la siguiente.</p>
  <h3>Simplificaciones</h3><p class="mut">Cotas, velocidad de la cinta y tiempo del cilindro aproximados. Las piezas no chocan con los robots. I0.7 y Q0.7 son señales del simulador para enlazar estaciones (en el sistema real se usa un acoplador óptico). La seta corta las salidas de la estación (byte 0).</p>`}
 function helpPP(s){return`<h3>Funcionamiento (manual de Festo 8034663, apartados 8 y 9)</h3><p>La estación Pick&amp;Place mete un inserto (termómetro, reloj o higrómetro) en la carcasa que llega por la cinta. Condiciones iniciales: no hay pieza al principio de la cinta y hay insertos en la rampa. Posición inicial: cinta parada, separador extendido, ventosa arriba, corredera retraída y vacío apagado.</p>
@@ -945,5 +970,5 @@ root.addEventListener('keydown',e=>{if(e.key==='Enter'&&e.target.id==='mpPw'){co
 document.addEventListener('keydown',e=>{if(UI.open&&e.key==='Escape'&&!e.target.closest('input,textarea,select'))close()});
 load();renderAll();
 function openSt(id){const i=ST.findIndex(s=>s.id===id);if(i>=0)SEL=i;openEnv()}
-return{pwHash,DEF,tick,hit,open:openEnv,openSt,rebuild,close,grab,release,lost,src,dst,val,clearIn,setIn,ST,WP,ENG,TYPES,BRG,press,get isOpen(){return UI.open},save,DI,newStation,supportZ}})();
+return{robotPts,pwHash,DEF,tick,hit,open:openEnv,openSt,rebuild,close,grab,release,lost,src,dst,val,clearIn,setIn,ST,WP,ENG,TYPES,BRG,press,get isOpen(){return UI.open},save,DI,newStation,supportZ}})();
 if(MPS&&window.UR3SIM){window.MPS=MPS;window.UR3SIM.MPS=MPS;if(window.UR3SIM.renderRSel)window.UR3SIM.renderRSel()}
