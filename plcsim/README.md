@@ -276,6 +276,25 @@ Por defecto en **%IB4/%IB5**, **%IW6** (sensor de distancia analógico, 0–10 V
 | %Q4.4 / %Q4.5 | Q4 / Q5 | Cinta2_adelante / Cinta2_atras | Cinta 2 |
 | %Q4.7 | — | Lista | Estación lista para recibir (*señal del simulador*) |
 
+### Estación de clasificación
+
+Por defecto en **%IB8/%IB9** y **%QB8/%QB9**. Ejemplo: `Clasificacion_ejemplo.scl`. Roja → rampa del principio (desviador 1), metálica → rampa del centro (desviador 2), negra → rampa del final.
+
+| Dirección | Manual | Símbolo | Significado |
+|---|---|---|---|
+| %I8.0 | I0 | B_inicio | Pieza al inicio de la cinta (barrera de horquilla) |
+| %I8.1 | I1 | Desviador1_fuera | Desviador 1 extendido |
+| %I8.2 | I2 | Rampa_llena | Rampa llena (barrera réflex sobre las tres rampas) |
+| %I8.3 | I3 | Desviador2_fuera | Desviador 2 extendido |
+| %I8.4 | I4 | Pieza_detectada | Pieza en el módulo de detección |
+| %I8.5 | I5 | No_negra | Pieza no negra (óptico: roja o metálica) |
+| %I8.6 | I6 | Metalica | Pieza metálica (inductivo) |
+| %Q8.0 | Q0 | Cinta_adelante | Cinta avanza |
+| %Q8.1 | Q1 | Desviador1 | Extender el desviador 1 |
+| %Q8.2 | Q2 | Desviador2 | Extender el desviador 2 |
+| %Q8.3 | Q3 | Retirar_tope | Retirar el tope (deja pasar la pieza) |
+| %Q8.7 | — | Lista | Estación lista para recibir (*señal del simulador*) |
+
 ### Paso a paso
 
 1. En TIA Portal, en la CPU 1512C-1 PN, abre las propiedades de la **DI 16/DQ 16** integrada y pon la dirección inicial de entradas y de salidas en **0**. Así valen las direcciones de Festo. Si usas otra CPU, una ET 200SP u otras direcciones, escribe las tuyas en la pestaña **PLC / PROFINET** de la estación. (Los módulos del robot UR empiezan en 200 y no se pisan.)

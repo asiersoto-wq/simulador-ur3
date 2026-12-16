@@ -1,0 +1,123 @@
+// Ejemplo para TIA Portal (S7-1500) con la estación de clasificación MPS de Festo (manual 8046391) del simulador.
+// Hace lo mismo que el GRAFCET de ejemplo de la página (G1 modos de marcha, G2 producción) con dos variables de etapa.
+// Importar: Fuentes externas > Agregar nueva fuente externa > este archivo >
+// clic derecho > Generar bloques a partir de la fuente. Llamar desde el OB1.
+//
+// Por defecto la estación de clasificación usa %IB8/%IB9 (estación y pupitre) y %QB8/%QB9.
+// Puedes cambiarlas en la pestaña PLC / PROFINET o usar otra instancia de PLCSIM Advanced:
+//
+//   "Clasificacion_DB"(B_inicio := %I8.0, Desviador1_fuera := %I8.1, Rampa_llena := %I8.2, Desviador2_fuera := %I8.3,
+//                      Pieza_detectada := %I8.4, No_negra := %I8.5, Metalica := %I8.6,
+//                      Marcha := %I9.0, Paro := %I9.1, Auto := %I9.2, Rearme := %I9.3, Seta := %I9.5,
+//                      Cinta_adelante => %Q8.0, Desviador1 => %Q8.1, Desviador2 => %Q8.2, Retirar_tope => %Q8.3, Lista => %Q8.7,
+//                      L_marcha => %Q9.0, L_rearme => %Q9.1, L_Q1 => %Q9.2, L_Q2 => %Q9.3);
+//
+// Tabla de ocupación de contactos (manual 8046391, apartado 5.2), bit dentro del byte:
+//   I0 pieza al inicio de la cinta · I1 desviador 1 extendido · I2 rampa llena · I3 desviador 2 extendido
+//   I4 pieza detectada (barrera de horquilla) · I5 pieza no negra (óptico) · I6 pieza metálica (inductivo)
+//   Q0 cinta avanza · Q1 extender desviador 1 · Q2 extender desviador 2 · Q3 retirar el tope
+//   Pupitre (byte siguiente): I.0 MARCHA · I.1 PARO (NC) · I.2 llave AUTO/MAN · I.3 REARME · I.5 parada de emergencia
+//                             Q.0 piloto MARCHA · Q.1 piloto REARME · Q.2 piloto Q1 · Q.3 piloto Q2 (rampa llena)
+//   Q7 «lista para recibir» es una señal del simulador (en el sistema real, acoplador óptico).
+// Roja → rampa del principio (desviador 1) · metálica → rampa del centro (desviador 2) · negra → rampa del final.
+FUNCTION_BLOCK "Clasificacion"
+{ S7_Optimized_Access := 'TRUE' }
+VERSION : 0.1
+   VAR_INPUT
+      B_inicio : Bool;            // I0
+      Desviador1_fuera : Bool;    // I1
+      Rampa_llena : Bool;         // I2
+      Desviador2_fuera : Bool;    // I3
+      Pieza_detectada : Bool;     // I4
+      No_negra : Bool;            // I5 roja o metálica
+      Metalica : Bool;            // I6
+      Marcha : Bool;
+      Paro : Bool;                // NC: FALSE = pulsado
+      Auto : Bool;
+      Rearme : Bool;
+      Seta : Bool;                // TRUE = desenclavada
+   END_VAR
+   VAR_OUTPUT
+      Cinta_adelante : Bool;      // Q0
+      Desviador1 : Bool;          // Q1
+      Desviador2 : Bool;          // Q2
+      Retirar_tope : Bool;        // Q3 TRUE = deja pasar la pieza
+      Lista : Bool;               // Q7 lista para recibir (simulador)
+      L_marcha : Bool;
+      L_rearme : Bool;
+      L_Q1 : Bool;
+      L_Q2 : Bool;
+      Etapa_G1 : Int;
+      Etapa_G2 : Int;
+   END_VAR
+   VAR
+      G1 : Int;                   // 0 esperando rearme · 1 rearme · 2 preparada · 3 ciclo
+      G2 : Int := 10;             // 10 reposo … 18 fin (como el GRAFCET de la página)
+      T_X1 : TON_TIME;
+      T_X12 : TON_TIME;
+      T_X13 : TON_TIME;
+      T_X15 : TON_TIME;
+      T_X17 : TON_TIME;
+      F_Marcha : R_TRIG;
+      F_Rearme : R_TRIG;
+   END_VAR
+
+BEGIN
+	#F_Marcha(CLK := #Marcha);
+	#F_Rearme(CLK := #Rearme);
+	#T_X1(IN := #G1 = 1, PT := T#1S);
+	#T_X12(IN := #G2 = 12, PT := T#300MS);
+	#T_X13(IN := #G2 = 13, PT := T#3500MS);
+	#T_X15(IN := #G2 = 15, PT := T#3S);
+	#T_X17(IN := #G2 = 17, PT := T#2500MS);
+
+	// ---- G1: modos de marcha
+	IF NOT #Seta THEN
+	    #G1 := 0;
+	ELSE
+	    CASE #G1 OF
+	        0: IF #F_Rearme.Q THEN #G1 := 1; END_IF;
+	        1: IF #T_X1.Q AND NOT #Desviador1_fuera AND NOT #Desviador2_fuera THEN #G1 := 2; END_IF;
+	        2: IF #F_Marcha.Q THEN #G1 := 3; END_IF;
+	        3: IF NOT #Paro OR (NOT #Auto AND #G2 = 10) THEN #G1 := 2; END_IF;
+	    END_CASE;
+	END_IF;
+
+	// ---- G2: producción (forzado a 10 en las etapas 0 y 1 de G1)
+	IF #G1 <= 1 THEN
+	    #G2 := 10;
+	ELSE
+	    CASE #G2 OF
+	        10: IF #G1 = 3 AND #B_inicio AND NOT #Rampa_llena THEN #G2 := 11; END_IF;   // llega una pieza
+	        11: IF #Pieza_detectada THEN #G2 := 12; END_IF;                          // está en el tope
+	        12: IF #T_X12.Q THEN
+	                IF NOT #No_negra THEN
+	                    #G2 := 13;                                                   // negra: rampa del final
+	                ELSIF #Metalica THEN
+	                    #G2 := 14;                                                   // metálica: rampa del centro
+	                ELSE
+	                    #G2 := 16;                                                   // roja: rampa del principio
+	                END_IF;
+	            END_IF;
+	        13: IF #T_X13.Q THEN #G2 := 18; END_IF;
+	        14: IF #Desviador2_fuera THEN #G2 := 15; END_IF;
+	        15: IF #T_X15.Q THEN #G2 := 18; END_IF;
+	        16: IF #Desviador1_fuera THEN #G2 := 17; END_IF;
+	        17: IF #T_X17.Q THEN #G2 := 18; END_IF;
+	        18: IF NOT #Desviador1_fuera AND NOT #Desviador2_fuera THEN #G2 := 10; END_IF;
+	    END_CASE;
+	END_IF;
+
+	// ---- acciones
+	#Cinta_adelante := #G2 >= 11 AND #G2 <= 17;
+	#Retirar_tope := #G2 = 13 OR #G2 = 15 OR #G2 = 17;
+	#Desviador1 := #G2 = 16 OR #G2 = 17;
+	#Desviador2 := #G2 = 14 OR #G2 = 15;
+	#Lista := #G2 = 10 AND NOT #B_inicio AND NOT #Rampa_llena;
+	#L_rearme := #G1 = 0;
+	#L_marcha := #G1 = 2;
+	#L_Q1 := FALSE;
+	#L_Q2 := #G1 = 3 AND #Rampa_llena;
+	#Etapa_G1 := #G1;
+	#Etapa_G2 := #G2;
+END_FUNCTION_BLOCK

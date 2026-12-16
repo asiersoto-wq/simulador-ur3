@@ -1337,6 +1337,109 @@ I18N.load({"en":{"Distribución":"Distributing",
 "A la cinta 2":"2. zintara",
 "Pasando":"Pasatzen",
 "Cinta 2":"2. zinta"}});
+/* v31: estación de clasificación */
+I18N.load({
+"en": {
+"Clasificación": "Sorting",
+"Pieza al inicio de la cinta": "Workpiece at the start of the conveyor",
+"Poner una pieza roja al principio de la cinta": "Put a red workpiece at the start of the conveyor",
+"Poner una pieza negra al principio de la cinta": "Put a black workpiece at the start of the conveyor",
+"Poner una pieza plateada al principio de la cinta": "Put a silver workpiece at the start of the conveyor",
+"Quitar las piezas de las tres rampas": "Remove the workpieces from the three chutes",
+"Vaciar rampas": "Empty chutes",
+"Pieza al inicio de la cinta (barrera de horquilla)": "Workpiece at the start of the conveyor (fork light barrier)",
+"Desviador 1 extendido": "Deflector 1 extended",
+"Rampa llena (barrera réflex sobre las tres rampas)": "Chute full (retro-reflective sensor across the three chutes)",
+"Desviador 2 extendido": "Deflector 2 extended",
+"Pieza en el módulo de detección (barrera de horquilla)": "Workpiece in the detection module (fork light barrier)",
+"Pieza no negra (sensor óptico de reflexión directa: roja o metálica)": "Workpiece not black (diffuse optical sensor: red or metallic)",
+"Pieza metálica (sensor inductivo)": "Workpiece metallic (inductive sensor)",
+"Cinta avanza": "Conveyor forward",
+"Extender el desviador 1 (rampa del principio)": "Extend deflector 1 (chute at the start)",
+"Extender el desviador 2 (rampa del centro)": "Extend deflector 2 (middle chute)",
+"Retirar el tope (deja pasar la pieza)": "Retract the stopper (lets the workpiece pass)",
+"Pupitre: piloto Q2 (rampa llena)": "Console: indicator lamp Q2 (chute full)",
+"Las coordenadas son las del robot 1. La cinta 1 de la estación de separación por defecto termina cerca del robot para que pueda coger las piezas. Las estaciones se enlazan solas si la salida de una cinta queda junto a la entrada de otra: entonces la pieza pasa a la siguiente y la entrada «Sig_lista» de la primera (I0.7 en distribución y separación, I0.3 en Pick&Place) es la salida «Lista» de la segunda (Q0.7 / Q0.3). La estación de clasificación es el final de la línea: por defecto está en su carro junto a la mesa y el UR3 le lleva las piezas.": "The coordinates are those of robot 1. By default, conveyor 1 of the separating station ends near the robot so it can pick the workpieces. Stations link automatically when the end of one conveyor is next to the start of another: the workpiece then passes to the next one and the «Sig_lista» input of the first (I0.7 on distributing and separating, I0.3 on Pick&Place) is the «Lista» output of the second (Q0.7 / Q0.3). The sorting station is the end of the line: by default it stands on its trolley next to the table and the UR3 brings it the workpieces.",
+"+ Añadir estación de clasificación": "+ Add sorting station",
+"Próximas estaciones (verificación, procesamiento, manipulación…) se añadirán como nuevos tipos con el mismo sistema: su modelo 3D, sus E/S según el manual y el paso de piezas por la entrada y la salida.": "Further stations (testing, processing, handling…) will be added as new types with the same system: their 3D model, their I/O according to the manual and the passing of workpieces at the input and output.",
+"Funcionamiento (manual de Festo 8046391, apartados 8 y 9)": "Operation (Festo manual 8046391, sections 8 and 9)",
+"La estación de clasificación reparte las piezas en tres rampas según su color y su material. Una pieza puesta al principio de la cinta la detecta la barrera de horquilla (I0). El tope neumático la para en el módulo de detección, donde la barrera de horquilla (I4) ve todas las piezas, el sensor óptico de reflexión directa (I5) las rojas y las metálicas, y el sensor inductivo (I6) solo las metálicas. Condición inicial: hay una pieza al principio de la cinta. Posición inicial: cinta parada, tope extendido, desviadores 1 y 2 retraídos y rampas no llenas.": "The sorting station distributes the workpieces onto three chutes according to their colour and material. A workpiece placed at the start of the conveyor is detected by the fork light barrier (I0). The pneumatic stopper holds it in the detection module, where the fork light barrier (I4) sees every workpiece, the diffuse optical sensor (I5) the red and metallic ones, and the inductive sensor (I6) only the metallic ones. Start-up condition: a workpiece at the start of the conveyor. Initial position: conveyor stopped, stopper extended, deflectors 1 and 2 retracted and chutes not full.",
+"Se detecta una pieza al principio de la cinta y se enciende la cinta.": "A workpiece is detected at the start of the conveyor and the conveyor is switched on.",
+"La pieza llega al tope y se identifica.": "The workpiece reaches the stopper and is identified.",
+"Negra": "Black",
+"(I5 = 0): se retira el tope y la pieza va a la rampa del final de la cinta.": "(I5 = 0): the stopper retracts and the workpiece goes to the chute at the end of the conveyor.",
+"Metálica": "Metallic",
+"(I6 = 1): se extiende el desviador 2 (I3 lo confirma), se retira el tope y la pieza cae en la rampa del centro; después se retrae el desviador 2.": "(I6 = 1): deflector 2 extends (I3 confirms it), the stopper retracts and the workpiece drops into the middle chute; then deflector 2 retracts.",
+"Roja": "Red",
+"(I5 = 1, I6 = 0): se extiende el desviador 1 (I1), se retira el tope y la pieza cae en la rampa del principio; después se retrae el desviador 1.": "(I5 = 1, I6 = 0): deflector 1 extends (I1), the stopper retracts and the workpiece drops into the chute at the start; then deflector 1 retracts.",
+"Se para la cinta y se vuelve a extender el tope.": "The conveyor stops and the stopper extends again.",
+"La barrera réflex cruza las tres rampas: cuando una rampa se llena hasta ella (I2) se enciende el piloto Q2 y la estación deja de aceptar piezas. Vacía las rampas con el botón «Vaciar rampas» o coge las piezas con un robot. En cada rampa caben 6 piezas.": "The retro-reflective sensor crosses the three chutes: when a chute fills up to it (I2), indicator lamp Q2 lights up and the station stops accepting workpieces. Empty the chutes with the «Vaciar rampas» button or pick the workpieces with a robot. Each chute holds 6 workpieces.",
+": igual que en las otras estaciones; en ciclo enciende el piloto Q2 si una rampa está llena.": ": as in the other stations; in cycle it lights indicator lamp Q2 when a chute is full.",
+": en reposo el tope está extendido y la estación avisa con «Lista» (Q0.7). Con una pieza al inicio la lleva al tope (X11) y la identifica (X12). Divergencia en O según la pieza: negra (X13), metálica (X14-X15) o roja (X16-X17). Las piezas no tienen sensor en las rampas, así que el GRAFCET espera un tiempo (como en el manual, «pieza clasificada») y retrae los desviadores (X18).": ": at rest the stopper is extended and the station signals «Lista» (Q0.7). With a workpiece at the start it takes it to the stopper (X11) and identifies it (X12). OR divergence depending on the workpiece: black (X13), metallic (X14-X15) or red (X16-X17). There is no sensor on the chutes, so the GRAFCET waits a while (as in the manual, «workpiece sorted out») and retracts the deflectors (X18).",
+"Por defecto la estación está en su carro junto al borde −X de la mesa, con el principio de la cinta al alcance del UR3: el robot puede coger las piezas del punto de recogida de la estación de separación y dejarlas aquí. Si pones otra estación con el final de su cinta junto al principio de esta, la pieza pasa sola. Los robots también pueden coger piezas de las rampas.": "By default the station stands on its trolley next to the −X edge of the table, with the start of the conveyor within reach of the UR3: the robot can pick the workpieces from the pick-up point of the separating station and place them here. If you put another station with the end of its conveyor next to the start of this one, the workpiece passes on by itself. Robots can also pick workpieces from the chutes.",
+"Cotas tomadas de la animación 3D de Festo y redondeadas. Los desviadores son eléctricos (funcionan sin aire); el tope es neumático. Las carcasas con inserto se clasifican por el color de la carcasa. I0.7 no se usa y Q0.7 es la señal del simulador para enlazar estaciones.": "Dimensions taken from Festo's 3D animation and rounded. The deflectors are electric (they work without air); the stopper is pneumatic. Housings with an insert are sorted by the colour of the housing. I0.7 is not used and Q0.7 is the simulator signal for linking stations.",
+"Identificar": "Identify",
+"Negra: al final": "Black: to the end",
+"Desviador 1": "Deflector 1",
+"Desviador 2": "Deflector 2",
+"Metálica: al centro": "Metallic: to the middle",
+"Roja: al principio": "Red: to the start",
+"Fin": "End",
+"(negra)": "(black)",
+"(metálica)": "(metallic)",
+"(roja)": "(red)"
+},
+"eu": {
+"Clasificación": "Sailkapena",
+"Pieza al inicio de la cinta": "Pieza zintaren hasieran",
+"Poner una pieza roja al principio de la cinta": "Jarri pieza gorri bat zintaren hasieran",
+"Poner una pieza negra al principio de la cinta": "Jarri pieza beltz bat zintaren hasieran",
+"Poner una pieza plateada al principio de la cinta": "Jarri pieza zilarkara bat zintaren hasieran",
+"Quitar las piezas de las tres rampas": "Kendu piezak hiru arrapaletatik",
+"Vaciar rampas": "Hustu arrapalak",
+"Pieza al inicio de la cinta (barrera de horquilla)": "Pieza zintaren hasieran (urkila-argi-hesia)",
+"Desviador 1 extendido": "1. desbideratzailea aterata",
+"Rampa llena (barrera réflex sobre las tres rampas)": "Arrapala beteta (hiru arrapalen gaineko islapen-sentsorea)",
+"Desviador 2 extendido": "2. desbideratzailea aterata",
+"Pieza en el módulo de detección (barrera de horquilla)": "Pieza detekzio-moduluan (urkila-argi-hesia)",
+"Pieza no negra (sensor óptico de reflexión directa: roja o metálica)": "Pieza ez beltza (islapen zuzeneko sentsore optikoa: gorria edo metalikoa)",
+"Pieza metálica (sensor inductivo)": "Pieza metalikoa (sentsore induktiboa)",
+"Cinta avanza": "Zinta aurrera",
+"Extender el desviador 1 (rampa del principio)": "Atera 1. desbideratzailea (hasierako arrapala)",
+"Extender el desviador 2 (rampa del centro)": "Atera 2. desbideratzailea (erdiko arrapala)",
+"Retirar el tope (deja pasar la pieza)": "Sartu geldigailua (pieza pasatzen uzten du)",
+"Pupitre: piloto Q2 (rampa llena)": "Kontsola: Q2 argi-adierazlea (arrapala beteta)",
+"Las coordenadas son las del robot 1. La cinta 1 de la estación de separación por defecto termina cerca del robot para que pueda coger las piezas. Las estaciones se enlazan solas si la salida de una cinta queda junto a la entrada de otra: entonces la pieza pasa a la siguiente y la entrada «Sig_lista» de la primera (I0.7 en distribución y separación, I0.3 en Pick&Place) es la salida «Lista» de la segunda (Q0.7 / Q0.3). La estación de clasificación es el final de la línea: por defecto está en su carro junto a la mesa y el UR3 le lleva las piezas.": "Koordenatuak 1. robotarenak dira. Lehenespenez, bereizketa estazioaren 1. zinta robotetik gertu amaitzen da, piezak har ditzan. Estazioak berez lotzen dira zinta baten amaiera beste baten hasieraren ondoan geratzen denean: orduan pieza hurrengora pasatzen da, eta lehenengoaren «Sig_lista» sarrera (I0.7 banaketan eta bereizketan, I0.3 Pick&Place-n) bigarrenaren «Lista» irteera da (Q0.7 / Q0.3). Sailkapen estazioa lerroaren amaiera da: lehenespenez bere organ dago mahaiaren ondoan, eta UR3ak eramaten dizkio piezak.",
+"+ Añadir estación de clasificación": "+ Gehitu sailkapen estazioa",
+"Próximas estaciones (verificación, procesamiento, manipulación…) se añadirán como nuevos tipos con el mismo sistema: su modelo 3D, sus E/S según el manual y el paso de piezas por la entrada y la salida.": "Hurrengo estazioak (egiaztapena, prozesatzea, manipulazioa…) mota berri gisa gehituko dira sistema berarekin: haien 3D eredua, haien S/I eskuliburuaren arabera eta piezen igarotzea sarreran eta irteeran.",
+"Funcionamiento (manual de Festo 8046391, apartados 8 y 9)": "Funtzionamendua (Festoren 8046391 eskuliburua, 8. eta 9. atalak)",
+"La estación de clasificación reparte las piezas en tres rampas según su color y su material. Una pieza puesta al principio de la cinta la detecta la barrera de horquilla (I0). El tope neumático la para en el módulo de detección, donde la barrera de horquilla (I4) ve todas las piezas, el sensor óptico de reflexión directa (I5) las rojas y las metálicas, y el sensor inductivo (I6) solo las metálicas. Condición inicial: hay una pieza al principio de la cinta. Posición inicial: cinta parada, tope extendido, desviadores 1 y 2 retraídos y rampas no llenas.": "Sailkapen estazioak piezak hiru arrapalatan banatzen ditu, haien kolorearen eta materialaren arabera. Zintaren hasieran jarritako pieza urkila-argi-hesiak (I0) detektatzen du. Geldigailu pneumatikoak detekzio-moduluan geldiarazten du; han urkila-argi-hesiak (I4) pieza guztiak ikusten ditu, islapen zuzeneko sentsore optikoak (I5) gorriak eta metalikoak, eta sentsore induktiboak (I6) metalikoak bakarrik. Hasierako baldintza: pieza bat zintaren hasieran. Hasierako posizioa: zinta geldi, geldigailua aterata, 1. eta 2. desbideratzaileak sartuta eta arrapalak ez beteta.",
+"Se detecta una pieza al principio de la cinta y se enciende la cinta.": "Pieza bat detektatzen da zintaren hasieran eta zinta pizten da.",
+"La pieza llega al tope y se identifica.": "Pieza geldigailura iristen da eta identifikatzen da.",
+"Negra": "Beltza",
+"(I5 = 0): se retira el tope y la pieza va a la rampa del final de la cinta.": "(I5 = 0): geldigailua sartzen da eta pieza zintaren amaierako arrapalara doa.",
+"Metálica": "Metalikoa",
+"(I6 = 1): se extiende el desviador 2 (I3 lo confirma), se retira el tope y la pieza cae en la rampa del centro; después se retrae el desviador 2.": "(I6 = 1): 2. desbideratzailea ateratzen da (I3k baieztatzen du), geldigailua sartzen da eta pieza erdiko arrapalara erortzen da; gero 2. desbideratzailea sartzen da.",
+"Roja": "Gorria",
+"(I5 = 1, I6 = 0): se extiende el desviador 1 (I1), se retira el tope y la pieza cae en la rampa del principio; después se retrae el desviador 1.": "(I5 = 1, I6 = 0): 1. desbideratzailea ateratzen da (I1), geldigailua sartzen da eta pieza hasierako arrapalara erortzen da; gero 1. desbideratzailea sartzen da.",
+"Se para la cinta y se vuelve a extender el tope.": "Zinta gelditzen da eta geldigailua berriro ateratzen da.",
+"La barrera réflex cruza las tres rampas: cuando una rampa se llena hasta ella (I2) se enciende el piloto Q2 y la estación deja de aceptar piezas. Vacía las rampas con el botón «Vaciar rampas» o coge las piezas con un robot. En cada rampa caben 6 piezas.": "Islapen-sentsoreak hiru arrapalak zeharkatzen ditu: arrapala bat haraino betetzen denean (I2) Q2 argi-adierazlea pizten da eta estazioak piezak onartzeari uzten dio. Hustu arrapalak «Vaciar rampas» botoiarekin edo hartu piezak robot batekin. Arrapala bakoitzean 6 pieza sartzen dira.",
+": igual que en las otras estaciones; en ciclo enciende el piloto Q2 si una rampa está llena.": ": beste estazioetan bezala; zikloan Q2 argi-adierazlea pizten du arrapala bat beteta badago.",
+": en reposo el tope está extendido y la estación avisa con «Lista» (Q0.7). Con una pieza al inicio la lleva al tope (X11) y la identifica (X12). Divergencia en O según la pieza: negra (X13), metálica (X14-X15) o roja (X16-X17). Las piezas no tienen sensor en las rampas, así que el GRAFCET espera un tiempo (como en el manual, «pieza clasificada») y retrae los desviadores (X18).": ": atsedenean geldigailua aterata dago eta estazioak «Lista» (Q0.7) bidez abisatzen du. Pieza bat hasieran dagoenean geldigailura eramaten du (X11) eta identifikatzen du (X12). EDO dibergentzia piezaren arabera: beltza (X13), metalikoa (X14-X15) edo gorria (X16-X17). Arrapaletan ez dago sentsorerik, beraz GRAFCETak denbora bat itxaroten du (eskuliburuan bezala, «pieza sailkatuta») eta desbideratzaileak sartzen ditu (X18).",
+"Por defecto la estación está en su carro junto al borde −X de la mesa, con el principio de la cinta al alcance del UR3: el robot puede coger las piezas del punto de recogida de la estación de separación y dejarlas aquí. Si pones otra estación con el final de su cinta junto al principio de esta, la pieza pasa sola. Los robots también pueden coger piezas de las rampas.": "Lehenespenez estazioa bere organ dago mahaiaren −X ertzaren ondoan, zintaren hasiera UR3aren irismenean duela: robotak bereizketa estazioaren jasotze-puntuko piezak har ditzake eta hemen utzi. Beste estazio bat jartzen baduzu bere zintaren amaiera honen hasieraren ondoan duela, pieza berez pasatzen da. Robotek arrapaletako piezak ere har ditzakete.",
+"Cotas tomadas de la animación 3D de Festo y redondeadas. Los desviadores son eléctricos (funcionan sin aire); el tope es neumático. Las carcasas con inserto se clasifican por el color de la carcasa. I0.7 no se usa y Q0.7 es la señal del simulador para enlazar estaciones.": "Neurriak Festoren 3D animaziotik hartuak eta biribilduak. Desbideratzaileak elektrikoak dira (airerik gabe dabiltza); geldigailua pneumatikoa da. Txertaketadun karkasak karkasaren kolorearen arabera sailkatzen dira. I0.7 ez da erabiltzen eta Q0.7 simulagailuaren seinalea da estazioak lotzeko.",
+"Identificar": "Identifikatu",
+"Negra: al final": "Beltza: amaierara",
+"Desviador 1": "1. desbideratzailea",
+"Desviador 2": "2. desbideratzailea",
+"Metálica: al centro": "Metalikoa: erdira",
+"Roja: al principio": "Gorria: hasierara",
+"Fin": "Amaiera",
+"(negra)": "(beltza)",
+"(metálica)": "(metalikoa)",
+"(roja)": "(gorria)"
+}
+});
 /* textos de la vista general (v25) */
 I18N.load({
 "en": {
@@ -5608,7 +5711,8 @@ function buildConveyor(G,s,c){const V=s.V,{bz,by}=DI,bl=DI.bx1-DI.bx0;
  for(const x of[DI.bx0+0.012,DI.bx1-0.012]){cy(G,0.0195,0.03,mBelt,x,by,bz-0.0195,'y');for(const sg of[-1,1])cy(G,0.006,0.004,mSteel,x,by+sg*0.0215,bz-0.0195,'y')}
  // guías laterales; si un almacén empuja piezas desde el lado −Y, esa guía se corta donde entra la pieza
  bx(G,bl-0.01,0.008,0.016,mAluD,0,by+0.0265,bz-0.003);
- if(c.gap!=null){const g0=c.gap-0.028,g1=c.gap+0.028;bx(G,g0-DI.bx0-0.005,0.008,0.016,mAluD,(DI.bx0+0.005+g0)/2,by-0.0265,bz-0.003);bx(G,DI.bx1-0.005-g1,0.008,0.016,mAluD,(DI.bx1-0.005+g1)/2,by-0.0265,bz-0.003)}
+ const gaps=c.gaps||(c.gap!=null?[c.gap]:[]);
+ if(gaps.length){let a=DI.bx0+0.005;for(const g of gaps.slice().sort((p,q)=>p-q)){const g0=g-0.028;if(g0>a)bx(G,g0-a,0.008,0.016,mAluD,(a+g0)/2,by-0.0265,bz-0.003);a=g+0.028}if(DI.bx1-0.005>a)bx(G,DI.bx1-0.005-a,0.008,0.016,mAluD,(DI.bx1-0.005+a)/2,by-0.0265,bz-0.003)}
  else bx(G,bl-0.01,0.008,0.016,mAluD,0,by-0.0265,bz-0.003);
  for(const x of[-0.118,0.118]){bx(G,0.003,0.04,bz-0.044,mAluD,x,by,(bz-0.044)/2);bx(G,0.035,0.05,0.003,mAluD,x,by,0.0015);bx(G,0.022,0.04,0.003,mAluD,x+(x>0?-0.011:0.011),by,bz-0.045)}
  // motorreductor 374134 bajo la cinta, en el lado −Y, con la polea motriz en el centro
@@ -5618,7 +5722,10 @@ function buildConveyor(G,s,c){const V=s.V,{bz,by}=DI,bl=DI.bx1-DI.bx0;
  bx(G,0.075,0.023,0.105,mGrey,-0.107,0.0365,0.062);for(let k=0;k<6;k++)bx(G,0.003,0.002,0.03,mAluD,-0.135+k*0.006,0.049,0.03);
  bx(G,0.05,0.005,0.012,mWhite,-0.095,0.0485,0.1);V.mcL=led(G,-0.08,0.049,0.085,0x22dd44);V.mcR=led(G,-0.09,0.049,0.085,0xffaa00);
  // sensores: fibra óptica al inicio (I0) y en la posición intermedia (I1), barrera de luz al final (I2)
- V.s0=sensHead(G,c.i0X,by-0.034,-1,mBlk);V.s1=sensHead(G,c.i1X,by+0.034,1,mBlk);V.s2=sensHead(G,c.i2X,by-0.034,-1,mBlk);sensHead(G,c.i2X,by+0.034,1,mBlk);
+ V.s0=sensHead(G,c.i0X,by-0.034,-1,mBlk);
+ if(c.bare){// estación de clasificación: sin sensores intermedio y final ni separador (manual 8046391, apartado 7.3)
+  const D=new THREE.Group();V.s1=led(D,0,0,0);V.s2=led(D,0,0,0);V.beam=new THREE.Group();V.sep=new THREE.Group();V.sepL=led(D,0,0,0);return}
+ V.s1=sensHead(G,c.i1X,by+0.034,1,mBlk);V.s2=sensHead(G,c.i2X,by-0.034,-1,mBlk);sensHead(G,c.i2X,by+0.034,1,mBlk);
  const beam=new THREE.Mesh(new THREE.CylinderGeometry(0.0008,0.0008,0.06,6),new THREE.MeshBasicMaterial({color:0xff2020,transparent:true,opacity:0.7}));beam.position.set(c.i2X,by,bz+0.008);G.add(beam);V.beam=beam;
  // separador: imán giratorio 665109 con palanca encima de la cinta
  const sx=c.sepX,sy=DI.sepY;
@@ -5639,7 +5746,7 @@ function buildConsole(G,s){const V=s.V,C=new THREE.Group();G.add(C);
  bx(G,0.07,0.05,0.02,mBlue,0.11,0.13,0.01);bx(G,0.05,0.012,0.012,mBlk,0.11,0.155,0.025);
  G.traverse(o=>{if(!o.userData.mps)o.userData.mpsSt=s.id})}
 // válvula de arranque con filtro regulador y manómetro (esquina −X −Y de la placa)
-function buildAir(G){bx(G,0.085,0.065,0.003,mAluD,-0.115,-0.30,0.0015);bx(G,0.065,0.003,0.13,mAluD,-0.115,-0.2665,0.065);
+function buildAir(G0,dx=0){const G=new THREE.Group();G.position.x=dx;G0.add(G);bx(G,0.085,0.065,0.003,mAluD,-0.115,-0.30,0.0015);bx(G,0.065,0.003,0.13,mAluD,-0.115,-0.2665,0.065);
  cy(G,0.017,0.105,mBlk,-0.115,-0.311,0.075,'z');bx(G,0.076,0.04,0.03,mBlk,-0.12,-0.311,0.142);cy(G,0.015,0.048,mBlk,-0.115,-0.311,0.18,'z');
  cy(G,0.02,0.01,mWhite,-0.115,-0.336,0.142,'y');bx(G,0.002,0.002,0.014,mRed,-0.112,-0.342,0.145);cy(G,0.006,0.02,mBlue,-0.08,-0.311,0.142,'x')}
 function buildDist(s){const G=basePlate(s),V=s.V;const{mz,magX,magY}=DI;
@@ -5831,6 +5938,111 @@ function helpSep(s){return`<h3>Funcionamiento (manual de Festo 8038803, apartado
  <p><b>G2 · Producción</b>: en reposo el tope está extendido y la estación avisa con «Lista» (Q0.7) a la anterior. Con una pieza al inicio la lleva al tope (X11) y la mide (X12). Divergencia en O: con inserto va al punto de recogida (X13-X15); sin inserto va a la cinta 2 (X16-X18).</p>
  <h3>Con las otras estaciones y los robots</h3><p>Por defecto la estación Pick&amp;Place entrega aquí sus piezas: si la rampa de insertos se queda vacía, las carcasas llegan sin inserto y se apartan a la cinta 2. Los robots pueden coger las piezas del punto de recogida (final de la cinta 1) o del final de la cinta 2. Si pones otra estación al final de la cinta 1 o de la cinta 2, la pieza pasa a ella.</p>
  <h3>Simplificaciones</h3><p class="mut">Cotas aproximadas, tomadas del vídeo de Festo. Rango de la salida analógica (20–80 mm = 0–10 V) y umbral de la salida de conmutación (51 mm) elegidos para el simulador. I0.7 y Q0.7 son señales del simulador para enlazar estaciones. La entrada analógica se lee en el PLC en %IW (dirección de entradas + 2).</p>`}
+/* ---------------- estación de clasificación (manual de Festo 8046391) ---------------- */
+// Cinta de 350 mm (sin sensores intermedio y final ni separador), tope neumático (Q3 lo retira), módulo de detección con
+// barrera de horquilla (I4), sensor óptico de reflexión directa (I5: roja o metálica = «no negra») e inductivo (I6: metálica),
+// dos desviadores eléctricos (Q1/Q2, sensores de «extendido» I1/I3) y tres rampas hacia −Y con una barrera réflex de «rampa llena» (I2).
+// Roja → rampa del principio (desviador 1), metálica → rampa del centro (desviador 2), negra → rampa del final de la cinta.
+// Cotas medidas en la animación 3D de Festo (cinta y rampas) y redondeadas.
+const SO={xc:[0.022,-0.055,-0.128],piv:[0.061,-0.016],pY:0.026,L:0.07,aR:18*d2r,aE:68*d2r,stopX:0.088,dX:0.112,i0X:0.145,y0:-0.054,y1:-0.289,ang:16*d2r,beamY:-0.13,dfT:0.12,stT:0.15,vS:0.22};
+SO.uA=DI.by-SO.y0;SO.Ls=(SO.y0-SO.y1)/Math.cos(SO.ang);SO.uMax=SO.uA+SO.Ls-WR;SO.z0=DI.bz-0.002;
+const soZ=y=>SO.z0-(SO.y0-y)*Math.tan(SO.ang);// altura del fondo de la rampa
+const soPose=(k,u)=>{const x=SO.xc[k];if(u<SO.uA)return[x,DI.by-u,DI.bz,0];const d=u-SO.uA;return[x,SO.y0-d*Math.cos(SO.ang),SO.z0-d*Math.sin(SO.ang),SO.ang]};
+CV.sort={i0X:SO.i0X,i1X:0,i2X:0,sepX:0,sepStop:-9,bare:true,gaps:SO.xc};
+const IO_SORT={
+ I:[['B_inicio','Pieza al inicio de la cinta (barrera de horquilla)','I0'],['Desviador1_fuera','Desviador 1 extendido','I1'],['Rampa_llena','Rampa llena (barrera réflex sobre las tres rampas)','I2'],['Desviador2_fuera','Desviador 2 extendido','I3'],
+  ['Pieza_detectada','Pieza en el módulo de detección (barrera de horquilla)','I4'],['No_negra','Pieza no negra (sensor óptico de reflexión directa: roja o metálica)','I5'],['Metalica','Pieza metálica (sensor inductivo)','I6'],null,
+  ['Marcha','Pupitre: pulsador MARCHA (START, NA)','I1.0'],['Paro','Pupitre: pulsador PARO (STOP, NC: 0 = pulsado)','I1.1'],['Auto','Pupitre: llave AUTO/MAN (1 = automático)','I1.2'],['Rearme','Pupitre: pulsador REARME (RESET)','I1.3'],null,['Seta','Parada de emergencia (1 = desenclavada)','I1.5'],null,null],
+ Q:[['Cinta_adelante','Cinta avanza','Q0'],['Desviador1','Extender el desviador 1 (rampa del principio)','Q1'],['Desviador2','Extender el desviador 2 (rampa del centro)','Q2'],['Retirar_tope','Retirar el tope (deja pasar la pieza)','Q3'],
+  null,null,null,['Lista','Estación lista para recibir (simulador)','Q7'],
+  ['L_marcha','Pupitre: piloto de MARCHA','Q1.0'],['L_rearme','Pupitre: piloto de REARME','Q1.1'],['L_Q1','Pupitre: piloto Q1','Q1.2'],['L_Q2','Pupitre: piloto Q2 (rampa llena)','Q1.3'],null,null,null,null]};
+function demoSort(){const s=(n,x,y,acts,cmt,init)=>({id:'s'+n,n,init:!!init,x,y,acts,cmt}),t=(id,x,y,cond,up,dn,cmt)=>({id,x,y,cond,up:up.map(n=>'s'+n),dn:dn.map(n=>'s'+n),cmt:cmt||''});
+ return{charts:[
+  {name:'G1',cmt:'Modos de marcha',steps:[s(0,200,60,'L_rearme\nF/G2:{10}','Esperando rearme',1),s(1,200,180,'F/G2:{10}','Rearme'),s(2,200,300,'L_marcha','Preparada'),s(3,200,420,'L_Q2 ? Rampa_llena','Ciclo')],
+   trans:[t('t0',200,120,'↑Rearme & Seta',[0],[1]),t('t1',200,240,'!Desviador1_fuera & !Desviador2_fuera & t/X1/1s',[1],[2]),t('t2',200,360,'↑Marcha',[2],[3]),
+    t('t3',200,480,'!Paro | !Auto & X10',[3],[2],'fin de ciclo'),t('t4',620,240,'!Seta',[1],[0],'emergencia'),t('t5',620,360,'!Seta',[2],[0]),t('t6',620,480,'!Seta',[3],[0])]},
+  {name:'G2',cmt:'Producción',steps:[s(10,560,60,'Lista ? !B_inicio & !Rampa_llena','Reposo',1),s(11,560,180,'Cinta_adelante','Al tope'),s(12,560,300,'Cinta_adelante','Identificar'),
+    s(13,200,420,'Retirar_tope\nCinta_adelante','Negra: al final'),
+    s(14,560,420,'Desviador2\nCinta_adelante','Desviador 2'),s(15,560,540,'Desviador2\nRetirar_tope\nCinta_adelante','Metálica: al centro'),
+    s(16,920,420,'Desviador1\nCinta_adelante','Desviador 1'),s(17,920,540,'Desviador1\nRetirar_tope\nCinta_adelante','Roja: al principio'),
+    s(18,560,780,'','Fin')],
+   trans:[t('t10',560,120,'X3 & B_inicio & !Rampa_llena',[10],[11]),t('t11',560,240,'Pieza_detectada',[11],[12]),
+    t('t12',200,360,'t/X12/0.3s & !No_negra',[12],[13],'negra'),t('t13',560,360,'t/X12/0.3s & Metalica',[12],[14],'metálica'),t('t14',920,360,'t/X12/0.3s & No_negra & !Metalica',[12],[16],'roja'),
+    t('t15',200,720,'t/X13/3.5s',[13],[18]),t('t16',560,480,'Desviador2_fuera',[14],[15]),t('t17',560,720,'t/X15/3s',[15],[18]),
+    t('t18',920,480,'Desviador1_fuera',[16],[17]),t('t19',920,720,'t/X17/2.5s',[17],[18]),t('t20',560,840,'!Desviador1_fuera & !Desviador2_fuera',[18],[10])]}]}}
+function buildSort(s){const G=basePlate(s),V=s.V,{bz,by}=DI;buildConveyor(G,s,CV.sort);
+ // rampas (módulo de rampa, 3 unidades) con soportes
+ V.ch=[];for(const x of SO.xc){const C=new THREE.Group();C.position.set(x,SO.y0,SO.z0);C.rotation.x=SO.ang;G.add(C);const L=SO.Ls+0.004;
+  bx(C,0.05,L,0.003,mAlu,0,-L/2,-0.0015);for(const sg of[-1,1])bx(C,0.003,L,0.022,mAluD,sg*0.0265,-L/2,0.008);bx(C,0.056,0.004,0.026,mAluD,0,-L+0.002,0.011)}
+ for(const y of[-0.10,-0.25]){const z=soZ(y)-0.004;bx(G,0.26,0.016,0.016,mProf,-0.05,y,z-0.008);for(const x of[0.068,-0.168])bx(G,0.016,0.016,z-0.016,mProf,x,y,(z-0.016)/2)}
+ // barrera réflex de «rampa llena»: emisor/receptor en +X, reflector en −X
+ const zb=soZ(SO.beamY)+0.014;for(const x of[0.075,-0.168])bx(G,0.012,0.012,zb,mProf,x,SO.beamY-0.02,zb/2);
+ bx(G,0.016,0.03,0.03,mBlk,0.075,SO.beamY,zb);V.sF=led(G,0.075,SO.beamY+0.016,zb+0.008);bx(G,0.004,0.03,0.03,mRed,-0.166,SO.beamY,zb);
+ const bm=new THREE.Mesh(new THREE.CylinderGeometry(0.0008,0.0008,0.24,6),new THREE.MeshBasicMaterial({color:0xff2020,transparent:true,opacity:0.7}));bm.rotation.z=PI/2;bm.position.set(-0.046,SO.beamY,zb);G.add(bm);V.beamF=bm;
+ // desviadores eléctricos (imán giratorio con brazo) en el lado +Y, con sensor inductivo de «extendido»
+ V.df=[];V.dfL=[];SO.piv.forEach((px,k)=>{bx(G,0.03,0.03,bz-0.035,mAluD,px,SO.pY+0.01,(bz-0.035)/2);cy(G,0.016,0.03,mBlk,px,SO.pY,bz-0.018,'z');cy(G,0.005,0.012,mSteel,px,SO.pY,bz+0.002,'z');
+  const A=new THREE.Group();A.position.set(px,SO.pY,bz+0.013);G.add(A);cy(A,0.008,0.024,mAluD,0,0,0,'z');bx(A,SO.L,0.004,0.022,mAlu,-SO.L/2,0,0);bx(A,0.012,0.008,0.022,mAluD,-SO.L+0.006,0.002,0);V.df.push(A);
+  bx(G,0.012,0.01,0.008,mBlue,px+0.022,SO.pY+0.004,bz-0.02);V.dfL.push(led(G,px+0.022,SO.pY+0.004,bz-0.014))});
+ // guía curva al final de la cinta: lleva la pieza a la tercera rampa
+ const gd=bx(G,0.006,0.07,0.022,mAlu,-0.157,by-0.004,bz+0.011);gd.rotation.z=0.35;bx(G,0.02,0.006,0.022,mAlu,-0.165,by+0.027,bz+0.011);
+ // tope neumático (lado −Y): el dedo cruza la cinta cuando está extendido
+ const sx=SO.stopX;bx(G,0.03,0.022,bz-0.01,mAluD,sx,by-0.052,(bz-0.01)/2);bx(G,0.026,0.026,0.026,mGrey,sx,by-0.05,bz+0.004);
+ const fg=new THREE.Group();G.add(fg);bx(fg,0.008,0.04,0.008,mSteel,0,0,0);fg.position.set(sx,by-0.008,bz+0.008);V.stop=fg;V.stL=led(G,sx+0.014,by-0.05,bz+0.012);
+ // módulo de detección: pórtico sobre el tope con inductivo y óptico encima de la pieza y barrera de horquilla a los lados
+ const dx=SO.dX,px=dx+0.016;for(const y of[by+0.05,by-0.075])bx(G,0.018,0.018,0.24,mProf,px,y,0.12);bx(G,0.018,0.143,0.018,mProf,px,by-0.0125,0.249);
+ bx(G,0.06,0.07,0.04,mBlk,dx,by-0.0125,0.278);bx(G,0.02,0.072,0.03,mBlue,dx-0.012,by-0.0125,0.28);bx(G,0.016,0.072,0.03,mRed,dx+0.008,by-0.0125,0.28);
+ bx(G,0.004,0.05,0.09,mAluD,px-0.011,by,bz+WH+0.075);bx(G,0.03,0.05,0.004,mAluD,dx+0.004,by,bz+WH+0.05);
+ cy(G,0.006,0.045,mSteel,dx,by+0.011,bz+WH+0.028,'z');V.dI6=led(G,dx,by+0.011,bz+WH+0.052,0xffc400);
+ bx(G,0.012,0.014,0.03,mBlk,dx,by-0.011,bz+WH+0.03);V.dI5=led(G,dx+0.007,by-0.011,bz+WH+0.04,0xffc400);
+ for(const sg of[-1,1])bx(G,0.012,0.008,0.03,mBlk,dx-0.004,by+sg*0.032,bz+0.008);bx(G,0.012,0.072,0.008,mBlk,dx-0.004,by,bz-0.01);V.dI4=led(G,dx-0.004,by+0.037,bz+0.02,0xffc400);
+ // válvula del tope y unidad de aire (lado +X, fuera de las rampas)
+ bx(G,0.035,0.045,0.035,mGrey,0.12,-0.21,0.0175);bx(G,0.035,0.046,0.008,mRed,0.12,-0.21,0.03);V.vL=led(G,0.105,-0.233,0.03);
+ buildAir(G,0.235);buildConsole(G,s)}
+function drawSort(s){const V=s.V;V.df.forEach((A,k)=>{A.rotation.z=SO.aR+s.df[k]*(SO.aE-SO.aR);setLed(V.dfL[k],s.I[k?3:1])});
+ V.stop.position.y=DI.by-0.008-s.stp*0.036;setLed(V.stL,s.stp<0.5);setLed(V.vL,s.Qe[3]);setLed(V.sF,!s.I[2]);V.beamF.visible=!s.I[2];
+ setLed(V.dI4,s.I[4]);setLed(V.dI5,s.I[5]);setLed(V.dI6,s.I[6])}
+function sensSort(s){const I=sensBelt(s,Array(16).fill(0)),at=s.belt.find(b=>Math.abs(b.x-SO.dX)<0.012),w=at&&WP.find(o=>o.id===at.id);
+ I[0]=s.belt.some(b=>Math.abs(b.x-SO.i0X)<WR)?1:0;I[1]=s.df[0]>0.9?1:0;I[3]=s.df[1]>0.9?1:0;
+ I[2]=s.ch.some((c,k)=>c.some(o=>o.u>=SO.uA&&Math.abs(soPose(k,o.u)[1]-SO.beamY)<WR))?1:0;
+ I[4]=at?1:0;I[5]=w&&w.col!=='n'?1:0;I[6]=w&&w.col==='p'?1:0;I[7]=0;return I}
+const soFree=(s,k)=>s.ch[k].every(c=>c.u>=0.06);
+function soToChute(s,k,b){s.belt=s.belt.filter(o=>o!==b);s.ch[k].push({id:b.id,u:0});const w=WP.find(o=>o.id===b.id);if(w)w.loc={k:'ch',s:s.id,c:k}}
+function tickSort(s,dt,Q){
+ if(s.air){const v=dt/SO.stT;s.stp=Q[3]?Math.min(1,s.stp+v):Math.max(0,s.stp-v)}// tope: válvula 5/2 monoestable, sin Q3 extendido
+ for(let k=0;k<2;k++){const v=dt/SO.dfT;s.df[k]=Q[1+k]?Math.min(1,s.df[k]+v):Math.max(0,s.df[k]-v)}// desviadores eléctricos
+ const dir=Q[0]?-1:0,v=dir*s.beltV;s.bpos+=v*dt;
+ if(dir){let prev=null;for(const b of s.belt.slice().sort((p,q)=>p.x-q.x)){let x=b.x+v*dt,gone=false;
+   if(s.stp<0.5&&b.x>=SO.dX-0.004)x=Math.max(x,SO.dX);if(prev)x=Math.max(x,prev.x+2*WR);
+   for(let k=0;k<2&&!gone;k++){const cx=SO.xc[k]+0.01;if(s.df[k]>0.5&&b.x>=cx-0.002&&x<cx){x=cx;if(s.df[k]>0.9&&soFree(s,k)){soToChute(s,k,b);gone=true}}}
+   if(!gone&&x<=SO.xc[2]){x=SO.xc[2];if(soFree(s,2)){soToChute(s,2,b);gone=true}}
+   if(!gone){b.x=x;prev=b}}}
+ // las piezas bajan por la rampa hasta el tope del final o hasta la anterior
+ for(const c of s.ch){let lim=SO.uMax;for(const o of c.slice().sort((p,q)=>q.u-p.u)){o.u=Math.max(o.u,Math.min(o.u+SO.vS*dt,lim));lim=o.u-2*WR}}}
+function poseSort(s,w){if(w.loc.k!=='ch')return poseBelt(s,w);const o=(s.ch[w.loc.c]||[]).find(c=>c.id===w.id);return soPose(w.loc.c,o?o.u:SO.uMax)}
+function grabSort(s,w){if(w.loc.k==='ch'){const c=s.ch[w.loc.c],o=c&&c.find(q=>q.id===w.id);if(!o||o.u<SO.uA)return false;c.splice(c.indexOf(o),1);return true}return grabBelt(s,w)}
+function surfSort(s,l){const r=surfPP(s,l);if(!r)return r;
+ for(let k=0;k<3;k++)if(Math.abs(l[0]-SO.xc[k])<0.025&&l[1]<SO.y0&&l[1]>SO.y1)return{z:soZ(l[1]),put:(w,p)=>{const u=SO.uA+(SO.y0-p[1])/Math.cos(SO.ang);
+  if(p[2]<soZ(p[1])-0.015||p[2]>soZ(p[1])+0.08||s.ch[k].some(o=>Math.abs(o.u-u)<2*WR-0.002))return false;s.ch[k].push({id:w.id,u:Math.min(u,SO.uMax)});w.loc={k:'ch',s:s.id,c:k};return true}};
+ return r}
+function loaderSort(s){const sw=c=>`<i class="sw" style="background:#${c.c.toString(16).padStart(6,'0')}"></i>`;
+ return`<b>Pieza al inicio de la cinta</b>${Object.entries(COLS).map(([k,c])=>`<button data-mag="b:${k}" title="Poner una pieza ${c.n} al principio de la cinta">${sw(c)}+ ${c.n}</button>`).join('')}
+ <button data-mag="clr" title="Quitar las piezas de las tres rampas">Vaciar rampas</button><button data-mag="belt" title="Quitar todas las piezas de la cinta y las que están sueltas">Retirar piezas</button>`}
+function loadActSort(s,k){if(k.startsWith('b:')&&COLS[k.slice(2)]){const x=DI.bx1-WR-0.006;if(!s.belt.some(b=>b.x>x-2*WR)){const w={id:wpN++,col:k.slice(2),ins:null,loc:{k:'belt',s:s.id,x}};WP.push(w);s.belt.push({id:w.id,x})}}
+ if(k==='clr'){for(const w of WP.slice())if(w.loc.k==='ch'&&w.loc.s===s.id)delWp(w);s.ch=[[],[],[]]}}
+function helpSort(s){return`<h3>Funcionamiento (manual de Festo 8046391, apartados 8 y 9)</h3><p>La estación de clasificación reparte las piezas en tres rampas según su color y su material. Una pieza puesta al principio de la cinta la detecta la barrera de horquilla (I0). El tope neumático la para en el módulo de detección, donde la barrera de horquilla (I4) ve todas las piezas, el sensor óptico de reflexión directa (I5) las rojas y las metálicas, y el sensor inductivo (I6) solo las metálicas. Condición inicial: hay una pieza al principio de la cinta. Posición inicial: cinta parada, tope extendido, desviadores 1 y 2 retraídos y rampas no llenas.</p>
+ <ol><li>Se detecta una pieza al principio de la cinta y se enciende la cinta.</li><li>La pieza llega al tope y se identifica.</li><li><b>Negra</b> (I5 = 0): se retira el tope y la pieza va a la rampa del final de la cinta.</li><li><b>Metálica</b> (I6 = 1): se extiende el desviador 2 (I3 lo confirma), se retira el tope y la pieza cae en la rampa del centro; después se retrae el desviador 2.</li><li><b>Roja</b> (I5 = 1, I6 = 0): se extiende el desviador 1 (I1), se retira el tope y la pieza cae en la rampa del principio; después se retrae el desviador 1.</li><li>Se para la cinta y se vuelve a extender el tope.</li></ol>
+ <p>La barrera réflex cruza las tres rampas: cuando una rampa se llena hasta ella (I2) se enciende el piloto Q2 y la estación deja de aceptar piezas. Vacía las rampas con el botón «Vaciar rampas» o coge las piezas con un robot. En cada rampa caben 6 piezas.</p>
+ <h3>GRAFCET de ejemplo</h3><p><b>G1 · Modos de marcha</b>: igual que en las otras estaciones; en ciclo enciende el piloto Q2 si una rampa está llena.</p>
+ <p><b>G2 · Producción</b>: en reposo el tope está extendido y la estación avisa con «Lista» (Q0.7). Con una pieza al inicio la lleva al tope (X11) y la identifica (X12). Divergencia en O según la pieza: negra (X13), metálica (X14-X15) o roja (X16-X17). Las piezas no tienen sensor en las rampas, así que el GRAFCET espera un tiempo (como en el manual, «pieza clasificada») y retrae los desviadores (X18).</p>
+ <h3>Con las otras estaciones y los robots</h3><p>Por defecto la estación está en su carro junto al borde −X de la mesa, con el principio de la cinta al alcance del UR3: el robot puede coger las piezas del punto de recogida de la estación de separación y dejarlas aquí. Si pones otra estación con el final de su cinta junto al principio de esta, la pieza pasa sola. Los robots también pueden coger piezas de las rampas.</p>
+ <h3>Simplificaciones</h3><p class="mut">Cotas tomadas de la animación 3D de Festo y redondeadas. Los desviadores son eléctricos (funcionan sin aire); el tope es neumático. Las carcasas con inserto se clasifican por el color de la carcasa. I0.7 no se usa y Q0.7 es la señal del simulador para enlazar estaciones.</p>`}
+TYPES.sort={name:'Clasificación',ref:'8046325',io:IO_SORT,demo:demoSort,
+ init(s){Object.assign(s,{belt:[],ch:[[],[],[]],bpos:0,sep:0,stp:0,df:[0,0],air:true,btn:{start:0,stop:0,reset:0},key:1,estop:0,nextReady:0,cylT:s.cylT||0.15,beltV:s.beltV||0.12})},
+ build:buildSort,tick:tickSort,sensors:sensSort,accept:acceptBelt,outPt:()=>[99,99,99],inPt,draw:drawSort,cv:CV.sort,hs:{i:7,q:7},wirable:[7,12,14,15],
+ surfaces:surfSort,wpPose:poseSort,grabFrom:grabSort,help:helpSort,loader:loaderSort,load:loadActSort,
+ saveX:s=>({ch:s.ch.map(c=>c.slice().sort((p,q)=>q.u-p.u).map(o=>{const w=WP.find(x=>x.id===o.id);return w?w.col+(w.ins?':'+w.ins:''):null}).filter(Boolean))}),
+ loadX:(s,o)=>{(o.ch||[]).slice(0,3).forEach((c,k)=>{let u=SO.uMax;for(const e of c.slice(0,6)){const[col,ins]=String(e).split(':');if(!COLS[col])continue;const w={id:wpN++,col,ins:INS[ins]?ins:null,loc:{k:'ch',s:s.id,c:k}};WP.push(w);s.ch[k].push({id:w.id,u});u-=2*WR}})},
+ card:'7 entradas, 4 salidas · 24 V DC · 6 bar',scl:'plcsim/Clasificacion_ejemplo.scl'};
 function handOver(s,w){const p=TYPES[s.type].outPt(s);for(const o of ST)if(o!==s&&TYPES[o.type].accept(o,w,p))return;
  // cae: al borde de la placa, o al suelo si no hay nada debajo
  const lp=[DI.bx0-0.025,DI.by,0],wp=l2w(s,lp);w.loc={k:'free',x:wp[0],y:wp[1],z:0,a:s.a};w.loc.z=supportZ(wp[0],wp[1],wp[2]+0.2,w)}
@@ -5860,6 +6072,7 @@ function supportZ(x,y,zTop,w){let best=-0.76;// suelo
 function dropAt(w,M){// M: matriz mundo (rg) del centro de la base de la pieza
  const p=[M[3],M[7],M[11]],a=Math.atan2(M[4],M[0]);
  for(const s of ST){const l=w2l(s,p),r=TYPES[s.type].surfaces(s,l);if(!r)continue;
+  if(r.put&&r.put(w,l))return 'belt';
   if(r.mag&&s.stack.length+(s.fx?1:0)<7&&l[2]>DI.mz-0.01){s.stack.push(w.id);w.loc={k:'mag',s:s.id};return 'mag'}
   if(r.b2&&l[2]>DI.bz-0.015&&l[2]<DI.bz+0.08){if(s.b2.some(b=>Math.abs(b.y-l[1])<2*WR-0.002))break;s.b2.push({id:w.id,y:l[1],x0:SP.b2X});w.loc={k:'b2',s:s.id};return 'belt'}
   if(r.belt&&l[2]>DI.bz-0.015&&l[2]<DI.bz+0.08&&l[0]>DI.bx0&&l[0]<DI.bx1-WR){if(s.belt.some(b=>Math.abs(b.x-l[0])<2*WR-0.002))break;s.belt.push({id:w.id,x:l[0]});w.loc={k:'belt',s:s.id,x:l[0]};return 'belt'}}
@@ -5867,7 +6080,7 @@ function dropAt(w,M){// M: matriz mundo (rg) del centro de la base de la pieza
 /* ---------------- pose de cada pieza y dibujo ---------------- */
 function worldPose(w){const L=w.loc;if(L.k==='free')return K.mul(K.tr(L.x,L.y,L.z),K.rz(L.a||0));
  if(L.k==='held'){const M=U.heldM&&U.heldM('W'+w.id);return M||null}
- const s=ST.find(o=>o.id===L.s);if(!s)return null;const p=TYPES[s.type].wpPose(s,w);return p?K.mul(stM(s),K.tr(p[0],p[1],p[2])):null}
+ const s=ST.find(o=>o.id===L.s);if(!s)return null;const p=TYPES[s.type].wpPose(s,w);if(!p)return null;const M=K.mul(stM(s),K.tr(p[0],p[1],p[2]));return p[3]?K.mul(M,K.rx(p[3])):M}// p[3]: inclinación (rampas)
 function draw(){for(const w of WP){const g=meshOf(w),M=worldPose(w);syncIns(w,g);if(!M){g.visible=false;continue}g.visible=true;g.matrixAutoUpdate=false;
   // la pieza agarrada por un robot: su matriz es la del centro de la pieza; aquí se dibuja desde la base
   g.matrix.set(...(w.loc.k==='held'?K.mul(M,K.tr(0,0,-WH/2)):M));g.matrixWorldNeedsUpdate=true}
@@ -5925,13 +6138,14 @@ function bridgeTick(t){if(!BRG.on){if(BRG.ws){BRG.ws.onclose=null;BRG.ws.close()
 function bridgeHello(){if(BRG.ws&&BRG.ws.readyState===1)BRG.ws.send(JSON.stringify({t:'hola',kind:'mps',ver:1,st:ST.map(s=>({id:s.id,name:s.name,inst:s.inst,ib:s.ib,qb:s.qb,ni:TYPES[s.type].ni||2,nq:2}))}))}
 /* ---------------- guardar / cargar ---------------- */
 let svT=0;
-function save(){clearTimeout(svT);svT=setTimeout(()=>{try{localStorage.setItem(LS,JSON.stringify({v:4,br:BRG.on,sel:SEL,st:ST.map(s=>({type:s.type,name:s.name,x:s.x,y:s.y,z:s.z,a:s.a,sup:s.sup,mode:s.mode,ib:s.ib,qb:s.qb,inst:s.inst,prog:s.prog,cylT:s.cylT,beltV:s.beltV,key:s.key,nextReady:s.nextReady,...TYPES[s.type].saveX(s)})),
+function save(){clearTimeout(svT);svT=setTimeout(()=>{try{localStorage.setItem(LS,JSON.stringify({v:5,br:BRG.on,sel:SEL,st:ST.map(s=>({type:s.type,name:s.name,x:s.x,y:s.y,z:s.z,a:s.a,sup:s.sup,mode:s.mode,ib:s.ib,qb:s.qb,inst:s.inst,prog:s.prog,cylT:s.cylT,beltV:s.beltV,key:s.key,nextReady:s.nextReady,...TYPES[s.type].saveX(s)})),
   free:WP.filter(w=>w.loc.k==='free').map(w=>({c:w.col,ins:w.ins||undefined,...w.loc}))}))}catch{}},300)}
 function loadMag(s,cols){for(const c of cols){if(s.stack.length+(s.fx?1:0)>=7)break;const w={id:wpN++,col:c,loc:{k:'mag',s:s.id}};WP.push(w);s.stack.push(w.id)}}
 // v1 → v2: la cinta pasó a cruzar la placa (como en la estación real); se gira la estación para que conserve su huella
 function migrate1(o){o.a=(o.a||0)-PI/2;for(const c of(o.prog&&o.prog.charts)||[])for(const t of c.trans||[])if(t.cond==='X3 & !Almacen_vacio & !B_inicio')t.cond='X3 & !Almacen_vacio & !B_medio'}
 // posiciones por defecto: la estación Pick&Place sobre la mesa con el final de su cinta cerca del robot; la de distribución, en su carro, delante
-const DEF={dist:{x:0.15,y:-1.18,z:0.03,a:-PI/2,sup:'carro'},pp:{x:0.15,y:-0.79,z:0.03,a:-PI/2,sup:'carro'},sep:{x:0.15,y:-0.40,z:0.03,a:-PI/2,sup:'mesa'}};
+const DEF={dist:{x:0.15,y:-1.18,z:0.03,a:-PI/2,sup:'carro'},pp:{x:0.15,y:-0.79,z:0.03,a:-PI/2,sup:'carro'},sep:{x:0.15,y:-0.40,z:0.03,a:-PI/2,sup:'mesa'},
+ sort:{x:-0.55,y:-0.08,z:0.03,a:0,sup:'carro'}};// clasificación: en su carro junto al borde −X de la mesa, con el principio de la cinta al alcance del UR3
 const DEF3={dist:{x:0.15,y:-0.79,a:-PI/2},pp:{x:0.15,y:-0.40,a:-PI/2}};// posiciones por defecto de la v3 (antes de la estación de separación)
 function addPP(init){// añade una estación Pick&Place a continuación de la última estación (o en su sitio por defecto)
  const last=ST[ST.length-1];let o;
@@ -5945,13 +6159,18 @@ function addSep(init){// añade una estación de separación a continuación de 
  if(init&&near(D,DEF3.dist)&&near(P,DEF3.pp)&&ST[ST.length-1]===P){Object.assign(D,{x:DEF.dist.x,y:DEF.dist.y,sup:'carro'});Object.assign(P,{x:DEF.pp.x,y:DEF.pp.y,sup:'carro'});rebuild(D);rebuild(P);o={...DEF.sep}}
  else{const last=ST[ST.length-1];if(last){const p=l2w(last,[-(DI.L+0.04),0,0]);o={x:p[0],y:p[1],z:last.z,a:last.a,sup:'carro'}}else o={...DEF.sep}}
  const b=ST.reduce((m,x)=>Math.max(m,x.ib+(TYPES[x.type].ni||2),x.qb+2),0);const n=newStation('sep',{name:'Separación'+(ST.some(x=>x.type==='sep')?' '+(ST.length+1):''),ib:b,qb:b,...o});if(init){ENG.get(n.id).start();n.run=true}return n}
+function addSort(init){// añade una estación de clasificación: en su sitio por defecto si está libre; si no, a continuación de la última
+ const D=DEF.sort,busy=ST.some(o=>Math.hypot(o.x-D.x,o.y-D.y)<0.45);let o;
+ if(init&&!busy)o={...D};else{const last=ST[ST.length-1];if(last){const p=l2w(last,[-(DI.L+0.04),0,0]);o={x:p[0],y:p[1],z:last.z,a:last.a,sup:'carro'}}else o={...D}}
+ const b=ST.reduce((m,x)=>Math.max(m,x.ib+(TYPES[x.type].ni||2),x.qb+2),0);const n=newStation('sort',{name:'Clasificación'+(ST.some(x=>x.type==='sort')?' '+(ST.length+1):''),ib:b,qb:b,...o});if(init){ENG.get(n.id).start();n.run=true}return n}
 function load(){let d=null;try{d=JSON.parse(localStorage.getItem(LS)||'null')}catch{}
  if(d&&Array.isArray(d.st)&&d.st.length){for(const o of d.st){if(!TYPES[o.type])continue;if((d.v||1)<2)migrate1(o);const s=newStation(o.type,o);s.key=o.key??1;s.nextReady=o.nextReady||0;TYPES[o.type].loadX(s,o)}
   for(const f of d.free||[])if(COLS[f.c])WP.push({id:wpN++,col:f.c,ins:INS[f.ins]?f.ins:null,loc:{k:'free',x:f.x,y:f.y,z:f.z,a:f.a||0}});BRG.on=!!d.br;SEL=Math.min(d.sel||0,ST.length-1);
   if((d.v||1)<3&&!ST.some(o=>o.type==='pp'))addPP(true);
-  if((d.v||1)<4&&!ST.some(o=>o.type==='sep'))addSep(true)}
+  if((d.v||1)<4&&!ST.some(o=>o.type==='sep'))addSep(true);
+  if((d.v||1)<5&&!ST.some(o=>o.type==='sort'))addSort(true)}
  else{const s=newStation('dist',{name:'Distribución',...DEF.dist});loadMag(s,['r','n','p','r']);const p=newStation('pp',{name:'Pick&Place',ib:2,qb:2,...DEF.pp});p.chute=['th','cl','hy','th','cl'];
-  const q=newStation('sep',{name:'Separación',ib:4,qb:4,...DEF.sep});for(const o of[s,p,q]){ENG.get(o.id).start();o.run=true}}
+  const q=newStation('sep',{name:'Separación',ib:4,qb:4,...DEF.sep}),c=newStation('sort',{name:'Clasificación',ib:8,qb:8,...DEF.sort});for(const o of[s,p,q,c]){ENG.get(o.id).start();o.run=true}}
  for(const s of ST)if(s.mode==='graf'&&!s.cp.errs.length){ENG.get(s.id).start();s.run=true}}
 /* ---------------- interfaz: entorno de la estación ---------------- */
 const UI={open:false,tab:'graf',ed:null,sig:'',t:0};
@@ -6075,9 +6294,9 @@ function cfgPage(s){return`<div class="mp-cards"><div class="mp-card"><b>${esc(T
  <span>X (mm)</span><input type="number" id="mpX" value="${Math.round(s.x*1000)}" step="10"><span>Y (mm)</span><input type="number" id="mpY" value="${Math.round(s.y*1000)}" step="10"><span>Giro (°)</span><input type="number" id="mpA" value="${Math.round(s.a*r2d)}" step="90">
  <span>Soporte</span><select id="mpSup"><option value="mesa"${s.sup==='mesa'?' selected':''}>Sobre la mesa del robot</option><option value="carro"${s.sup==='carro'?' selected':''}>Carro propio</option></select></div>
  <h3>Ajustes</h3><div class="mp-f"><span>Velocidad de la cinta (m/s)</span><input type="number" id="mpV" value="${s.beltV}" min="0.02" max="0.4" step="0.01"><span>Tiempo de la corredera (s)</span><input type="number" id="mpT" value="${s.cylT}" min="0.1" max="3" step="0.1"></div>
- <p class="mut">Las coordenadas son las del robot 1. La cinta 1 de la estación de separación por defecto termina cerca del robot para que pueda coger las piezas. Las estaciones se enlazan solas si la salida de una cinta queda junto a la entrada de otra: entonces la pieza pasa a la siguiente y la entrada «Sig_lista» de la primera (I0.7 en distribución y separación, I0.3 en Pick&amp;Place) es la salida «Lista» de la segunda (Q0.7 / Q0.3).</p>
- <h3>Estaciones</h3><div class="row" style="display:flex;gap:8px;flex-wrap:wrap"><button class="mp-btn pri" data-cf="add">+ Añadir estación de distribución</button><button class="mp-btn pri" data-cf="addpp">+ Añadir estación Pick&amp;Place</button><button class="mp-btn pri" data-cf="addsep">+ Añadir estación de separación</button>${ST.length>1?'<button class="mp-btn" data-cf="del">Quitar esta estación</button>':''}<button class="mp-btn" data-cf="demo">Restablecer el GRAFCET de ejemplo</button><button class="mp-btn" data-cf="exp">Exportar GRAFCET (.json)</button><label class="mp-btn" style="display:inline-flex;align-items:center">Importar GRAFCET<input type="file" id="mpImp" accept=".json" hidden></label></div>
- <p class="mut">Próximas estaciones (verificación, procesamiento, manipulación, clasificación…) se añadirán como nuevos tipos con el mismo sistema: su modelo 3D, sus E/S según el manual y el paso de piezas por la entrada y la salida.</p>`}
+ <p class="mut">Las coordenadas son las del robot 1. La cinta 1 de la estación de separación por defecto termina cerca del robot para que pueda coger las piezas. Las estaciones se enlazan solas si la salida de una cinta queda junto a la entrada de otra: entonces la pieza pasa a la siguiente y la entrada «Sig_lista» de la primera (I0.7 en distribución y separación, I0.3 en Pick&amp;Place) es la salida «Lista» de la segunda (Q0.7 / Q0.3). La estación de clasificación es el final de la línea: por defecto está en su carro junto a la mesa y el UR3 le lleva las piezas.</p>
+ <h3>Estaciones</h3><div class="row" style="display:flex;gap:8px;flex-wrap:wrap"><button class="mp-btn pri" data-cf="add">+ Añadir estación de distribución</button><button class="mp-btn pri" data-cf="addpp">+ Añadir estación Pick&amp;Place</button><button class="mp-btn pri" data-cf="addsep">+ Añadir estación de separación</button><button class="mp-btn pri" data-cf="addsort">+ Añadir estación de clasificación</button>${ST.length>1?'<button class="mp-btn" data-cf="del">Quitar esta estación</button>':''}<button class="mp-btn" data-cf="demo">Restablecer el GRAFCET de ejemplo</button><button class="mp-btn" data-cf="exp">Exportar GRAFCET (.json)</button><label class="mp-btn" style="display:inline-flex;align-items:center">Importar GRAFCET<input type="file" id="mpImp" accept=".json" hidden></label></div>
+ <p class="mut">Próximas estaciones (verificación, procesamiento, manipulación…) se añadirán como nuevos tipos con el mismo sistema: su modelo 3D, sus E/S según el manual y el paso de piezas por la entrada y la salida.</p>`}
 function helpPage(s){return TYPES[s.type].help(s)}
 function helpDist(s){return`<h3>Funcionamiento (manual de Festo, apartado 9)</h3><p>Condiciones iniciales: no hay pieza al principio de la cinta y hay al menos una pieza en el almacén. Posición inicial: corredera retraída y motor de la cinta parado.</p>
  <ol><li>En automático, mientras haya piezas en el almacén, se expulsa una.</li><li>La corredera se extiende y empuja la pieza a la cinta.</li><li>Cuando la corredera vuelve atrás, se enciende la cinta.</li><li>Cuando la pieza llega a la barrera de luz del final, la cinta se para.</li><li>Si la estación siguiente está lista, la pieza pasa a ella. Si no, se puede retirar a mano (o con el robot).</li></ol>
@@ -6100,6 +6319,7 @@ root.addEventListener('click',e=>{const s=ST[SEL];if(!s)return;const fz=e.target
  if(cf){const a=cf.dataset.cf;if(a==='add'){const p=ST[ST.length-1];const o=l2w(p,[-(DI.L+0.04),0,0]);const n=newStation('dist',{x:o[0],y:o[1],z:p.z,a:p.a,sup:'carro',name:'Distribución '+(ST.length+1)});SEL=ST.indexOf(n);renderAll();save()}
   if(a==='addpp'){const n=addPP(false);SEL=ST.indexOf(n);renderAll();save()}
   if(a==='addsep'){const n=addSep(false);SEL=ST.indexOf(n);renderAll();save()}
+  if(a==='addsort'){const n=addSort(false);SEL=ST.indexOf(n);renderAll();save()}
   if(a==='del'&&ST.length>1)delStation(s);
   if(a==='demo'){s.prog=TYPES[s.type].demo();recompile(s);UI.ed=null;save();renderAll()}
   if(a==='exp'){const b=new Blob([JSON.stringify({grafcet:1,station:s.type,prog:s.prog},null,1)],{type:'application/json'});const u=URL.createObjectURL(b);const l=document.createElement('a');l.href=u;l.download=(s.name||'estacion').replace(/\W+/g,'_')+'_grafcet.json';document.body.appendChild(l);l.click();l.remove();setTimeout(()=>URL.revokeObjectURL(u),2000)}}});
@@ -6128,7 +6348,7 @@ function uiTick(t){const s=ST[SEL];if(!s)return;if(view3.clientWidth){const w=vi
  const sig2=s.I.join('')+(s.ain||'')+s.Qe.join('')+JSON.stringify(s.force)+BRG.txt+BRG.ok+s.mode;if((UI.tab==='io'||UI.tab==='plc')&&sig2!==UI.sig2&&!root.querySelector('[data-pg] input:focus')){UI.sig2=sig2;renderTab()}
  const pb=(k,on)=>{const b=root.querySelector(`[data-pb="${k}"]`);if(b)b.classList.toggle('on',!!on)};pb('start',s.Qe[8]);pb('reset',s.Qe[9]);
  const q1=$('#mpQ1'),q2=$('#mpQ2');if(q1)q1.classList.toggle('on',!!s.Qe[10]);if(q2)q2.classList.toggle('on',!!s.Qe[11]);const k=$('#mpKey');if(k)k.textContent=s.key?'AUTO':'MAN';const es=$('#mpEs');if(es)es.classList.toggle('on',!!s.estop);
- const mg=$('#mpMag [data-cnt]');if(mg&&s.type!=='sep'){const t=s.type==='pp'?nIns(s)+'/'+(PP.cap+1):(s.stack.length+(s.fx?1:0))+'/7';if(mg.textContent!==t)mg.textContent=t}}
+ const mg=$('#mpMag [data-cnt]');if(mg&&(s.type==='dist'||s.type==='pp')){const t=s.type==='pp'?nIns(s)+'/'+(PP.cap+1):(s.stack.length+(s.fx?1:0))+'/7';if(mg.textContent!==t)mg.textContent=t}}
 function openEnv(){UI.open=true;root.hidden=false;renderAll();orb.cell=false;applyCam3();if(window.I18N&&I18N.lang!=='es')I18N.walk(root)}
 function close(){UI.open=false;root.hidden=true}
 document.addEventListener('keydown',e=>{if(UI.open&&e.key==='Escape'&&!e.target.closest('input,textarea,select'))close()});
