@@ -1,0 +1,150 @@
+// Ejemplo para TIA Portal (S7-1500) con la estación de medición MPS de Festo (manual 8038624) del simulador.
+// Hace lo mismo que el GRAFCET de ejemplo de la página (G1 modos de marcha, G2 producción) con dos variables de etapa.
+// Importar: Fuentes externas > Agregar nueva fuente externa > este archivo >
+// clic derecho > Generar bloques a partir de la fuente. Llamar desde el OB1.
+//
+// Por defecto la estación de medición usa %IB10/%IB11 (estación y pupitre), %IW12 (sensor de distancia analógico)
+// y %QB10/%QB11. Puedes cambiarlas en la pestaña PLC / PROFINET o usar otra instancia de PLCSIM Advanced:
+//
+//   "Medicion_DB"(B_inicio := %I10.0, B_medio := %I10.1, B_fin_libre := %I10.2, Altura_ok := %I10.3,
+//                 Pinza_abierta := %I10.4, Pinza_arriba := %I10.5, En_cinta := %I10.6, En_mesa := %I10.7, Altura := %IW12,
+//                 Marcha := %I11.0, Paro := %I11.1, Auto := %I11.2, Rearme := %I11.3, Sig_lista := %I11.4, Seta := %I11.5,
+//                 Cinta_adelante => %Q10.0, Cinta_atras => %Q10.1, Expulsor => %Q10.2, Tope => %Q10.3,
+//                 Abrir_pinza => %Q10.4, Bajar_pinza => %Q10.5, Girar_a_mesa => %Q10.6, Lista => %Q10.7,
+//                 L_marcha => %Q11.0, L_rearme => %Q11.1, L_Q1 => %Q11.2, L_Q2 => %Q11.3);
+//
+// Tabla de ocupación de contactos (manual 8038624, apartado 5.1), bit dentro del byte:
+//   I0 pieza al inicio de la cinta · I1 pieza en el tope · I2 NO hay pieza al final · I3 sensor de distancia (conmutación)
+//   I4 pinza abierta · I5 pinza arriba · I6 módulo giratorio en la cinta · I7 módulo giratorio en la mesa de medición
+//   Q0 cinta avanza · Q1 cinta retrocede · Q2 avance del separador (expulsa a la rampa) · Q3 activar el tope
+//   Q4 abrir la pinza · Q5 bajar la pinza · Q6 girar a la mesa de medición
+//   AIn0 sensor de distancia (salida analógica 0–10 V = 0…27648)
+//   Pupitre (byte siguiente): I.0 MARCHA · I.1 PARO (NC) · I.2 llave AUTO/MAN · I.3 REARME · I.5 parada de emergencia
+//   I1.4 «estación siguiente lista» y Q0.7 «lista para recibir» son señales del simulador (el byte 0 está lleno).
+// En el simulador el sensor está ajustado para que I3 = 1 con una carcasa con inserto (altura correcta).
+FUNCTION_BLOCK "Medicion"
+{ S7_Optimized_Access := 'TRUE' }
+VERSION : 0.1
+   VAR_INPUT
+      B_inicio : Bool;            // I0
+      B_medio : Bool;             // I1 pieza en el tope
+      B_fin_libre : Bool;         // I2 1 = final libre
+      Altura_ok : Bool;           // I3
+      Pinza_abierta : Bool;       // I4
+      Pinza_arriba : Bool;        // I5
+      En_cinta : Bool;            // I6
+      En_mesa : Bool;             // I7
+      Altura : Int;               // AIn0 (solo para mostrarla)
+      Marcha : Bool;
+      Paro : Bool;                // NC: FALSE = pulsado
+      Auto : Bool;
+      Rearme : Bool;
+      Sig_lista : Bool;           // I1.4 estación siguiente lista (simulador)
+      Seta : Bool;                // TRUE = desenclavada
+   END_VAR
+   VAR_OUTPUT
+      Cinta_adelante : Bool;      // Q0
+      Cinta_atras : Bool;         // Q1
+      Expulsor : Bool;            // Q2
+      Tope : Bool;                // Q3 activo = retiene la pieza
+      Abrir_pinza : Bool;         // Q4
+      Bajar_pinza : Bool;         // Q5
+      Girar_a_mesa : Bool;        // Q6
+      Lista : Bool;               // Q7 lista para recibir (simulador)
+      L_marcha : Bool;
+      L_rearme : Bool;
+      L_Q1 : Bool;
+      L_Q2 : Bool;
+      Etapa_G1 : Int;
+      Etapa_G2 : Int;
+   END_VAR
+   VAR
+      G1 : Int;                   // 0 esperando rearme · 1 rearme · 2 preparada · 3 ciclo
+      G2 : Int := 10;             // 10 reposo … 31 expulsar (como el GRAFCET de la página)
+      M1 : Bool;                  // resultado de la medida
+      T_X1 : TON_TIME;
+      T_Baja : TON_TIME;          // tiempo para bajar la pinza (no tiene sensor de «abajo»)
+      T_Cierra : TON_TIME;
+      T_X20 : TON_TIME;
+      T_X30 : TON_TIME;
+      T_X31 : TON_TIME;
+      F_Marcha : R_TRIG;
+      F_Rearme : R_TRIG;
+   END_VAR
+
+BEGIN
+	#F_Marcha(CLK := #Marcha);
+	#F_Rearme(CLK := #Rearme);
+	#T_X1(IN := #G1 = 1, PT := T#1S);
+	#T_Baja(IN := #G2 = 13 OR #G2 = 17 OR #G2 = 21 OR #G2 = 25, PT := T#600MS);
+	#T_Cierra(IN := #G2 = 14 OR #G2 = 22, PT := T#300MS);
+	#T_X20(IN := #G2 = 20, PT := T#500MS);
+	#T_X30(IN := #G2 = 30, PT := T#1S);
+	#T_X31(IN := #G2 = 31, PT := T#3S);
+
+	// ---- G1: modos de marcha
+	IF NOT #Seta THEN
+	    #G1 := 0;
+	ELSE
+	    CASE #G1 OF
+	        0: IF #F_Rearme.Q THEN #G1 := 1; END_IF;
+	        1: IF #En_cinta AND #Pinza_arriba AND NOT #Pinza_abierta AND #T_X1.Q THEN #G1 := 2; END_IF;
+	        2: IF #F_Marcha.Q THEN #G1 := 3; END_IF;
+	        3: IF NOT #Paro OR (NOT #Auto AND #G2 = 10) THEN #G1 := 2; END_IF;
+	    END_CASE;
+	END_IF;
+
+	// ---- G2: producción (forzado a 10 en las etapas 0 y 1 de G1)
+	IF #G1 <= 1 THEN
+	    #G2 := 10;
+	ELSE
+	    CASE #G2 OF
+	        10: IF #G1 = 3 AND #B_inicio THEN #G2 := 11; END_IF;       // llega una pieza
+	        11: IF #B_medio THEN #G2 := 12; END_IF;                    // está en el tope
+	        12: IF #Pinza_abierta THEN #G2 := 13; END_IF;              // abrir pinza
+	        13: IF #T_Baja.Q THEN #G2 := 14; END_IF;                   // bajar
+	        14: IF #T_Cierra.Q THEN #G2 := 15; END_IF;                 // coger
+	        15: IF #Pinza_arriba THEN #G2 := 16; END_IF;               // subir
+	        16: IF #En_mesa THEN #G2 := 17; END_IF;                    // girar a la mesa
+	        17: IF #T_Baja.Q THEN #G2 := 18; END_IF;                   // bajar
+	        18: IF #Pinza_abierta THEN #G2 := 19; END_IF;              // soltar
+	        19: IF #Pinza_arriba THEN #G2 := 20; #M1 := #Altura_ok; END_IF;   // subir y medir
+	        20: IF #T_X20.Q THEN #G2 := 21; END_IF;
+	        21: IF #T_Baja.Q THEN #G2 := 22; END_IF;                   // bajar
+	        22: IF #T_Cierra.Q THEN #G2 := 23; END_IF;                 // coger
+	        23: IF #Pinza_arriba THEN #G2 := 24; END_IF;               // subir
+	        24: IF #En_cinta THEN #G2 := 25; END_IF;                   // girar a la cinta
+	        25: IF #T_Baja.Q THEN #G2 := 26; END_IF;                   // bajar
+	        26: IF #Pinza_abierta THEN #G2 := 27; END_IF;              // soltar
+	        27: IF #Pinza_arriba AND #M1 THEN
+	                #G2 := 28;                                         // altura correcta: al final
+	            ELSIF #Pinza_arriba AND NOT #M1 THEN
+	                #G2 := 31;                                         // altura incorrecta: a la rampa
+	            END_IF;
+	        28: IF NOT #B_fin_libre THEN #G2 := 29; END_IF;
+	        29: IF #Sig_lista THEN
+	                #G2 := 30;
+	            ELSIF #B_fin_libre THEN                                // la han retirado
+	                #G2 := 10;
+	            END_IF;
+	        30: IF #B_fin_libre AND #T_X30.Q THEN #G2 := 10; END_IF;
+	        31: IF #T_X31.Q THEN #G2 := 10; END_IF;
+	    END_CASE;
+	END_IF;
+
+	// ---- acciones
+	#Tope := #G2 >= 10 AND #G2 <= 27;
+	#Cinta_adelante := #G2 = 11 OR #G2 = 28 OR #G2 = 30 OR #G2 = 31;
+	#Cinta_atras := FALSE;
+	#Expulsor := #G2 = 31;
+	#Abrir_pinza := #G2 = 12 OR #G2 = 13 OR #G2 = 18 OR #G2 = 19 OR #G2 = 20 OR #G2 = 21 OR #G2 = 26 OR #G2 = 27;
+	#Bajar_pinza := #G2 = 13 OR #G2 = 14 OR #G2 = 17 OR #G2 = 18 OR #G2 = 21 OR #G2 = 22 OR #G2 = 25 OR #G2 = 26;
+	#Girar_a_mesa := #G2 >= 16 AND #G2 <= 23;
+	#Lista := #G2 = 10 AND NOT #B_inicio;
+	#L_rearme := #G1 = 0;
+	#L_marcha := #G1 = 2;
+	#L_Q1 := #G1 = 3 AND #M1 AND #G2 = 29;
+	#L_Q2 := #G1 = 3 AND #G2 = 31;
+	#Etapa_G1 := #G1;
+	#Etapa_G2 := #G2;
+END_FUNCTION_BLOCK

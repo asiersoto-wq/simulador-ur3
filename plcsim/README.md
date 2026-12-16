@@ -295,6 +295,30 @@ Por defecto en **%IB8/%IB9** y **%QB8/%QB9**. Ejemplo: `Clasificacion_ejemplo.sc
 | %Q8.3 | Q3 | Retirar_tope | Retirar el tope (deja pasar la pieza) |
 | %Q8.7 | — | Lista | Estación lista para recibir (*señal del simulador*) |
 
+### Estación de medición
+
+Por defecto en **%IB10/%IB11**, **%IW12** (sensor de distancia analógico, 0–10 V = 0…27648) y **%QB10/%QB11**. Ejemplo: `Medicion_ejemplo.scl`. Mide la altura en la mesa de medición: con inserto, correcta (sigue al final de la cinta); sin inserto, demasiado baja (a la rampa).
+
+| Dirección | Manual | Símbolo | Significado |
+|---|---|---|---|
+| %I10.0 | I0 | B_inicio | Pieza al inicio de la cinta |
+| %I10.1 | I1 | B_medio | Pieza en el tope |
+| %I10.2 | I2 | B_fin_libre | NO hay pieza al final de la cinta |
+| %I10.3 | I3 | Altura_ok | Sensor de distancia, salida de conmutación (1 = altura correcta) |
+| %I10.4 | I4 | Pinza_abierta | Pinza abierta |
+| %I10.5 | I5 | Pinza_arriba | Pinza arriba |
+| %I10.6 | I6 | En_cinta | Módulo giratorio en la cinta |
+| %I10.7 | I7 | En_mesa | Módulo giratorio en la mesa de medición |
+| %I11.4 | — | Sig_lista | Estación siguiente lista (*señal del simulador*; el byte 0 está lleno) |
+| %IW12 | AIn0 | — | Sensor de distancia, salida analógica |
+| %Q10.0 / %Q10.1 | Q0 / Q1 | Cinta_adelante / Cinta_atras | Cinta |
+| %Q10.2 | Q2 | Expulsor | Separador eléctrico (expulsa a la rampa) |
+| %Q10.3 | Q3 | Tope | Activar el tope |
+| %Q10.4 | Q4 | Abrir_pinza | Abrir la pinza |
+| %Q10.5 | Q5 | Bajar_pinza | Bajar la pinza |
+| %Q10.6 | Q6 | Girar_a_mesa | Girar a la mesa de medición |
+| %Q10.7 | — | Lista | Estación lista para recibir (*señal del simulador*) |
+
 ### Paso a paso
 
 1. En TIA Portal, en la CPU 1512C-1 PN, abre las propiedades de la **DI 16/DQ 16** integrada y pon la dirección inicial de entradas y de salidas en **0**. Así valen las direcciones de Festo. Si usas otra CPU, una ET 200SP u otras direcciones, escribe las tuyas en la pestaña **PLC / PROFINET** de la estación. (Los módulos del robot UR empiezan en 200 y no se pisan.)

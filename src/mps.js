@@ -489,6 +489,121 @@ TYPES.sort={name:'Clasificación',ref:'8046325',io:IO_SORT,demo:demoSort,
  saveX:s=>({ch:s.ch.map(c=>c.slice().sort((p,q)=>q.u-p.u).map(o=>{const w=WP.find(x=>x.id===o.id);return w?w.col+(w.ins?':'+w.ins:''):null}).filter(Boolean))}),
  loadX:(s,o)=>{(o.ch||[]).slice(0,3).forEach((c,k)=>{let u=SO.uMax;for(const e of c.slice(0,6)){const[col,ins]=String(e).split(':');if(!COLS[col])continue;const w={id:wpN++,col,ins:INS[ins]?ins:null,loc:{k:'ch',s:s.id,c:k}};WP.push(w);s.ch[k].push({id:w.id,u});u-=2*WR}})},
  card:'7 entradas, 4 salidas · 24 V DC · 6 bar',scl:'plcsim/Clasificacion_ejemplo.scl'};
+/* ---------------- estación de medición (manual de Festo 8038624) ---------------- */
+// Cinta de 350 mm con tope (Q3, el separador de la cinta junto al principio) y separador eléctrico con palanca (Q2) que expulsa
+// a una rampa hacia −Y. Módulo giratorio-elevador con pinza paralela (Q4 abrir, Q5 bajar, Q6 girar a la mesa) que lleva la
+// pieza del tope a la mesa de medición, donde un sensor de distancia (I3 y AIn0) mide su altura, y la devuelve a la cinta.
+// Cotas aproximadas, tomadas del vídeo de Festo.
+const MS={px:0.105,cx:0.065,cy:-0.115,swA:100*d2r,zj:DI.bz+WH/2,lift:0.045,dsH:0.15,ejX:0,ejY:DI.by+0.045,ejL:0.12,ejA:28*d2r,slX:-0.105,liftT:0.35,swT:0.9,grT:0.15,thr:0.02};
+MS.r=Math.hypot(MS.px-MS.cx,DI.by-MS.cy);MS.a0=Math.atan2(DI.by-MS.cy,MS.px-MS.cx);MS.tx=MS.cx+MS.r*Math.cos(MS.a0+MS.swA);MS.ty=MS.cy+MS.r*Math.sin(MS.a0+MS.swA);
+CV.meas={i0X:0.15,i1X:MS.px,i2X:-0.138,sepX:MS.px-0.028,sepStop:MS.px,sepQ:3,gap:MS.slX,endStop:true};
+const IO_MEAS={
+ I:[['B_inicio','Pieza al inicio de la cinta','I0'],['B_medio','Pieza en el tope (sensor de reflexión directa)','I1'],['B_fin_libre','NO hay pieza al final de la cinta','I2'],['Altura_ok','Sensor de distancia, salida de conmutación (1 = altura correcta)','I3'],
+  ['Pinza_abierta','Pinza abierta','I4'],['Pinza_arriba','Pinza arriba','I5'],['En_cinta','Módulo giratorio en posición «cinta»','I6'],['En_mesa','Módulo giratorio en posición «mesa de medición»','I7'],
+  ['Marcha','Pupitre: pulsador MARCHA (START, NA)','I1.0'],['Paro','Pupitre: pulsador PARO (STOP, NC: 0 = pulsado)','I1.1'],['Auto','Pupitre: llave AUTO/MAN (1 = automático)','I1.2'],['Rearme','Pupitre: pulsador REARME (RESET)','I1.3'],['Sig_lista','Estación siguiente lista (simulador)','I1.4'],['Seta','Parada de emergencia (1 = desenclavada)','I1.5'],null,null],
+ Q:[['Cinta_adelante','Cinta avanza','Q0'],['Cinta_atras','Cinta retrocede','Q1'],['Expulsor','Avance del separador eléctrico (expulsa la pieza a la rampa)','Q2'],['Tope','Activar el tope','Q3'],
+  ['Abrir_pinza','Abrir la pinza','Q4'],['Bajar_pinza','Bajar la pinza','Q5'],['Girar_a_mesa','Girar el módulo a la mesa de medición','Q6'],['Lista','Estación lista para recibir (simulador)','Q7'],
+  ['L_marcha','Pupitre: piloto de MARCHA','Q1.0'],['L_rearme','Pupitre: piloto de REARME','Q1.1'],['L_Q1','Pupitre: piloto Q1 (altura correcta)','Q1.2'],['L_Q2','Pupitre: piloto Q2 (pieza rechazada)','Q1.3'],null,null,null,null]};
+function demoMeas(){const s=(n,x,y,acts,cmt,init)=>({id:'s'+n,n,init:!!init,x,y,acts,cmt}),t=(id,x,y,cond,up,dn,cmt)=>({id,x,y,cond,up:up.map(n=>'s'+n),dn:dn.map(n=>'s'+n),cmt:cmt||''});
+ const Y=k=>60+k*120;
+ return{charts:[
+  {name:'G1',cmt:'Modos de marcha',steps:[s(0,200,60,'L_rearme\nF/G2:{10}','Esperando rearme',1),s(1,200,180,'F/G2:{10}','Rearme'),s(2,200,300,'L_marcha','Preparada'),s(3,200,420,'L_Q1 ? M1 & X29\nL_Q2 ? X31','Ciclo')],
+   trans:[t('t0',200,120,'↑Rearme & Seta',[0],[1]),t('t1',200,240,'En_cinta & Pinza_arriba & !Pinza_abierta & t/X1/1s',[1],[2]),t('t2',200,360,'↑Marcha',[2],[3]),
+    t('t3',200,480,'!Paro | !Auto & X10',[3],[2],'fin de ciclo'),t('t4',780,240,'!Seta',[1],[0],'emergencia'),t('t5',780,360,'!Seta',[2],[0]),t('t6',780,480,'!Seta',[3],[0])]},
+  {name:'G2',cmt:'Producción',steps:[s(10,200,Y(0),'Tope\nLista ? !B_inicio','Reposo',1),s(11,200,Y(1),'Tope\nCinta_adelante','Al tope'),s(12,200,Y(2),'Tope\nAbrir_pinza','Abrir pinza'),
+    s(13,200,Y(3),'Tope\nAbrir_pinza\nBajar_pinza','Bajar'),s(14,200,Y(4),'Tope\nBajar_pinza','Coger'),s(15,200,Y(5),'Tope','Subir'),s(16,200,Y(6),'Tope\nGirar_a_mesa','A la mesa'),
+    s(17,200,Y(7),'Tope\nGirar_a_mesa\nBajar_pinza','Bajar'),s(18,200,Y(8),'Tope\nGirar_a_mesa\nBajar_pinza\nAbrir_pinza','Soltar'),s(19,200,Y(9),'Tope\nGirar_a_mesa\nAbrir_pinza','Subir'),
+    s(20,200,Y(10),'Tope\nGirar_a_mesa\nAbrir_pinza\nM1 := Altura_ok','Medir'),s(21,200,Y(11),'Tope\nGirar_a_mesa\nAbrir_pinza\nBajar_pinza','Bajar'),s(22,200,Y(12),'Tope\nGirar_a_mesa\nBajar_pinza','Coger'),
+    s(23,200,Y(13),'Tope\nGirar_a_mesa','Subir'),s(24,200,Y(14),'Tope','A la cinta'),s(25,200,Y(15),'Tope\nBajar_pinza','Bajar'),s(26,200,Y(16),'Tope\nBajar_pinza\nAbrir_pinza','Soltar'),
+    s(27,200,Y(17),'Tope\nAbrir_pinza','Subir'),s(28,200,Y(18),'Cinta_adelante','Altura correcta'),s(29,200,Y(19),'','Al final'),s(30,200,Y(20),'Cinta_adelante','Entregar'),
+    s(31,560,Y(18),'Expulsor\nCinta_adelante','Expulsar')],
+   trans:[t('t10',200,Y(0)+60,'X3 & B_inicio',[10],[11]),t('t11',200,Y(1)+60,'B_medio',[11],[12]),t('t12',200,Y(2)+60,'Pinza_abierta',[12],[13]),t('t13',200,Y(3)+60,'t/X13/0.6s',[13],[14]),
+    t('t14',200,Y(4)+60,'t/X14/0.3s',[14],[15]),t('t15',200,Y(5)+60,'Pinza_arriba',[15],[16]),t('t16',200,Y(6)+60,'En_mesa',[16],[17]),t('t17',200,Y(7)+60,'t/X17/0.6s',[17],[18]),
+    t('t18',200,Y(8)+60,'Pinza_abierta',[18],[19]),t('t19',200,Y(9)+60,'Pinza_arriba',[19],[20]),t('t20',200,Y(10)+60,'t/X20/0.5s',[20],[21]),t('t21',200,Y(11)+60,'t/X21/0.6s',[21],[22]),
+    t('t22',200,Y(12)+60,'t/X22/0.3s',[22],[23]),t('t23',200,Y(13)+60,'Pinza_arriba',[23],[24]),t('t24',200,Y(14)+60,'En_cinta',[24],[25]),t('t25',200,Y(15)+60,'t/X25/0.6s',[25],[26]),
+    t('t26',200,Y(16)+60,'Pinza_abierta',[26],[27]),t('t27',200,Y(17)+60,'Pinza_arriba & M1',[27],[28],'altura correcta'),t('t28',200,Y(18)+60,'!B_fin_libre',[28],[29]),
+    t('t29',200,Y(19)+60,'Sig_lista',[29],[30],'siguiente lista'),t('t30',200,Y(20)+60,'B_fin_libre & t/X30/1s',[30],[10]),t('t31',460,Y(19)+60,'B_fin_libre',[29],[10],'retirada'),
+    t('t32',560,Y(17)+60,'Pinza_arriba & !M1',[27],[31],'altura incorrecta'),t('t33',560,Y(18)+60,'t/X31/3s',[31],[10])]}]}}
+const msJaw=s=>MS.zj+(1-s.v)*MS.lift;// altura del centro de las mordazas
+function msGrip(s){const a=MS.a0+s.sw*MS.swA;return[MS.cx+MS.r*Math.cos(a),MS.cy+MS.r*Math.sin(a),msJaw(s)-WH/2,a]}
+function buildMeas(s){const G=basePlate(s),V=s.V,{bz,by}=DI;buildConveyor(G,s,CV.meas);
+ // rampa de rechazo (un módulo de rampa) hacia −Y
+ {const C=new THREE.Group();C.position.set(MS.slX,SO.y0,SO.z0);C.rotation.x=SO.ang;G.add(C);const L=SO.Ls+0.004;
+  bx(C,0.05,L,0.003,mAlu,0,-L/2,-0.0015);for(const sg of[-1,1])bx(C,0.003,L,0.022,mAluD,sg*0.0265,-L/2,0.008);bx(C,0.056,0.004,0.026,mAluD,0,-L+0.002,0.011);
+  for(const y of[-0.10,-0.25]){const z=soZ(y)-0.004;bx(G,0.07,0.016,0.016,mProf,MS.slX,y,z-0.008);bx(G,0.016,0.016,z-0.016,mProf,MS.slX,y,(z-0.016)/2)}}
+ // separador eléctrico (imán giratorio) con palanca larga en el lado +Y
+ cy(G,0.02,0.03,mBlk,MS.ejX,MS.ejY+0.006,bz-0.022,'z');bx(G,0.03,0.03,bz-0.04,mAluD,MS.ejX,MS.ejY+0.012,(bz-0.04)/2);cy(G,0.005,0.012,mSteel,MS.ejX,MS.ejY,bz+0.002,'z');
+ const E=new THREE.Group();E.position.set(MS.ejX,MS.ejY,bz+0.013);G.add(E);cy(E,0.012,0.008,mWhite,0,0,0,'z');bx(E,MS.ejL,0.006,0.02,mWhite,-MS.ejL/2,0,0);V.ej=E;V.ejL=led(G,MS.ejX+0.025,MS.ejY+0.01,bz-0.02);
+ // mesa de medición
+ bx(G,0.02,0.02,bz-0.012,mProf,MS.tx,MS.ty,(bz-0.012)/2);bx(G,0.055,0.055,0.012,mAlu,MS.tx,MS.ty,bz-0.006);bx(G,0.045,0.045,0.0015,mAluD,MS.tx,MS.ty,bz+0.0002);
+ // sensor de distancia encima de la mesa, en su columna
+ const py=MS.ty-0.075,zs=bz+MS.dsH;bx(G,0.02,0.02,zs+0.04,mProf,MS.tx,py,(zs+0.04)/2);bx(G,0.014,MS.ty-py+0.01,0.012,mAluD,MS.tx,(py+MS.ty)/2,zs+0.03);
+ bx(G,0.02,0.032,0.035,mBlk,MS.tx,MS.ty,zs+0.0175);bx(G,0.02,0.032,0.004,mBlue,MS.tx,MS.ty,zs+0.036);V.ds=led(G,MS.tx+0.006,MS.ty-0.017,zs+0.025);
+ const sp=new THREE.Mesh(new THREE.CylinderGeometry(0.003,0.003,0.0008,12),new THREE.MeshBasicMaterial({color:0xff3030}));sp.rotation.x=PI/2;G.add(sp);V.spot=sp;sp.position.set(MS.tx,MS.ty,bz+0.001);
+ // módulo giratorio-elevador: pie, unidad lineal/giratoria, carro con brazo y pinza paralela
+ cy(G,0.03,0.05,mAluD,MS.cx,MS.cy,0.025,'z');const R=new THREE.Group();R.position.set(MS.cx,MS.cy,0);G.add(R);V.rot=R;
+ cy(R,0.021,0.26,mAlu,0,0,0.18,'z');cy(R,0.03,0.05,mGrey,0,0,0.335,'z');bx(R,0.035,0.012,0.22,mAluD,0,-0.026,0.18);
+ const C=new THREE.Group();R.add(C);V.car=C;bx(C,0.05,0.05,0.04,mAluD,0,0,0.045);bx(C,MS.r,0.022,0.012,mAlu,MS.r/2,0,0.045);bx(C,0.035,0.04,0.032,mGrey,MS.r,0,0.03);bx(C,0.035,0.041,0.006,mBlue,MS.r,0,0.043);
+ V.jaw=[];for(const sg of[-1,1]){const j=bx(C,0.016,0.006,0.03,mSteel,MS.r,sg*(WR+0.004),0);V.jaw.push(j)}
+ V.grL=led(C,MS.r+0.018,0.012,0.03);V.upL=led(G,MS.cx+0.024,MS.cy,0.3);
+ // válvulas y unidad de aire
+ bx(G,0.05,0.035,0.04,mGrey,0.12,-0.25,0.02);bx(G,0.05,0.036,0.008,mRed,0.12,-0.25,0.03);V.vL=led(G,0.1,-0.268,0.035);
+ buildAir(G,0.235);buildConsole(G,s)}
+function drawMeas(s){const V=s.V;V.ej.rotation.z=s.ej*MS.ejA;setLed(V.ejL,s.ej>0.5);V.rot.rotation.z=MS.a0+s.sw*MS.swA;V.car.position.z=msJaw(s);
+ V.jaw.forEach((j,i)=>{j.position.y=(i?1:-1)*(WR+0.002+s.gr*0.006)});setLed(V.grL,s.I[4]);setLed(V.upL,s.I[5]);setLed(V.ds,s.I[3]);
+ V.spot.position.z=DI.bz+(s.tab?s.mh:0)+0.0006;setLed(V.vL,s.Qe[3]||s.Qe[4]||s.Qe[5]||s.Qe[6])}
+const msH=w=>w?(w.ins?WH:WH-IH):0;// altura que ve el sensor: cara del inserto o fondo del hueco
+function sensMeas(s){const I=sensBelt(s,Array(16).fill(0)),w=s.tab&&WP.find(o=>o.id===s.tab);s.mh=msH(w);
+ s.dist=MS.dsH-s.mh;const V=Math.max(0,Math.min(10,(s.dist-0.1)/0.06*10));s.ain=Math.round(V/10*27648);
+ I[1]=s.belt.some(b=>Math.abs(b.x-MS.px)<0.004)?1:0;I[3]=w&&s.mh>=MS.thr?1:0;I[4]=s.gr>0.95?1:0;I[5]=s.v<0.05?1:0;I[6]=s.sw<0.03?1:0;I[7]=s.sw>0.97?1:0;return I}
+function tickMeas(s,dt,Q){
+ const was=s.gr;
+ if(s.air){s.gr=Q[4]?Math.min(1,s.gr+dt/MS.grT):Math.max(s.grip?0.35:0,s.gr-dt/MS.grT);s.v=Q[5]?Math.min(1,s.v+dt/MS.liftT):Math.max(0,s.v-dt/MS.liftT);
+  // el giro solo con la pinza arriba (como el módulo real, para no chocar con la cinta)
+  if(s.v<0.3)s.sw=Q[6]?Math.min(1,s.sw+dt/MS.swT):Math.max(0,s.sw-dt/MS.swT)}
+ if(!s.grip&&was>0.5&&s.gr<=0.5&&s.v>0.95){// cerrar la pinza abajo: coge la pieza que haya
+  if(s.sw<0.03){const b=s.belt.find(o=>Math.abs(o.x-MS.px)<0.008);if(b){s.belt=s.belt.filter(o=>o!==b);s.grip=b.id;const w=WP.find(o=>o.id===b.id);if(w)w.loc={k:'grip',s:s.id}}}
+  else if(s.sw>0.97&&s.tab){s.grip=s.tab;s.tab=null;const w=WP.find(o=>o.id===s.grip);if(w)w.loc={k:'grip',s:s.id}}}
+ if(s.grip&&s.gr>0.5){// abrir: la deja en la mesa, en la cinta o se cae
+  const w=WP.find(o=>o.id===s.grip);s.grip=null;
+  if(w){if(s.v>0.9&&s.sw>0.97&&!s.tab){s.tab=w.id;w.loc={k:'tab',s:s.id}}
+   else if(s.v>0.9&&s.sw<0.03&&!s.belt.some(b=>Math.abs(b.x-MS.px)<2*WR-0.002)){s.belt.push({id:w.id,x:MS.px});w.loc={k:'belt',s:s.id,x:MS.px}}
+   else{const p=msGrip(s),q=l2w(s,[p[0],p[1],p[2]]);w.loc={k:'free',x:q[0],y:q[1],z:0,a:s.a};w.loc.z=supportZ(q[0],q[1],q[2],w)}}}
+ s.ej=Q[2]?Math.min(1,s.ej+dt/0.1):Math.max(0,s.ej-dt/0.1);// separador eléctrico (funciona sin aire)
+ beltTick(s,dt,Q)}
+CV.meas.div=function(s,dt,Q){// separador eléctrico → rampa; las piezas bajan por la rampa
+ const cx=MS.slX+0.01;if(s.ej>0.5&&Q[0]&&!Q[1])for(const b of s.belt.slice())if(b.x<=cx&&b.x>cx-0.035){
+  if(s.ej>0.9&&s.sl.every(c=>c.u>=0.06)){s.belt=s.belt.filter(o=>o!==b);s.sl.push({id:b.id,u:0});const w=WP.find(o=>o.id===b.id);if(w)w.loc={k:'sl',s:s.id}}else b.x=cx}
+ let lim=SO.uMax;for(const o of s.sl.slice().sort((p,q)=>q.u-p.u)){o.u=Math.max(o.u,Math.min(o.u+SO.vS*dt,lim));lim=o.u-2*WR}};
+function poseMeas(s,w){const k=w.loc.k;if(k==='grip'){const p=msGrip(s);return[p[0],p[1],p[2]]}if(k==='tab')return[MS.tx,MS.ty,DI.bz];
+ if(k==='sl'){const o=s.sl.find(c=>c.id===w.id),u=o?o.u:SO.uMax,p=soPose(0,u);p[0]=MS.slX;return p}return poseBelt(s,w)}
+function grabMeas(s,w){const k=w.loc.k;if(k==='tab'){s.tab=null;return true}if(k==='sl'){const o=s.sl.find(c=>c.id===w.id);if(!o||o.u<SO.uA)return false;s.sl.splice(s.sl.indexOf(o),1);return true}if(k==='grip')return false;return grabBelt(s,w)}
+function surfMeas(s,l){const r=surfPP(s,l);if(!r)return r;
+ if(Math.abs(l[0]-MS.tx)<0.028&&Math.abs(l[1]-MS.ty)<0.028)return{z:DI.bz,put:(w,p)=>{if(s.tab||p[2]<DI.bz-0.015||p[2]>DI.bz+0.08)return false;s.tab=w.id;w.loc={k:'tab',s:s.id};return true}};
+ if(Math.abs(l[0]-MS.slX)<0.025&&l[1]<SO.y0&&l[1]>SO.y1)return{z:soZ(l[1]),put:(w,p)=>{const u=SO.uA+(SO.y0-p[1])/Math.cos(SO.ang);
+  if(p[2]<soZ(p[1])-0.015||p[2]>soZ(p[1])+0.08||s.sl.some(o=>Math.abs(o.u-u)<2*WR-0.002))return false;s.sl.push({id:w.id,u:Math.min(u,SO.uMax)});w.loc={k:'sl',s:s.id};return true}};
+ return r}
+function loaderMeas(s){const sw=c=>`<i class="sw" style="background:#${c.c.toString(16).padStart(6,'0')}"></i>`;
+ return`<b>Carcasa con inserto (altura correcta)</b>${Object.entries(COLS).map(([k,c])=>`<button data-mag="c:${k}" title="Poner una carcasa ${c.n} con inserto al principio de la cinta">${sw(c)}+ ${c.n}</button>`).join('')}
+ <span style="flex-basis:100%"></span><b>Carcasa sin inserto (demasiado baja)</b>${Object.entries(COLS).map(([k,c])=>`<button data-mag="b:${k}" title="Poner una carcasa ${c.n} sin inserto al principio de la cinta">${sw(c)}+ ${c.n}</button>`).join('')}
+ <button data-mag="clr" title="Quitar las piezas de la rampa y de la mesa de medición">Vaciar rampa</button><button data-mag="belt" title="Quitar todas las piezas de la cinta y las que están sueltas">Retirar piezas</button>
+ <label title="Simula la señal de la estación siguiente (I1.4) si no hay otra estación conectada"><input type="checkbox" id="mpNext"${s.nextReady?' checked':''}> Estación siguiente lista</label>`}
+function loadActMeas(s,k){if(/^[bc]:/.test(k)&&COLS[k.slice(2)]){const x=DI.bx1-WR-0.006;if(!s.belt.some(b=>b.x>x-2*WR)){const w={id:wpN++,col:k.slice(2),ins:k[0]==='c'?'th':null,loc:{k:'belt',s:s.id,x}};WP.push(w);s.belt.push({id:w.id,x})}}
+ if(k==='clr'){for(const w of WP.slice())if((w.loc.k==='sl'||w.loc.k==='tab')&&w.loc.s===s.id)delWp(w);s.sl=[];s.tab=null}}
+function helpMeas(s){return`<h3>Funcionamiento (manual de Festo 8038624, apartados 8 y 9)</h3><p>La estación de medición saca la pieza de la cinta para medir su altura. El tope para la pieza; el módulo giratorio-elevador la coge con la pinza paralela, la deja en la mesa de medición, donde el sensor de distancia mide su altura, y la devuelve a la cinta. Según el resultado, la pieza sigue hasta el final de la cinta o el separador eléctrico la expulsa a la rampa. Aquí el sensor está ajustado (teach-in) para que una carcasa con inserto tenga la altura correcta y una sin inserto (ve el fondo del hueco) sea demasiado baja. Condición inicial: no hay pieza al principio de la cinta. Posición inicial: módulo giratorio en la cinta, pinza arriba y cerrada, tope extendido, separador retraído y cinta parada.</p>
+ <ol><li>Cuando se detecta una pieza (I0) se enciende la cinta y la lleva hasta el tope.</li><li>El sensor delante del tope (I1) para la cinta.</li><li>El módulo giratorio-elevador coge la pieza (Q4 abre, Q5 baja) y la deja en la mesa de medición (Q6 gira; I6 / I7 posiciones, I5 pinza arriba, I4 pinza abierta).</li><li>Se mide la altura (I3 y la entrada analógica AIn0).</li><li>El módulo coge otra vez la pieza y la deja en la cinta.</li><li><b>Altura correcta</b>: se retira el tope y la cinta lleva la pieza al final, donde se para.</li><li><b>Altura incorrecta</b>: se avanza el separador (Q2), se retira el tope y la cinta lleva la pieza a la rampa.</li></ol>
+ <h3>GRAFCET de ejemplo</h3><p><b>G1 · Modos de marcha</b>: igual que en las otras estaciones; en ciclo enciende el piloto Q1 con una pieza correcta al final y el Q2 al expulsar.</p>
+ <p><b>G2 · Producción</b>: X11-X15 cogen la pieza del tope, X16-X19 la dejan en la mesa, X20 guarda la medida en la marca M1 (acción al activar <code>M1 := Altura_ok</code>), X21-X27 la devuelven a la cinta. Divergencia en O con M1: correcta (X28-X30, al final y a la estación siguiente) o incorrecta (X31, a la rampa). La pinza no tiene sensor de «abajo», así que se espera un tiempo al bajar.</p>
+ <h3>Con las otras estaciones y los robots</h3><p>Por defecto la estación de medición está entre la Pick&amp;Place y la de separación: comprueba que la carcasa lleva el inserto y aparta las que no. Los robots pueden coger piezas de la rampa y de la mesa de medición.</p>
+ <h3>Simplificaciones</h3><p class="mut">Cotas aproximadas, tomadas del vídeo de Festo. El giro solo se mueve con la pinza arriba. Rango de la salida analógica (100–160 mm = 0–10 V) y umbral (20 mm de altura) elegidos para el simulador. Todas las entradas del byte 0 están ocupadas, así que «Sig_lista» va en I1.4 (pupitre, libre); Q0.7 «Lista» es la señal del simulador. La entrada analógica se lee en el PLC en %IW (dirección de entradas + 2).</p>`}
+TYPES.meas={name:'Medición',ref:'8038623',io:IO_MEAS,demo:demoMeas,ni:4,
+ init(s){Object.assign(s,{belt:[],sl:[],tab:null,grip:null,bpos:0,sep:1,ej:0,sw:0,v:0,gr:0,mh:0,ain:0,dist:MS.dsH,air:true,btn:{start:0,stop:0,reset:0},key:1,estop:0,nextReady:0,cylT:s.cylT||0.35,beltV:s.beltV||0.12})},
+ build:buildMeas,tick:tickMeas,sensors:sensMeas,accept:acceptBelt,outPt,inPt,draw:drawMeas,cv:CV.meas,hs:{i:12,q:7},wirable:[12,14,15],
+ surfaces:surfMeas,wpPose:poseMeas,grabFrom:grabMeas,help:helpMeas,loader:loaderMeas,load:loadActMeas,inX:(s,b)=>{b[2]=s.ain>>8&255;b[3]=s.ain&255},
+ saveX:s=>({sl:s.sl.slice().sort((p,q)=>q.u-p.u).map(o=>{const w=WP.find(x=>x.id===o.id);return w?w.col+(w.ins?':'+w.ins:''):null}).filter(Boolean)}),
+ loadX:(s,o)=>{let u=SO.uMax;for(const e of(o.sl||[]).slice(0,6)){const[col,ins]=String(e).split(':');if(!COLS[col])continue;const w={id:wpN++,col,ins:INS[ins]?ins:null,loc:{k:'sl',s:s.id}};WP.push(w);s.sl.push({id:w.id,u});u-=2*WR}},
+ card:'8 entradas, 7 salidas, 1 entrada analógica · 24 V DC · 6 bar',scl:'plcsim/Medicion_ejemplo.scl'};
+TYPES.meas.ioX=s=>`<h3>Entrada analógica</h3><table class="mp-io"><thead><tr><th class="v">Valor</th><th>PLC</th><th>Festo</th><th>Significado</th><th></th></tr></thead><tbody><tr><td class="v notr">${s.ain}</td><td><code class="notr">%IW${s.ib+2}</code></td><td class="notr"><code>AIn0</code></td><td>Sensor de distancia (salida analógica, 0–10 V = 0–27648)</td><td class="notr">${(s.ain/2764.8).toFixed(2)} V · ${Math.round(s.mh*1000)} mm</td></tr></tbody></table>`;
 function handOver(s,w){const p=TYPES[s.type].outPt(s);for(const o of ST)if(o!==s&&TYPES[o.type].accept(o,w,p))return;
  // cae: al borde de la placa, o al suelo si no hay nada debajo
  const lp=[DI.bx0-0.025,DI.by,0],wp=l2w(s,lp);w.loc={k:'free',x:wp[0],y:wp[1],z:0,a:s.a};w.loc.z=supportZ(wp[0],wp[1],wp[2]+0.2,w)}
@@ -584,13 +699,13 @@ function bridgeTick(t){if(!BRG.on){if(BRG.ws){BRG.ws.onclose=null;BRG.ws.close()
 function bridgeHello(){if(BRG.ws&&BRG.ws.readyState===1)BRG.ws.send(JSON.stringify({t:'hola',kind:'mps',ver:1,st:ST.map(s=>({id:s.id,name:s.name,inst:s.inst,ib:s.ib,qb:s.qb,ni:TYPES[s.type].ni||2,nq:2}))}))}
 /* ---------------- guardar / cargar ---------------- */
 let svT=0;
-function save(){clearTimeout(svT);svT=setTimeout(()=>{try{localStorage.setItem(LS,JSON.stringify({v:5,br:BRG.on,sel:SEL,st:ST.map(s=>({type:s.type,name:s.name,x:s.x,y:s.y,z:s.z,a:s.a,sup:s.sup,mode:s.mode,ib:s.ib,qb:s.qb,inst:s.inst,prog:s.prog,cylT:s.cylT,beltV:s.beltV,key:s.key,nextReady:s.nextReady,...TYPES[s.type].saveX(s)})),
+function save(){clearTimeout(svT);svT=setTimeout(()=>{try{localStorage.setItem(LS,JSON.stringify({v:6,br:BRG.on,sel:SEL,st:ST.map(s=>({type:s.type,name:s.name,x:s.x,y:s.y,z:s.z,a:s.a,sup:s.sup,mode:s.mode,ib:s.ib,qb:s.qb,inst:s.inst,prog:s.prog,cylT:s.cylT,beltV:s.beltV,key:s.key,nextReady:s.nextReady,own:s.own||undefined,...TYPES[s.type].saveX(s)})),
   free:WP.filter(w=>w.loc.k==='free').map(w=>({c:w.col,ins:w.ins||undefined,...w.loc}))}))}catch{}},300)}
 function loadMag(s,cols){for(const c of cols){if(s.stack.length+(s.fx?1:0)>=7)break;const w={id:wpN++,col:c,loc:{k:'mag',s:s.id}};WP.push(w);s.stack.push(w.id)}}
 // v1 → v2: la cinta pasó a cruzar la placa (como en la estación real); se gira la estación para que conserve su huella
 function migrate1(o){o.a=(o.a||0)-PI/2;for(const c of(o.prog&&o.prog.charts)||[])for(const t of c.trans||[])if(t.cond==='X3 & !Almacen_vacio & !B_inicio')t.cond='X3 & !Almacen_vacio & !B_medio'}
 // posiciones por defecto: la estación Pick&Place sobre la mesa con el final de su cinta cerca del robot; la de distribución, en su carro, delante
-const DEF={dist:{x:0.15,y:-1.18,z:0.03,a:-PI/2,sup:'carro'},pp:{x:0.15,y:-0.79,z:0.03,a:-PI/2,sup:'carro'},sep:{x:0.15,y:-0.40,z:0.03,a:-PI/2,sup:'mesa'},
+const DEF={dist:{x:0.15,y:-1.57,z:0.03,a:-PI/2,sup:'carro'},pp:{x:0.15,y:-1.18,z:0.03,a:-PI/2,sup:'carro'},meas:{x:0.15,y:-0.79,z:0.03,a:-PI/2,sup:'carro'},sep:{x:0.15,y:-0.40,z:0.03,a:-PI/2,sup:'mesa'},
  sort:{x:-0.55,y:-0.08,z:0.03,a:0,sup:'carro'}};// clasificación: en su carro junto al borde −X de la mesa, con el principio de la cinta al alcance del UR3
 const DEF3={dist:{x:0.15,y:-0.79,a:-PI/2},pp:{x:0.15,y:-0.40,a:-PI/2}};// posiciones por defecto de la v3 (antes de la estación de separación)
 function addPP(init){// añade una estación Pick&Place a continuación de la última estación (o en su sitio por defecto)
@@ -602,24 +717,48 @@ function addPP(init){// añade una estación Pick&Place a continuación de la ú
  const b=ST.reduce((m,x)=>Math.max(m,x.ib+(TYPES[x.type].ni||2),x.qb+2),0);const n=newStation('pp',{name:'Pick&Place'+(ST.some(x=>x.type==='pp')?' '+(ST.length+1):''),ib:b,qb:b,...o});n.chute=['th','cl','hy','th','cl'];if(init){ENG.get(n.id).start();n.run=true}return n}
 function addSep(init){// añade una estación de separación a continuación de la última (con la distribución y la Pick&Place de la v3 en su sitio, las corre hacia atrás)
  const D=ST.find(o=>o.type==='dist'),P=ST.find(o=>o.type==='pp'),near=(q,d)=>q&&Math.hypot(q.x-d.x,q.y-d.y)<0.02&&Math.abs(q.a-d.a)<0.01;let o;
- if(init&&near(D,DEF3.dist)&&near(P,DEF3.pp)&&ST[ST.length-1]===P){Object.assign(D,{x:DEF.dist.x,y:DEF.dist.y,sup:'carro'});Object.assign(P,{x:DEF.pp.x,y:DEF.pp.y,sup:'carro'});rebuild(D);rebuild(P);o={...DEF.sep}}
+ if(init&&near(D,DEF3.dist)&&near(P,DEF3.pp)&&ST[ST.length-1]===P){Object.assign(D,{x:DEF5.dist.x,y:DEF5.dist.y,sup:'carro'});Object.assign(P,{x:DEF5.pp.x,y:DEF5.pp.y,sup:'carro'});rebuild(D);rebuild(P);o={...DEF.sep}}
  else{const last=ST[ST.length-1];if(last){const p=l2w(last,[-(DI.L+0.04),0,0]);o={x:p[0],y:p[1],z:last.z,a:last.a,sup:'carro'}}else o={...DEF.sep}}
  const b=ST.reduce((m,x)=>Math.max(m,x.ib+(TYPES[x.type].ni||2),x.qb+2),0);const n=newStation('sep',{name:'Separación'+(ST.some(x=>x.type==='sep')?' '+(ST.length+1):''),ib:b,qb:b,...o});if(init){ENG.get(n.id).start();n.run=true}return n}
+const DEF5={dist:{x:0.15,y:-1.18,a:-PI/2},pp:{x:0.15,y:-0.79,a:-PI/2}};// posiciones por defecto de la v5 (antes de la estación de medición)
+function addMeas(init){// añade una estación de medición; con la línea por defecto, entre la Pick&Place y la separación (corre las dos primeras hacia atrás)
+ const D=ST.find(o=>o.type==='dist'),P=ST.find(o=>o.type==='pp'),near=(q,d)=>q&&Math.hypot(q.x-d.x,q.y-d.y)<0.02&&Math.abs(q.a-d.a)<0.01;let o;
+ if(init&&near(D,DEF5.dist)&&near(P,DEF5.pp)&&!ST.some(q=>q!==D&&q!==P&&Math.hypot(q.x-DEF.dist.x,q.y-DEF.dist.y)<0.45)){Object.assign(D,{x:DEF.dist.x,y:DEF.dist.y});Object.assign(P,{x:DEF.pp.x,y:DEF.pp.y});rebuild(D);rebuild(P);o={...DEF.meas}}
+ else{const last=ST[ST.length-1];if(last){const p=l2w(last,[-(DI.L+0.04),0,0]);o={x:p[0],y:p[1],z:last.z,a:last.a,sup:'carro'}}else o={...DEF.meas}}
+ const b=ST.reduce((m,x)=>Math.max(m,x.ib+(TYPES[x.type].ni||2),x.qb+2),0);const n=newStation('meas',{name:'Medición'+(ST.some(x=>x.type==='meas')?' '+(ST.length+1):''),ib:b,qb:b,...o});if(init){ENG.get(n.id).start();n.run=true}return n}
 function addSort(init){// añade una estación de clasificación: en su sitio por defecto si está libre; si no, a continuación de la última
  const D=DEF.sort,busy=ST.some(o=>Math.hypot(o.x-D.x,o.y-D.y)<0.45);let o;
  if(init&&!busy)o={...D};else{const last=ST[ST.length-1];if(last){const p=l2w(last,[-(DI.L+0.04),0,0]);o={x:p[0],y:p[1],z:last.z,a:last.a,sup:'carro'}}else o={...D}}
  const b=ST.reduce((m,x)=>Math.max(m,x.ib+(TYPES[x.type].ni||2),x.qb+2),0);const n=newStation('sort',{name:'Clasificación'+(ST.some(x=>x.type==='sort')?' '+(ST.length+1):''),ib:b,qb:b,...o});if(init){ENG.get(n.id).start();n.run=true}return n}
 function load(){let d=null;try{d=JSON.parse(localStorage.getItem(LS)||'null')}catch{}
- if(d&&Array.isArray(d.st)&&d.st.length){for(const o of d.st){if(!TYPES[o.type])continue;if((d.v||1)<2)migrate1(o);const s=newStation(o.type,o);s.key=o.key??1;s.nextReady=o.nextReady||0;TYPES[o.type].loadX(s,o)}
+ if(d&&Array.isArray(d.st)&&d.st.length){for(const o of d.st){if(!TYPES[o.type])continue;if((d.v||1)<2)migrate1(o);const s=newStation(o.type,o);s.key=o.key??1;s.own=!!o.own;s.nextReady=o.nextReady||0;TYPES[o.type].loadX(s,o)}
   for(const f of d.free||[])if(COLS[f.c])WP.push({id:wpN++,col:f.c,ins:INS[f.ins]?f.ins:null,loc:{k:'free',x:f.x,y:f.y,z:f.z,a:f.a||0}});BRG.on=!!d.br;SEL=Math.min(d.sel||0,ST.length-1);
   if((d.v||1)<3&&!ST.some(o=>o.type==='pp'))addPP(true);
   if((d.v||1)<4&&!ST.some(o=>o.type==='sep'))addSep(true);
-  if((d.v||1)<5&&!ST.some(o=>o.type==='sort'))addSort(true)}
+  if((d.v||1)<5&&!ST.some(o=>o.type==='sort'))addSort(true);
+  if((d.v||1)<6&&!ST.some(o=>o.type==='meas'))addMeas(true)}
  else{const s=newStation('dist',{name:'Distribución',...DEF.dist});loadMag(s,['r','n','p','r']);const p=newStation('pp',{name:'Pick&Place',ib:2,qb:2,...DEF.pp});p.chute=['th','cl','hy','th','cl'];
-  const q=newStation('sep',{name:'Separación',ib:4,qb:4,...DEF.sep}),c=newStation('sort',{name:'Clasificación',ib:8,qb:8,...DEF.sort});for(const o of[s,p,q,c]){ENG.get(o.id).start();o.run=true}}
+  const q=newStation('sep',{name:'Separación',ib:4,qb:4,...DEF.sep}),c=newStation('sort',{name:'Clasificación',ib:8,qb:8,...DEF.sort}),m=newStation('meas',{name:'Medición',ib:10,qb:10,...DEF.meas});for(const o of[s,p,q,c,m]){ENG.get(o.id).start();o.run=true}}
  for(const s of ST)if(s.mode==='graf'&&!s.cp.errs.length){ENG.get(s.id).start();s.run=true}}
 /* ---------------- interfaz: entorno de la estación ---------------- */
 const UI={open:false,tab:'graf',ed:null,sig:'',t:0};
+/* ---- GRAFCET de ejemplo ocultos con contraseña de profesor ----
+   Los GRAFCET de ejemplo son la solución de cada estación: se ejecutan, pero no se ven sin la contraseña.
+   Un GRAFCET propio (vacío o importado) se ve y se edita sin contraseña. No es seguridad de verdad (todo va en
+   la página), solo evita que el alumno vea la solución por descuido.
+   Para cambiar la contraseña: en la consola del navegador MPS.pwHash('nueva') y pon el resultado en PW_HASH. */
+const pwHash=t=>{let h1=0xdeadbeef^7,h2=0x41c6ce57^7;for(let i=0;i<t.length;i++){const c=t.charCodeAt(i);h1=Math.imul(h1^c,2654435761);h2=Math.imul(h2^c,1597334677)}
+ h1=Math.imul(h1^(h1>>>16),2246822507)^Math.imul(h2^(h2>>>13),3266489909);h2=Math.imul(h2^(h2>>>16),2246822507)^Math.imul(h1^(h1>>>13),3266489909);return(4294967296*(2097151&h2)+(h1>>>0)).toString(36)};
+const PW_HASH='1to9lctg0b8';
+const PROF={get on(){try{return sessionStorage.getItem('ur3sim.prof')==='1'}catch{return!!PROF._on}},set on(v){PROF._on=v;try{v?sessionStorage.setItem('ur3sim.prof','1'):sessionStorage.removeItem('ur3sim.prof')}catch{}}};
+const hidden=s=>!s.own&&!PROF.on;// ¿está oculto el GRAFCET de esta estación?
+const emptyProg=()=>({charts:[{name:'G1',cmt:'',steps:[{id:'s0',n:0,init:true,x:200,y:60,acts:'',cmt:''}],trans:[]}]});
+function lockPage(s){return`<div class="mp-pg pad" style="max-width:720px"><h3>🔒 GRAFCET de ejemplo oculto</h3>
+ <p>El GRAFCET de ejemplo de esta estación es la solución del ejercicio: la estación lo sigue ejecutando, pero solo el profesor puede verlo.</p>
+ <div class="mp-f"><span>Contraseña de profesor</span><span><input type="password" id="mpPw" autocomplete="off" style="max-width:200px"> <button class="mp-btn pri" data-lk="open">Desbloquear</button> <span id="mpPwMsg" style="color:var(--bad)"></span></span></div>
+ <h3>Hacer tu propio GRAFCET</h3><p>Empieza con un GRAFCET vacío (solo la etapa inicial) o importa uno tuyo desde la pestaña «Estación». Sustituye al de ejemplo, así que la estación no hará nada hasta que lo programes. Para volver al de ejemplo: «Estación» › «Restablecer el GRAFCET de ejemplo».</p>
+ <button class="mp-btn pri" data-lk="new">Empezar un GRAFCET vacío</button></div>`}
+function helpOf(s){const h=TYPES[s.type].help(s);return hidden(s)?h.replace(/<h3>GRAFCET de ejemplo<\/h3>[\s\S]*?(?=<h3>)/,'<h3>GRAFCET de ejemplo</h3><p class="mut">🔒 Oculto: la descripción del GRAFCET de ejemplo solo la ve el profesor (pestaña GRAFCET).</p>'):h}
 const CSS=`#mpsEnv{position:fixed;inset:0;z-index:60;background:var(--bg);color:var(--ink);display:flex;flex-direction:column;font-size:15px}
 #mpsEnv[hidden]{display:none}
 .mp-top{display:flex;align-items:center;gap:8px;background:#0f5e8f;color:#fff;padding:6px 10px;min-height:54px;flex-wrap:wrap}
@@ -715,8 +854,8 @@ $('#mpMag').addEventListener('change',e=>{if(e.target.id==='mpNext'){ST[SEL].nex
 function show(tab){UI.tab=tab;root.querySelectorAll('.mp-tabs [data-tab]').forEach(b=>b.setAttribute('aria-selected',b.dataset.tab===tab));root.querySelectorAll('[data-pg]').forEach(p=>p.hidden=p.dataset.pg!==tab);renderTab()}
 root.querySelector('.mp-tabs').onclick=e=>{const b=e.target.closest('[data-tab]');if(b)show(b.dataset.tab)};
 function renderTab(){const s=ST[SEL];if(!s)return;const pg=root.querySelector(`[data-pg="${UI.tab}"]`);
- if(UI.tab==='graf'){if(!UI.ed||UI.edS!==s){pg.innerHTML='';UI.ed=GRAF.Editor(pg,{prog:()=>s.prog,engine:()=>s.mode==='graf'?ENG.get(s.id):null,symList:()=>symList(s),readonly:()=>false,onChange:()=>{recompile(s);save()}});UI.edS=s;UI.ed.setErrs(s.cp.errs)}else UI.ed.render();return}
- if(UI.tab==='io')pg.innerHTML=ioPage(s);if(UI.tab==='plc')pg.innerHTML=plcPage(s);if(UI.tab==='cfg')pg.innerHTML=cfgPage(s);if(UI.tab==='help')pg.innerHTML=helpPage(s)}
+ if(UI.tab==='graf'){if(hidden(s)){if(UI.ed||UI.lk!==s){UI.ed=null;UI.lk=s;pg.innerHTML=lockPage(s)}return}UI.lk=null;if(!UI.ed||UI.edS!==s){pg.innerHTML='';UI.ed=GRAF.Editor(pg,{prog:()=>s.prog,engine:()=>s.mode==='graf'?ENG.get(s.id):null,symList:()=>symList(s),readonly:()=>false,onChange:()=>{recompile(s);save()}});UI.edS=s;UI.ed.setErrs(s.cp.errs)}else UI.ed.render();return}
+ if(UI.tab==='io')pg.innerHTML=ioPage(s);if(UI.tab==='plc')pg.innerHTML=plcPage(s);if(UI.tab==='cfg')pg.innerHTML=cfgPage(s);if(UI.tab==='help')pg.innerHTML=helpOf(s)}
 function ioRows(s,k){const io=TYPES[s.type].io[k],base=k==='I'?s.ib:s.qb;return io.map((x,i)=>{const v=k==='I'?s.I[i]:s.Qe[i],forced=k==='I'&&s.force[i]!=null,wired=k==='I'&&s.wIn[i];
   const sl=i<8?SYSLINK[k][i]:'';const ctl=k==='I'?`<button data-fz="${i}" title="Forzar la entrada: automático → 1 → 0">${forced?'F='+s.force[i]:'Forzar'}</button>`:s.mode==='man'?`<button data-qm="${i}">${s.Qm[i]?'Poner a 0':'Poner a 1'}</button>`:'';
   return`<tr><td class="v"><span class="b${v?' on':''}">${v?1:0}</span></td><td><code class="notr">%${k}${base+(i>>3)}.${i&7}</code></td><td class="notr"><code>${k}${ref(i)}</code></td><td class="notr">${x?esc(x[0]):''}</td><td>${x?esc(x[1]):'<span class="mut">libre</span>'}${wired?' <span class="f">(cableada)</span>':''}${forced?' <span class="f">(forzada)</span>':''}</td><td class="mut notr">${sl}</td><td>${ctl}</td></tr>`}).join('')}
@@ -741,7 +880,7 @@ function cfgPage(s){return`<div class="mp-cards"><div class="mp-card"><b>${esc(T
  <span>Soporte</span><select id="mpSup"><option value="mesa"${s.sup==='mesa'?' selected':''}>Sobre la mesa del robot</option><option value="carro"${s.sup==='carro'?' selected':''}>Carro propio</option></select></div>
  <h3>Ajustes</h3><div class="mp-f"><span>Velocidad de la cinta (m/s)</span><input type="number" id="mpV" value="${s.beltV}" min="0.02" max="0.4" step="0.01"><span>Tiempo de la corredera (s)</span><input type="number" id="mpT" value="${s.cylT}" min="0.1" max="3" step="0.1"></div>
  <p class="mut">Las coordenadas son las del robot 1. La cinta 1 de la estación de separación por defecto termina cerca del robot para que pueda coger las piezas. Las estaciones se enlazan solas si la salida de una cinta queda junto a la entrada de otra: entonces la pieza pasa a la siguiente y la entrada «Sig_lista» de la primera (I0.7 en distribución y separación, I0.3 en Pick&amp;Place) es la salida «Lista» de la segunda (Q0.7 / Q0.3). La estación de clasificación es el final de la línea: por defecto está en su carro junto a la mesa y el UR3 le lleva las piezas.</p>
- <h3>Estaciones</h3><div class="row" style="display:flex;gap:8px;flex-wrap:wrap"><button class="mp-btn pri" data-cf="add">+ Añadir estación de distribución</button><button class="mp-btn pri" data-cf="addpp">+ Añadir estación Pick&amp;Place</button><button class="mp-btn pri" data-cf="addsep">+ Añadir estación de separación</button><button class="mp-btn pri" data-cf="addsort">+ Añadir estación de clasificación</button>${ST.length>1?'<button class="mp-btn" data-cf="del">Quitar esta estación</button>':''}<button class="mp-btn" data-cf="demo">Restablecer el GRAFCET de ejemplo</button><button class="mp-btn" data-cf="exp">Exportar GRAFCET (.json)</button><label class="mp-btn" style="display:inline-flex;align-items:center">Importar GRAFCET<input type="file" id="mpImp" accept=".json" hidden></label></div>
+ <h3>Estaciones</h3><div class="row" style="display:flex;gap:8px;flex-wrap:wrap"><button class="mp-btn pri" data-cf="add">+ Añadir estación de distribución</button><button class="mp-btn pri" data-cf="addpp">+ Añadir estación Pick&amp;Place</button><button class="mp-btn pri" data-cf="addsep">+ Añadir estación de separación</button><button class="mp-btn pri" data-cf="addsort">+ Añadir estación de clasificación</button><button class="mp-btn pri" data-cf="addmeas">+ Añadir estación de medición</button>${ST.length>1?'<button class="mp-btn" data-cf="del">Quitar esta estación</button>':''}<button class="mp-btn" data-cf="demo">Restablecer el GRAFCET de ejemplo</button>${hidden(s)?'':'<button class="mp-btn" data-cf="exp">Exportar GRAFCET (.json)</button>'}${PROF.on?'<button class="mp-btn" data-lk="close" title="Volver a ocultar los GRAFCET de ejemplo">🔓 Modo profesor: bloquear</button>':''}<label class="mp-btn" style="display:inline-flex;align-items:center">Importar GRAFCET<input type="file" id="mpImp" accept=".json" hidden></label></div>
  <p class="mut">Próximas estaciones (verificación, procesamiento, manipulación…) se añadirán como nuevos tipos con el mismo sistema: su modelo 3D, sus E/S según el manual y el paso de piezas por la entrada y la salida.</p>`}
 function helpPage(s){return TYPES[s.type].help(s)}
 function helpDist(s){return`<h3>Funcionamiento (manual de Festo, apartado 9)</h3><p>Condiciones iniciales: no hay pieza al principio de la cinta y hay al menos una pieza en el almacén. Posición inicial: corredera retraída y motor de la cinta parado.</p>
@@ -759,15 +898,20 @@ function helpPP(s){return`<h3>Funcionamiento (manual de Festo 8034663, apartados
  <p><b>G2 · Producción</b>: en reposo el separador está extendido y la estación avisa con «Lista» (Q0.3) a la anterior. Con una carcasa al inicio, la lleva al separador (X11), coge un inserto (X12-X13), lo lleva sobre la carcasa (X14), lo deja (X15-X17), suelta la pieza hacia el final (X18) y espera a que la siguiente estación esté lista (X19-X20) o a que la retiren.</p>
  <h3>Con las otras estaciones y los robots</h3><p>Pon la estación de distribución con el final de su cinta junto al principio de esta: la pieza pasa sola y la estación de distribución solo entrega cuando esta tiene «Lista». Los robots pueden coger la pieza montada del final de la cinta; el inserto va con ella.</p>
  <h3>Simplificaciones</h3><p class="mut">Cotas tomadas de la animación 3D de Festo; tiempos de los ejes aproximados (corredera ${s.cylT} s, ventosa ${PP.vT} s). La rampa no tiene sensor, como la real: si está vacía, la ventosa baja y no aspira nada. I0.3 y Q0.3 son señales del simulador para enlazar estaciones.</p>`}
-root.addEventListener('click',e=>{const s=ST[SEL];if(!s)return;const fz=e.target.closest('[data-fz]'),qm=e.target.closest('[data-qm]'),cf=e.target.closest('[data-cf]');
+root.addEventListener('click',e=>{const lk=e.target.closest('[data-lk]');if(lk&&ST[SEL]){const s=ST[SEL],a=lk.dataset.lk;
+  if(a==='open'){const i=$('#mpPw');if(i&&pwHash(i.value)===PW_HASH){PROF.on=true;UI.lk=null;UI.ed=null;renderAll()}else{const m=$('#mpPwMsg');if(m)m.textContent=T('Contraseña incorrecta')}}
+  if(a==='close'){PROF.on=false;UI.ed=null;UI.lk=null;renderAll()}
+  if(a==='new'){s.prog=emptyProg();s.own=true;recompile(s);UI.ed=null;UI.lk=null;save();renderAll()}return}
+ const s=ST[SEL];if(!s)return;const fz=e.target.closest('[data-fz]'),qm=e.target.closest('[data-qm]'),cf=e.target.closest('[data-cf]');
  if(fz){const i=+fz.dataset.fz;s.force[i]=s.force[i]==null?1:s.force[i]===1?0:undefined;if(s.force[i]===undefined)delete s.force[i];renderTab()}
  if(qm){const i=+qm.dataset.qm;s.Qm[i]=s.Qm[i]?0:1;renderTab()}
  if(cf){const a=cf.dataset.cf;if(a==='add'){const p=ST[ST.length-1];const o=l2w(p,[-(DI.L+0.04),0,0]);const n=newStation('dist',{x:o[0],y:o[1],z:p.z,a:p.a,sup:'carro',name:'Distribución '+(ST.length+1)});SEL=ST.indexOf(n);renderAll();save()}
   if(a==='addpp'){const n=addPP(false);SEL=ST.indexOf(n);renderAll();save()}
   if(a==='addsep'){const n=addSep(false);SEL=ST.indexOf(n);renderAll();save()}
   if(a==='addsort'){const n=addSort(false);SEL=ST.indexOf(n);renderAll();save()}
+  if(a==='addmeas'){const n=addMeas(false);SEL=ST.indexOf(n);renderAll();save()}
   if(a==='del'&&ST.length>1)delStation(s);
-  if(a==='demo'){s.prog=TYPES[s.type].demo();recompile(s);UI.ed=null;save();renderAll()}
+  if(a==='demo'){s.prog=TYPES[s.type].demo();s.own=false;recompile(s);UI.ed=null;UI.lk=null;save();renderAll()}
   if(a==='exp'){const b=new Blob([JSON.stringify({grafcet:1,station:s.type,prog:s.prog},null,1)],{type:'application/json'});const u=URL.createObjectURL(b);const l=document.createElement('a');l.href=u;l.download=(s.name||'estacion').replace(/\W+/g,'_')+'_grafcet.json';document.body.appendChild(l);l.click();l.remove();setTimeout(()=>URL.revokeObjectURL(u),2000)}}});
 root.addEventListener('change',e=>{const s=ST[SEL];if(!s)return;const id=e.target.id,v=e.target.value;
  if(id==='mpIb'||id==='mpQb'){const n=Math.max(0,Math.min(32000,parseInt(v)||0));if(id==='mpIb')s.ib=n;else s.qb=n;bridgeHello();save();renderTab()}
@@ -775,7 +919,7 @@ root.addEventListener('change',e=>{const s=ST[SEL];if(!s)return;const id=e.targe
  if(id==='mpName'){s.name=v.trim()||s.name;save();renderSel()}
  if(['mpX','mpY','mpA','mpSup'].includes(id)){if(id==='mpX')s.x=(+v||0)/1000;if(id==='mpY')s.y=(+v||0)/1000;if(id==='mpA')s.a=(+v||0)*d2r;if(id==='mpSup')s.sup=v;rebuild(s);save();applyCam3()}
  if(id==='mpV')s.beltV=Math.max(0.02,Math.min(0.4,+v||0.12));if(id==='mpT')s.cylT=Math.max(0.1,Math.min(3,+v||0.5));if(id==='mpV'||id==='mpT')save();
- if(id==='mpImp'&&e.target.files[0]){const f=e.target.files[0];f.text().then(t=>{try{const d=JSON.parse(t),p=d.prog||d;if(!Array.isArray(p.charts))throw new Error(T('No es un archivo de GRAFCET'));s.prog=p;recompile(s);UI.ed=null;save();show('graf')}catch(x){alertIn(x.message)}})}
+ if(id==='mpImp'&&e.target.files[0]){const f=e.target.files[0];f.text().then(t=>{try{const d=JSON.parse(t),p=d.prog||d;if(!Array.isArray(p.charts))throw new Error(T('No es un archivo de GRAFCET'));s.prog=p;s.own=true;recompile(s);UI.ed=null;UI.lk=null;save();show('graf')}catch(x){alertIn(x.message)}})}
  if(id==='mpMode'){s.mode=v;if(v==='graf'){/* se arranca con ▶ */}else{ENG.get(s.id).stop();s.run=false}if(v==='plc'&&!BRG.on){BRG.on=true;BRG.tRe=0}save();renderAll()}
  if(id==='mpSel'){SEL=+v;UI.ed=null;renderAll();applyCam3()}if(id==='mpAir'){s.air=e.target.checked}});
 function alertIn(m){const p=root.querySelector('[data-pg="cfg"]');const d=document.createElement('p');d.style.color='var(--bad)';d.textContent=m;p.prepend(d)}
@@ -797,8 +941,9 @@ function uiTick(t){const s=ST[SEL];if(!s)return;if(view3.clientWidth){const w=vi
  const mg=$('#mpMag [data-cnt]');if(mg&&(s.type==='dist'||s.type==='pp')){const t=s.type==='pp'?nIns(s)+'/'+(PP.cap+1):(s.stack.length+(s.fx?1:0))+'/7';if(mg.textContent!==t)mg.textContent=t}}
 function openEnv(){UI.open=true;root.hidden=false;renderAll();orb.cell=false;applyCam3();if(window.I18N&&I18N.lang!=='es')I18N.walk(root)}
 function close(){UI.open=false;root.hidden=true}
+root.addEventListener('keydown',e=>{if(e.key==='Enter'&&e.target.id==='mpPw'){const b=root.querySelector('[data-lk=open]');if(b)b.click()}});
 document.addEventListener('keydown',e=>{if(UI.open&&e.key==='Escape'&&!e.target.closest('input,textarea,select'))close()});
 load();renderAll();
 function openSt(id){const i=ST.findIndex(s=>s.id===id);if(i>=0)SEL=i;openEnv()}
-return{DEF,tick,hit,open:openEnv,openSt,rebuild,close,grab,release,lost,src,dst,val,clearIn,setIn,ST,WP,ENG,TYPES,BRG,press,get isOpen(){return UI.open},save,DI,newStation,supportZ}})();
+return{pwHash,DEF,tick,hit,open:openEnv,openSt,rebuild,close,grab,release,lost,src,dst,val,clearIn,setIn,ST,WP,ENG,TYPES,BRG,press,get isOpen(){return UI.open},save,DI,newStation,supportZ}})();
 if(MPS&&window.UR3SIM){window.MPS=MPS;window.UR3SIM.MPS=MPS;if(window.UR3SIM.renderRSel)window.UR3SIM.renderRSel()}
