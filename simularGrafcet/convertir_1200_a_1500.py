@@ -25,7 +25,7 @@ import threading
 import time
 import traceback
 
-VERSION = '2.0'
+VERSION = '2.1'
 
 # CPUs S7-1500 que se pueden elegir (sin E/S integradas). Firmware V3.0: lo admiten TIA V18 y V19.
 # Para cada CPU se prueban, en orden, estas referencias/firmware hasta que TIA Portal acepte una.
@@ -428,6 +428,34 @@ def exportar(SE, sw, carpeta, log, avisos):
     tipos(sw.TypeGroup, [])
     tablas(sw.TagTableGroup, [])
     bloques(sw.BlockGroup, [])
+
+    def sistema(grp):
+        # «Bloques de sistema > Recursos de programa»: aquí guarda TIA Portal los DB de los TON/TOF/CTU… («T1»)
+        try: subs = list(grp.SystemBlockGroups)
+        except Exception: subs = []
+        for g in subs:
+            for b in g.Blocks:
+                b = real(b)
+                if b.GetType().Name != 'InstanceDB':
+                    continue
+                it = {'name': str(b.Name), 'group': [], 'kind': 'InstanceDB'}
+                for at in ('InstanceOfName',):
+                    try: it['of'] = str(getattr(b, at))
+                    except Exception:
+                        try: it['of'] = str(b.GetAttribute(at))
+                        except Exception: pass
+                try: it['num'] = int(b.Number)
+                except Exception: pass
+                lista['recrear'].append(it)
+            sistema(g)
+        for g in grp.Groups:
+            sistema(g)
+    try:
+        sistema(sw.BlockGroup)
+    except Exception as e:
+        avisos.append('No se pudieron leer los bloques de sistema: %s' % mensaje(e))
+    if lista['recrear']:
+        log('  DB de temporizadores/contadores en «Recursos de programa»: %s' % ', '.join(it['name'] for it in lista['recrear']))
     log('  exportados: %d tipos, %d tablas de variables, %d bloques' % (len(lista['tipos']), len(lista['tablas']), len(lista['bloques'])))
     return lista
 
@@ -492,14 +520,60 @@ def importar(SE, sw, lista, log, avisos):
     por_pasadas(lista['tablas'], lambda it: grupo_destino(sw.TagTableGroup, it['group']).TagTables, 'tablas de variables')
     orden = {'FC': 0, 'FB': 0, 'GlobalDB': 1, 'ArrayDB': 1, 'InstanceDB': 2, 'OB': 3}
     bl = sorted(lista['bloques'], key=lambda it: orden.get(it['kind'], 1))
+    # Primero los DB de instancia que el programa usa pero que no vienen como bloque normal (p. ej. «T1» de un TON)
+    nombres = set(it['name'] for it in bl)
+    faltan = [it for it in lista.get('recrear', []) if it['name'] not in nombres]
+    vistos = set(it['name'] for it in faltan)
+    for it in instancias_usadas(lista['bloques']):
+        if it['name'] not in nombres and it['name'] not in vistos:
+            faltan.append(it); vistos.add(it['name'])
+    resto = recrear_instancias(sw, faltan, log, avisos, final=False)
     pend = por_pasadas(bl, lambda it: grupo_destino(sw.BlockGroup, it['group']).Blocks, 'bloques')
-    recrear_instancias(sw, [it for it in pend if it.get('kind') == 'InstanceDB'] + lista.get('recrear', []), log, avisos)
+    recrear_instancias(sw, [it for it in pend if it.get('kind') == 'InstanceDB'] + resto, log, avisos)
 
 
-def recrear_instancias(sw, items, log, avisos):
+def instancias_usadas(bloques):
+    """Busca en el XML de los bloques las llamadas con DB de instancia global (TON «T1», FB «FB1_DB»…)."""
+    import re, html
+    pats = [re.compile(r'<Part\b[^>]*\bName="([^"]+)"[^>]*>\s*<Instance\b[^>]*Scope="GlobalVariable"[^>]*>\s*<Component\b[^>]*\bName="([^"]+)"'),
+            re.compile(r'<CallInfo\b[^>]*\bName="([^"]+)"[^>]*>\s*<Instance\b[^>]*Scope="GlobalVariable"[^>]*>\s*<Component\b[^>]*\bName="([^"]+)"')]
+    out = []
+    for b in bloques:
+        if b.get('kind') not in ('OB', 'FC', 'FB'):
+            continue
+        try:
+            txt = open(b['file'], encoding='utf-8-sig').read()
+        except Exception:
+            continue
+        for p in pats:
+            for tipo, inst in p.findall(txt):
+                out.append({'name': html.unescape(inst), 'group': [], 'kind': 'InstanceDB', 'call': html.unescape(tipo)})
+    return out
+
+
+def tipos_candidatos(it):
+    c = []
+    tim = (it.get('call') or '').upper() in ('TON', 'TOF', 'TP', 'TONR')
+    cnt = (it.get('call') or '').upper() in ('CTU', 'CTD', 'CTUD')
+    for t in (it.get('of'), 'IEC_TIMER' if tim else 'IEC_COUNTER' if cnt else None, it.get('call')):
+        if t and t not in c: c.append(t)
+    base = (it.get('call') or it.get('of') or '').upper()
+    if base in ('TON', 'TOF', 'TP', 'TONR', 'IEC_TIMER') or base.startswith(('TON_', 'TOF_', 'TP_', 'TONR_')):
+        extra = ['IEC_TIMER', base.split('_')[0] + '_TIME' if base != 'IEC_TIMER' else 'TON_TIME']
+    elif base in ('CTU', 'CTD', 'CTUD', 'IEC_COUNTER') or base.startswith(('CTU_', 'CTD_', 'CTUD_')):
+        extra = ['IEC_COUNTER', base.split('_')[0] + '_INT' if base != 'IEC_COUNTER' else 'CTU_INT']
+    else:
+        extra = []
+    for t in extra:
+        if t not in c: c.append(t)
+    return c
+
+
+def recrear_instancias(sw, items, log, avisos, final=True):
     """DB de instancia que no se pudieron copiar (típico: los de TON/TOF/TP/CTU… del S7-1200, como «T1»):
     se crean vacíos en el S7-1500 con el mismo nombre, número y tipo, que es lo que haría TIA Portal al llamar al temporizador."""
     import re
+    quedan = []
     for it in items:
         of = it.get('of')
         if not of and os.path.isfile(it.get('file', '')):
@@ -508,19 +582,34 @@ def recrear_instancias(sw, items, log, avisos):
                 of = m.group(1) if m else None
             except Exception:
                 pass
-        if not of:
-            avisos.append('No se pudo copiar el DB de instancia «%s»: %s' % (it['name'], it.get('err', ''))); continue
+        if of: it['of'] = of
+        cands = tipos_candidatos(it)
+        if not cands:
+            if final: avisos.append('No se pudo copiar el DB de instancia «%s»: %s' % (it['name'], it.get('err', '')))
+            else: quedan.append(it)
+            continue
         comp = grupo_destino(sw.BlockGroup, it['group']).Blocks
-        hecho = False
-        for auto, num in ((False, it.get('num') or 1), (True, 1)):
-            try:
-                comp.CreateInstanceDB(it['name'], auto, num, of)
-                log('  DB de instancia «%s» (%s) creado de nuevo en el S7-1500' % (it['name'], of)); hecho = True; break
-            except Exception as e:
-                err = mensaje(e)
-        if not hecho:
+        try:
+            if comp.Find(it['name']) is not None:
+                continue
+        except Exception:
+            pass
+        hecho = False; err = ''
+        for of in cands:
+            for auto, num in ((False, it.get('num') or 1), (True, 1)):
+                try:
+                    comp.CreateInstanceDB(it['name'], auto, num, of)
+                    log('  DB de instancia «%s» (%s) creado en el S7-1500' % (it['name'], of)); hecho = True; break
+                except Exception as e:
+                    err = mensaje(e)
+            if hecho: break
+        of = cands[0]
+        if not hecho and not final:
+            quedan.append(it)
+        elif not hecho:
             avisos.append('No se pudo crear el DB de instancia «%s» (%s): %s. En TIA Portal: clic derecho sobre la llamada '
                           'al %s > «Crear DB de instancia» con el nombre «%s».' % (it['name'], of, err, of, it['name']))
+    return quedan
 
 
 # ------------------------------------------------------------------ conversión completa
