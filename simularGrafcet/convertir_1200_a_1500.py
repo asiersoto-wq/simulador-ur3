@@ -25,7 +25,7 @@ import threading
 import time
 import traceback
 
-VERSION = '2.3'
+VERSION = '2.4'
 
 # CPUs S7-1500 que se pueden elegir (sin E/S integradas). Firmware V3.0: lo admiten TIA V18 y V19.
 # Para cada CPU se prueban, en orden, estas referencias/firmware hasta que TIA Portal acepte una.
@@ -484,7 +484,7 @@ def grupo_destino(raiz, ruta):
     return g
 
 
-def importar(SE, sw, lista, log, avisos):
+def importar(SE, sw, lista, log, avisos, proyecto=None, sw12=None):
     from System.IO import FileInfo
     over = SE.ImportOptions.Override
     try:
@@ -532,9 +532,41 @@ def importar(SE, sw, lista, log, avisos):
     for it in instancias_usadas(lista['bloques']):
         if it['name'] not in nombres and it['name'] not in vistos:
             faltan.append(it); vistos.add(it['name'])
-    resto = recrear_instancias(sw, faltan, log, avisos, final=False, imp=imp)
+    def copiar(it, comp):
+        """Copiar y pegar del S7-1200 al S7-1500 mediante una copia maestra de la librería del proyecto."""
+        b = buscar_bloque(sw12, it['name']) if sw12 is not None else None
+        if b is None or proyecto is None:
+            raise ConversionError('no está entre los bloques del S7-1200')
+        mcs = proyecto.ProjectLibrary.MasterCopyFolder.MasterCopies
+        mc = mcs.Create(real(b))
+        try:
+            comp.CreateFrom(mc)
+        finally:
+            try: mc.Delete()
+            except Exception: pass
+
+    resto = recrear_instancias(sw, faltan, log, avisos, final=False, imp=imp, copiar=copiar)
     pend = por_pasadas(bl, lambda it: grupo_destino(sw.BlockGroup, it['group']).Blocks, 'bloques')
-    recrear_instancias(sw, [it for it in pend if it.get('kind') == 'InstanceDB'] + resto, log, avisos, imp=imp)
+    recrear_instancias(sw, [it for it in pend if it.get('kind') == 'InstanceDB'] + resto, log, avisos, imp=imp, copiar=copiar)
+
+
+def buscar_bloque(sw, nombre):
+    """Busca un bloque por nombre en todas las carpetas, también en «Bloques de sistema»."""
+    def en(grp):
+        try:
+            b = grp.Blocks.Find(nombre)
+            if b is not None: return b
+        except Exception:
+            pass
+        subs = []
+        for at in ('Groups', 'SystemBlockGroups'):
+            try: subs += list(getattr(grp, at))
+            except Exception: pass
+        for g in subs:
+            b = en(g)
+            if b is not None: return b
+        return None
+    return en(sw.BlockGroup)
 
 
 def instancias_usadas(bloques):
@@ -619,7 +651,7 @@ def xml_instancia(it, of, tipo, carpeta):
     return p
 
 
-def recrear_instancias(sw, items, log, avisos, final=True, imp=None):
+def recrear_instancias(sw, items, log, avisos, final=True, imp=None, copiar=None):
     """DB de instancia que no se pudieron copiar (típico: los de TON/TOF/TP/CTU… del S7-1200, como «T1»):
     se crean vacíos en el S7-1500 con el mismo nombre, número y tipo, que es lo que haría TIA Portal al llamar al temporizador."""
     import re
@@ -645,28 +677,23 @@ def recrear_instancias(sw, items, log, avisos, final=True, imp=None):
         except Exception:
             pass
         hecho = False; err = ''; probados = []
-        # a) el XML exportado del propio S7-1200 (Recursos de programa)
-        if imp and it.get('file') and os.path.isfile(it['file']):
+        # a) copiar y pegar desde el S7-1200 (copia maestra): así lo haría uno a mano y vale para TON/CTU
+        if copiar is not None:
+            try:
+                copiar(it, comp); hecho = True
+                log('  DB de instancia «%s» copiado del S7-1200 al S7-1500' % it['name'])
+            except ConversionError as e:
+                probados.append('copiar: %s' % e)
+            except Exception as e:
+                probados.append('copiar: ' + mensaje(e)[:200])
+                if 'disposed' in str(e).lower(): raise
+        # b) el XML exportado del propio S7-1200 (si se pudo exportar)
+        if imp and not hecho and it.get('file') and os.path.isfile(it['file']):
             try:
                 imp(comp, it); hecho = True
-                log('  DB de instancia «%s» copiado desde «Recursos de programa»' % it['name'])
+                log('  DB de instancia «%s» importado del XML del S7-1200' % it['name'])
             except Exception as e:
                 probados.append('XML del 1200: ' + mensaje(e)[:160])
-        # b) un XML generado (los DB de TON/CTU no se pueden crear con CreateInstanceDB)
-        if imp and not hecho and (it.get('call') or it.get('of')):
-            import tempfile
-            carpeta = tempfile.mkdtemp(prefix='idb_')
-            for of in cands:
-                if of.upper() not in ('IEC_TIMER', 'IEC_COUNTER') and not of.upper().startswith(('TON', 'TOF', 'TP', 'CTU', 'CTD')):
-                    continue
-                for tipo in (None, 'SFB', 'FB'):
-                    try:
-                        imp(comp, {'file': xml_instancia(it, of, tipo, carpeta), 'name': it['name']})
-                        hecho = True
-                        log('  DB de instancia «%s» (%s) creado en el S7-1500' % (it['name'], of)); break
-                    except Exception as e:
-                        probados.append('%s/%s: %s' % (of, tipo or '-', mensaje(e)[:160]))
-                if hecho: break
         for of in ([] if hecho else cands):
             for auto, num in ((False, it.get('num') or 1), (True, 1)):
                 try:
@@ -759,7 +786,7 @@ def convertir(ruta_ap, cpu='1511', borrar_1200=False, log=print):
         configurar_acceso(it15, log, avisos)
 
         log('Copiando en el S7-1500 …')
-        importar(SE, sw15, lista, log, avisos)
+        importar(SE, sw15, lista, log, avisos, proyecto, sw12)
 
         log('Compilando el S7-1500 …')
         errores = []
