@@ -25,7 +25,7 @@ import threading
 import time
 import traceback
 
-VERSION = '2.2'
+VERSION = '2.3'
 
 # CPUs S7-1500 que se pueden elegir (sin E/S integradas). Firmware V3.0: lo admiten TIA V18 y V19.
 # Para cada CPU se prueban, en orden, estas referencias/firmware hasta que TIA Portal acepte una.
@@ -589,6 +589,7 @@ XML_IDB = '''<?xml version="1.0" encoding="utf-8"?>
       </Sections></Interface>
       <MemoryLayout>Optimized</MemoryLayout>
       <Name>%(name)s</Name>
+      <Namespace />
       <Number>%(num)d</Number>
       <ProgrammingLanguage>DB</ProgrammingLanguage>
     </AttributeList>
