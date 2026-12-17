@@ -92,7 +92,7 @@ I18N.load({
 "Simulador": "Simulator",
 "UR3 real o URSim (puente)": "Real UR3 or URSim (bridge)",
 "Dirección del puente": "Bridge address",
-"Arrancar el programa del robot": "Start the robot program",
+"Enviar el programa al robot (solo modo Remoto)": "Send the program to the robot (Remote mode only)",
 "Descarga y abre en este ordenador el": "Download and open on this computer the",
 "Puente de mirada (PuenteMirada.exe)": "Gaze bridge (PuenteMirada.exe)",
 ", escribe la IP del robot y pulsa {q}; no necesita Python. El robot real se ve en la vista 3D; las direcciones son las de la vista, así que gírala para que coincida con lo que ve el alumno. La velocidad la limita también el puente.": ", type the robot IP and press {q}; it does not need Python. The real robot is shown in the 3D view; directions follow the view, so turn it to match what the student sees. The bridge also limits the speed.",
@@ -101,7 +101,8 @@ I18N.load({
 "El robot real no está conectado al puente: arranca su programa": "The real robot is not connected to the bridge: start its program",
 "Dirección no válida": "Invalid address",
 "Puente conectado · robot real conectado": "Bridge connected · real robot connected",
-"Puente conectado · esperando al programa del robot": "Bridge connected · waiting for the robot program"
+"Puente conectado · esperando al programa del robot: pulsa Play en el robot": "Bridge connected · waiting for the robot program: press Play on the robot",
+"Puente conectado · no llega al robot: revisa su IP en el puente": "Bridge connected · cannot reach the robot: check its IP in the bridge"
 },
 "eu": {
 "Control por mirada (webcam)": "Begirada bidezko kontrola (web-kamera)",
@@ -195,7 +196,7 @@ I18N.load({
 "Simulador": "Simulagailua",
 "UR3 real o URSim (puente)": "Benetako UR3a edo URSim (zubia)",
 "Dirección del puente": "Zubiaren helbidea",
-"Arrancar el programa del robot": "Abiarazi robotaren programa",
+"Enviar el programa al robot (solo modo Remoto)": "Bidali programa robotera (urruneko moduan soilik)",
 "Descarga y abre en este ordenador el": "Deskargatu eta ireki ordenagailu honetan",
 "Puente de mirada (PuenteMirada.exe)": "Begirada-zubia (PuenteMirada.exe)",
 ", escribe la IP del robot y pulsa {q}; no necesita Python. El robot real se ve en la vista 3D; las direcciones son las de la vista, así que gírala para que coincida con lo que ve el alumno. La velocidad la limita también el puente.": ", idatzi robotaren IPa eta sakatu {q}; ez du Python behar. Benetako robota 3D ikuspegian ikusten da; norabideak ikuspegiarenak dira, beraz biratu ikasleak ikusten duenarekin bat etor dadin. Zubiak ere mugatzen du abiadura.",
@@ -204,6 +205,7 @@ I18N.load({
 "El robot real no está conectado al puente: arranca su programa": "Benetako robota ez dago zubira konektatuta: abiarazi bere programa",
 "Dirección no válida": "Helbide baliogabea",
 "Puente conectado · robot real conectado": "Zubia konektatuta · benetako robota konektatuta",
-"Puente conectado · esperando al programa del robot": "Zubia konektatuta · robotaren programaren zain"
+"Puente conectado · esperando al programa del robot: pulsa Play en el robot": "Zubia konektatuta · robotaren programaren zain: sakatu Play robotean",
+"Puente conectado · no llega al robot: revisa su IP en el puente": "Zubia konektatuta · ez da robotera iristen: egiaztatu bere IPa zubian"
 }
 });

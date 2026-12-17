@@ -1802,7 +1802,7 @@ I18N.load({
 "Simulador": "Simulator",
 "UR3 real o URSim (puente)": "Real UR3 or URSim (bridge)",
 "Dirección del puente": "Bridge address",
-"Arrancar el programa del robot": "Start the robot program",
+"Enviar el programa al robot (solo modo Remoto)": "Send the program to the robot (Remote mode only)",
 "Descarga y abre en este ordenador el": "Download and open on this computer the",
 "Puente de mirada (PuenteMirada.exe)": "Gaze bridge (PuenteMirada.exe)",
 ", escribe la IP del robot y pulsa {q}; no necesita Python. El robot real se ve en la vista 3D; las direcciones son las de la vista, así que gírala para que coincida con lo que ve el alumno. La velocidad la limita también el puente.": ", type the robot IP and press {q}; it does not need Python. The real robot is shown in the 3D view; directions follow the view, so turn it to match what the student sees. The bridge also limits the speed.",
@@ -1811,7 +1811,8 @@ I18N.load({
 "El robot real no está conectado al puente: arranca su programa": "The real robot is not connected to the bridge: start its program",
 "Dirección no válida": "Invalid address",
 "Puente conectado · robot real conectado": "Bridge connected · real robot connected",
-"Puente conectado · esperando al programa del robot": "Bridge connected · waiting for the robot program"
+"Puente conectado · esperando al programa del robot: pulsa Play en el robot": "Bridge connected · waiting for the robot program: press Play on the robot",
+"Puente conectado · no llega al robot: revisa su IP en el puente": "Bridge connected · cannot reach the robot: check its IP in the bridge"
 },
 "eu": {
 "Control por mirada (webcam)": "Begirada bidezko kontrola (web-kamera)",
@@ -1905,7 +1906,7 @@ I18N.load({
 "Simulador": "Simulagailua",
 "UR3 real o URSim (puente)": "Benetako UR3a edo URSim (zubia)",
 "Dirección del puente": "Zubiaren helbidea",
-"Arrancar el programa del robot": "Abiarazi robotaren programa",
+"Enviar el programa al robot (solo modo Remoto)": "Bidali programa robotera (urruneko moduan soilik)",
 "Descarga y abre en este ordenador el": "Deskargatu eta ireki ordenagailu honetan",
 "Puente de mirada (PuenteMirada.exe)": "Begirada-zubia (PuenteMirada.exe)",
 ", escribe la IP del robot y pulsa {q}; no necesita Python. El robot real se ve en la vista 3D; las direcciones son las de la vista, así que gírala para que coincida con lo que ve el alumno. La velocidad la limita también el puente.": ", idatzi robotaren IPa eta sakatu {q}; ez du Python behar. Benetako robota 3D ikuspegian ikusten da; norabideak ikuspegiarenak dira, beraz biratu ikasleak ikusten duenarekin bat etor dadin. Zubiak ere mugatzen du abiadura.",
@@ -1914,7 +1915,8 @@ I18N.load({
 "El robot real no está conectado al puente: arranca su programa": "Benetako robota ez dago zubira konektatuta: abiarazi bere programa",
 "Dirección no válida": "Helbide baliogabea",
 "Puente conectado · robot real conectado": "Zubia konektatuta · benetako robota konektatuta",
-"Puente conectado · esperando al programa del robot": "Zubia konektatuta · robotaren programaren zain"
+"Puente conectado · esperando al programa del robot: pulsa Play en el robot": "Zubia konektatuta · robotaren programaren zain: sakatu Play robotean",
+"Puente conectado · no llega al robot: revisa su IP en el puente": "Zubia konektatuta · ez da robotera iristen: egiaztatu bere IPa zubian"
 }
 });
 {
@@ -6987,7 +6989,7 @@ const GAZE=(()=>{
  <div class="gzfull gzset">
  <label><span>Seguimiento</span><select id="gzSrc"><option value="head">Giro de la cabeza (recomendado)</option><option value="eyes">Movimiento de los ojos</option><option value="mouse">Puntero (ratón de cabeza, eye tracker o ratón)</option></select><span></span></label>
  <label><span>Robot</span><select id="gzRb"><option value="sim">Simulador</option><option value="real">UR3 real o URSim (puente)</option></select><span></span></label>
- <div id="gzRr" class="gzset" hidden><label><span>Dirección del puente</span><input type="text" id="gzUrl" spellcheck="false"><span></span></label><div class="gzst notr" id="gzRs"></div><div class="gzb"><button class="btn" id="gzRun">Arrancar el programa del robot</button></div>
+ <div id="gzRr" class="gzset" hidden><label><span>Dirección del puente</span><input type="text" id="gzUrl" spellcheck="false"><span></span></label><div class="gzst notr" id="gzRs"></div><div class="gzb"><button class="btn" id="gzRun">Enviar el programa al robot (solo modo Remoto)</button></div>
  <p class="gzn">Descarga y abre en este ordenador el <a href="https://github.com/asiersoto-wq/simulador-ur3/releases/download/mirada-latest/PuenteMirada.exe" target="_blank" rel="noopener">Puente de mirada (PuenteMirada.exe)</a>, escribe la IP del robot y pulsa «Iniciar puente»; no necesita Python. El robot real se ve en la vista 3D; las direcciones son las de la vista, así que gírala para que coincida con lo que ve el alumno. La velocidad la limita también el puente.</p></div>
  <label><span>Seleccionar con</span><select id="gzSel"><option value="dwell">Mirada fija (permanencia)</option><option value="blink">Parpadeo largo</option></select><span></span></label>
  <label><span>Tiempo de permanencia</span><input type="range" id="gzDw" min="0.4" max="3" step="0.1"><output id="gzDwO"></output></label>
@@ -7090,15 +7092,15 @@ const GAZE=(()=>{
   C.cal[C.src]={c,lo,hi};save();G.sm=null;flash('Calibración guardada','ok')}
  function recenter(){if(C.src==='mouse'||!G.sm)return;const k=C.cal[C.src];if(k){const d=[G.sm[0]-k.c[0],G.sm[1]-k.c[1]];k.c=G.sm.slice();k.lo=k.lo.map((v,i)=>v+d[i]);k.hi=k.hi.map((v,i)=>v+d[i]);save()}else G.ctr=G.sm.slice();if(!G.board)flash('Centro tomado de la posición actual','ok')}
 /* ---------- robot real a través del puente (robot/puente_mirada.py) ---------- */
- const RB={ws:null,conn:false,robot:false,q:null,msg:'',sent:0,grip:false,retry:0};
+ const RB={ws:null,conn:false,robot:false,rtde:true,q:null,msg:'',sent:0,grip:false,retry:0};
  function rbSend(m){if(RB.ws&&RB.ws.readyState===1)try{RB.ws.send(JSON.stringify(m))}catch{}}
  function rbClose(){if(RB.ws){RB.ws.onclose=null;try{RB.ws.close()}catch{}}RB.ws=null;RB.conn=RB.robot=false;RB.q=null;rbUi()}
  function rbTick(){if(C.rob!=='real'||RB.ws||$g('gzP').hidden)return;let ws;try{ws=new WebSocket(C.url)}catch(e){RB.msg='Dirección no válida';rbUi();return}RB.ws=ws;
   ws.onopen=()=>{RB.conn=true;rbSend({t:'hola',app:'simulador-ur3-mirada'});rbUi()};
   ws.onclose=()=>{RB.ws=null;RB.conn=RB.robot=false;RB.q=null;stopJog();rbUi()};
-  ws.onmessage=e=>{let m;try{m=JSON.parse(e.data)}catch{return}if(m.t!=='estado')return;const was=RB.robot;RB.robot=!!m.robot;RB.msg=String(m.msg||'');
-   if(Array.isArray(m.q)&&m.q.length===6&&m.q.every(Number.isFinite)&&C.rob==='real'){RB.q=m.q;U.ui();if(!U.mo&&!U.S.running)U.setQ(m.q,false)}if(was!==RB.robot)rbUi()}}
- function rbUi(){const r=$g('gzRr');if(!r)return;r.hidden=C.rob!=='real';const t=!RB.conn?'Sin conexión con el Puente de mirada (PuenteMirada.exe)':RB.robot?'Puente conectado · robot real conectado':'Puente conectado · esperando al programa del robot';
+  ws.onmessage=e=>{let m;try{m=JSON.parse(e.data)}catch{return}if(m.t!=='estado')return;const was=RB.robot,wr=RB.rtde;RB.robot=!!m.robot;RB.rtde=m.rtde!==false;RB.msg=String(m.msg||'');
+   if(Array.isArray(m.q)&&m.q.length===6&&m.q.every(Number.isFinite)&&C.rob==='real'){RB.q=m.q;U.ui();if(!U.mo&&!U.S.running)U.setQ(m.q,false)}if(was!==RB.robot||wr!==RB.rtde)rbUi()}}
+ function rbUi(){const r=$g('gzRr');if(!r)return;r.hidden=C.rob!=='real';const t=!RB.conn?'Sin conexión con el Puente de mirada (PuenteMirada.exe)':RB.robot?'Puente conectado · robot real conectado':!RB.rtde?'Puente conectado · no llega al robot: revisa su IP en el puente':'Puente conectado · esperando al programa del robot: pulsa Play en el robot';
   const e=$g('gzRs');e.textContent=tr(t);e.className='gzst notr '+(RB.robot?'ok':'bad');$g('gzRun').disabled=!RB.conn||RB.robot}
  setInterval(()=>{if(C.rob==='real'&&!RB.ws)rbTick()},2000);
  function rbVel(j){const k=j.a%3,d=U.viewAx()[k],sp=SPD[C.lvl];const v=[0,0,0,0,0,0];
