@@ -25,7 +25,7 @@ import threading
 import time
 import traceback
 
-VERSION = '2.1'
+VERSION = '2.2'
 
 # CPUs S7-1500 que se pueden elegir (sin E/S integradas). Firmware V3.0: lo admiten TIA V18 y V19.
 # Para cada CPU se prueban, en orden, estas referencias/firmware hasta que TIA Portal acepte una.
@@ -439,6 +439,11 @@ def exportar(SE, sw, carpeta, log, avisos):
                 if b.GetType().Name != 'InstanceDB':
                     continue
                 it = {'name': str(b.Name), 'group': [], 'kind': 'InstanceDB'}
+                p = fich('sistema', it['name'])
+                try:
+                    b.Export(FileInfo(p), opts); it['file'] = p
+                except Exception as e:
+                    it['err'] = mensaje(e)
                 for at in ('InstanceOfName',):
                     try: it['of'] = str(getattr(b, at))
                     except Exception:
@@ -527,9 +532,9 @@ def importar(SE, sw, lista, log, avisos):
     for it in instancias_usadas(lista['bloques']):
         if it['name'] not in nombres and it['name'] not in vistos:
             faltan.append(it); vistos.add(it['name'])
-    resto = recrear_instancias(sw, faltan, log, avisos, final=False)
+    resto = recrear_instancias(sw, faltan, log, avisos, final=False, imp=imp)
     pend = por_pasadas(bl, lambda it: grupo_destino(sw.BlockGroup, it['group']).Blocks, 'bloques')
-    recrear_instancias(sw, [it for it in pend if it.get('kind') == 'InstanceDB'] + resto, log, avisos)
+    recrear_instancias(sw, [it for it in pend if it.get('kind') == 'InstanceDB'] + resto, log, avisos, imp=imp)
 
 
 def instancias_usadas(bloques):
@@ -569,7 +574,51 @@ def tipos_candidatos(it):
     return c
 
 
-def recrear_instancias(sw, items, log, avisos, final=True):
+XML_IDB = '''<?xml version="1.0" encoding="utf-8"?>
+<Document>
+  <Engineering version="V19" />
+  <SW.Blocks.InstanceDB ID="0">
+    <AttributeList>
+      <HeaderAuthor />
+      <HeaderFamily />
+      <HeaderName />
+      <HeaderVersion>0.1</HeaderVersion>
+      <InstanceOfName>%(of)s</InstanceOfName>%(tipo)s
+      <Interface><Sections xmlns="http://www.siemens.com/automation/Openness/SW/Interface/v5">
+%(secciones)s
+      </Sections></Interface>
+      <MemoryLayout>Optimized</MemoryLayout>
+      <Name>%(name)s</Name>
+      <Number>%(num)d</Number>
+      <ProgrammingLanguage>DB</ProgrammingLanguage>
+    </AttributeList>
+    <ObjectList />
+  </SW.Blocks.InstanceDB>
+</Document>
+'''
+SECCIONES = {
+    'timer': '''  <Section Name="Input"><Member Name="IN" Datatype="Bool" /><Member Name="PT" Datatype="Time" /></Section>
+  <Section Name="Output"><Member Name="Q" Datatype="Bool" /><Member Name="ET" Datatype="Time" /></Section>
+  <Section Name="InOut" /><Section Name="Static" />''',
+    'counter': '''  <Section Name="Input"><Member Name="CU" Datatype="Bool" /><Member Name="CD" Datatype="Bool" /><Member Name="R" Datatype="Bool" /><Member Name="LD" Datatype="Bool" /><Member Name="PV" Datatype="Int" /></Section>
+  <Section Name="Output"><Member Name="QU" Datatype="Bool" /><Member Name="QD" Datatype="Bool" /><Member Name="CV" Datatype="Int" /></Section>
+  <Section Name="InOut" /><Section Name="Static" />''',
+}
+
+
+def xml_instancia(it, of, tipo, carpeta):
+    """Escribe el XML (SimaticML) de un DB de instancia de un temporizador/contador para importarlo."""
+    import html, tempfile
+    clase = 'counter' if 'COUNT' in of.upper() or of.upper().startswith('CT') else 'timer'
+    p = os.path.join(carpeta, 'idb_%s_%s_%s.xml' % (''.join(c if c.isalnum() else '_' for c in it['name']), of, tipo or 'x'))
+    with open(p, 'w', encoding='utf-8') as f:
+        f.write(XML_IDB % {'of': html.escape(of), 'name': html.escape(it['name']), 'num': it.get('num') or (900 + sum(map(ord, it['name'])) % 99),
+                           'tipo': ('\n      <InstanceOfType>%s</InstanceOfType>' % tipo) if tipo else '',
+                           'secciones': SECCIONES[clase]})
+    return p
+
+
+def recrear_instancias(sw, items, log, avisos, final=True, imp=None):
     """DB de instancia que no se pudieron copiar (típico: los de TON/TOF/TP/CTU… del S7-1200, como «T1»):
     se crean vacíos en el S7-1500 con el mismo nombre, número y tipo, que es lo que haría TIA Portal al llamar al temporizador."""
     import re
@@ -594,8 +643,30 @@ def recrear_instancias(sw, items, log, avisos, final=True):
                 continue
         except Exception:
             pass
-        hecho = False; err = ''
-        for of in cands:
+        hecho = False; err = ''; probados = []
+        # a) el XML exportado del propio S7-1200 (Recursos de programa)
+        if imp and it.get('file') and os.path.isfile(it['file']):
+            try:
+                imp(comp, it); hecho = True
+                log('  DB de instancia «%s» copiado desde «Recursos de programa»' % it['name'])
+            except Exception as e:
+                probados.append('XML del 1200: ' + mensaje(e)[:160])
+        # b) un XML generado (los DB de TON/CTU no se pueden crear con CreateInstanceDB)
+        if imp and not hecho and (it.get('call') or it.get('of')):
+            import tempfile
+            carpeta = tempfile.mkdtemp(prefix='idb_')
+            for of in cands:
+                if of.upper() not in ('IEC_TIMER', 'IEC_COUNTER') and not of.upper().startswith(('TON', 'TOF', 'TP', 'CTU', 'CTD')):
+                    continue
+                for tipo in (None, 'SFB', 'FB'):
+                    try:
+                        imp(comp, {'file': xml_instancia(it, of, tipo, carpeta), 'name': it['name']})
+                        hecho = True
+                        log('  DB de instancia «%s» (%s) creado en el S7-1500' % (it['name'], of)); break
+                    except Exception as e:
+                        probados.append('%s/%s: %s' % (of, tipo or '-', mensaje(e)[:160]))
+                if hecho: break
+        for of in ([] if hecho else cands):
             for auto, num in ((False, it.get('num') or 1), (True, 1)):
                 try:
                     comp.CreateInstanceDB(it['name'], auto, num, of)
@@ -603,12 +674,13 @@ def recrear_instancias(sw, items, log, avisos, final=True):
                 except Exception as e:
                     err = mensaje(e)
             if hecho: break
+        if not hecho: probados.append('CreateInstanceDB: ' + err[:160])
         of = cands[0]
         if not hecho and not final:
             quedan.append(it)
         elif not hecho:
-            avisos.append('No se pudo crear el DB de instancia «%s» (%s): %s. En TIA Portal: clic derecho sobre la llamada '
-                          'al %s > «Crear DB de instancia» con el nombre «%s».' % (it['name'], of, err, of, it['name']))
+            avisos.append('No se pudo crear el DB de instancia «%s» (%s). Intentos: %s. En TIA Portal: clic derecho sobre la llamada '
+                          'al temporizador > «Crear DB de instancia» con el nombre «%s».' % (it['name'], of, ' | '.join(probados), it['name']))
     return quedan
 
 
