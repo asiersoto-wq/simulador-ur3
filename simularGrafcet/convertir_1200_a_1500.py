@@ -25,7 +25,7 @@ import threading
 import time
 import traceback
 
-VERSION = '1.9'
+VERSION = '2.0'
 
 # CPUs S7-1500 que se pueden elegir (sin E/S integradas). Firmware V3.0: lo admiten TIA V18 y V19.
 # Para cada CPU se prueban, en orden, estas referencias/firmware hasta que TIA Portal acepte una.
@@ -369,7 +369,7 @@ def exportar(SE, sw, carpeta, log, avisos):
     """Exporta tipos, tablas de variables y bloques del 1200 a XML, guardando la carpeta de cada uno."""
     from System.IO import FileInfo
     opts = SE.ExportOptions.WithDefaults
-    lista = {'tipos': [], 'tablas': [], 'bloques': []}
+    lista = {'tipos': [], 'tablas': [], 'bloques': [], 'recrear': []}
     n = [0]
 
     def fich(tipo, nombre):
@@ -377,14 +377,19 @@ def exportar(SE, sw, carpeta, log, avisos):
         seguro = ''.join(c if c.isalnum() or c in '-_' else '_' for c in nombre)[:60]
         return os.path.join(carpeta, '%s_%04d_%s.xml' % (tipo, n[0], seguro))
 
-    def exp(obj, tipo, grupo, clase=''):
+    def exp(obj, tipo, grupo, clase='', extra=None):
         nombre = str(obj.Name)
         p = fich(tipo, nombre)
+        item = {'file': p, 'name': nombre, 'group': grupo, 'kind': clase}
+        item.update(extra or {})
         try:
             obj.Export(FileInfo(p), opts)
-            lista[tipo].append({'file': p, 'name': nombre, 'group': grupo, 'kind': clase})
+            lista[tipo].append(item)
         except Exception as e:
-            avisos.append('No se pudo exportar %s «%s»: %s' % (tipo[:-1], nombre, mensaje(e)))
+            if clase == 'InstanceDB' and item.get('of'):
+                lista['recrear'].append(item)  # DB de instancia (p. ej. de un TON): se vuelve a crear en el 1500
+            else:
+                avisos.append('No se pudo exportar %s «%s»: %s' % (tipo[:-1], nombre, mensaje(e)))
 
     def tipos(grp, ruta):
         for t in grp.Types:
@@ -407,7 +412,16 @@ def exportar(SE, sw, carpeta, log, avisos):
                     continue
             except Exception:
                 pass
-            exp(b, 'bloques', ruta, clase)
+            extra = {}
+            if clase == 'InstanceDB':
+                try:
+                    extra['of'] = str(b.InstanceOfName)
+                except Exception:
+                    try: extra['of'] = str(b.GetAttribute('InstanceOfName'))
+                    except Exception: pass
+                try: extra['num'] = int(b.Number)
+                except Exception: pass
+            exp(b, 'bloques', ruta, clase, extra)
         for g in grp.Groups:
             bloques(g, ruta + [str(g.Name)])
 
@@ -468,14 +482,45 @@ def importar(SE, sw, lista, log, avisos):
                 pend = fallos; break
             pend = fallos
         for it in pend:
+            if it.get('kind') == 'InstanceDB':
+                continue  # se intenta crear de nuevo más abajo
             avisos.append('No se pudo copiar «%s» (%s): %s' % (it['name'], etiqueta, it.get('err', '')))
         log('  %s: %d de %d copiados' % (etiqueta, ok, len(items)))
+        return pend
 
     por_pasadas(lista['tipos'], lambda it: grupo_destino(sw.TypeGroup, it['group']).Types, 'tipos de datos PLC')
     por_pasadas(lista['tablas'], lambda it: grupo_destino(sw.TagTableGroup, it['group']).TagTables, 'tablas de variables')
     orden = {'FC': 0, 'FB': 0, 'GlobalDB': 1, 'ArrayDB': 1, 'InstanceDB': 2, 'OB': 3}
     bl = sorted(lista['bloques'], key=lambda it: orden.get(it['kind'], 1))
-    por_pasadas(bl, lambda it: grupo_destino(sw.BlockGroup, it['group']).Blocks, 'bloques')
+    pend = por_pasadas(bl, lambda it: grupo_destino(sw.BlockGroup, it['group']).Blocks, 'bloques')
+    recrear_instancias(sw, [it for it in pend if it.get('kind') == 'InstanceDB'] + lista.get('recrear', []), log, avisos)
+
+
+def recrear_instancias(sw, items, log, avisos):
+    """DB de instancia que no se pudieron copiar (típico: los de TON/TOF/TP/CTU… del S7-1200, como «T1»):
+    se crean vacíos en el S7-1500 con el mismo nombre, número y tipo, que es lo que haría TIA Portal al llamar al temporizador."""
+    import re
+    for it in items:
+        of = it.get('of')
+        if not of and os.path.isfile(it.get('file', '')):
+            try:
+                m = re.search(r'<InstanceOfName>([^<]+)</InstanceOfName>', open(it['file'], encoding='utf-8-sig').read())
+                of = m.group(1) if m else None
+            except Exception:
+                pass
+        if not of:
+            avisos.append('No se pudo copiar el DB de instancia «%s»: %s' % (it['name'], it.get('err', ''))); continue
+        comp = grupo_destino(sw.BlockGroup, it['group']).Blocks
+        hecho = False
+        for auto, num in ((False, it.get('num') or 1), (True, 1)):
+            try:
+                comp.CreateInstanceDB(it['name'], auto, num, of)
+                log('  DB de instancia «%s» (%s) creado de nuevo en el S7-1500' % (it['name'], of)); hecho = True; break
+            except Exception as e:
+                err = mensaje(e)
+        if not hecho:
+            avisos.append('No se pudo crear el DB de instancia «%s» (%s): %s. En TIA Portal: clic derecho sobre la llamada '
+                          'al %s > «Crear DB de instancia» con el nombre «%s».' % (it['name'], of, err, of, it['name']))
 
 
 # ------------------------------------------------------------------ conversión completa

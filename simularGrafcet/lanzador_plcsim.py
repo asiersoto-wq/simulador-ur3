@@ -28,7 +28,7 @@ AQUI = os.path.dirname(sys.executable if getattr(sys, 'frozen', False) else os.p
 sys.path.insert(0, AQUI)
 import convertir_1200_a_1500 as CV  # noqa: E402
 
-VERSION = '2.0'
+VERSION = '2.1'
 EJERCICIOS = [('garaje', '1 · Puerta de garaje'), ('vaiven', '2 · Vaivén (husillo)'), ('cilindros', '3 · Dos cilindros'),
               ('caucho', '4 · Mezcladora de caucho'), ('pintza', '5 · Pinza de ruedas'),
               ('libre', 'Simulación libre 2D'), ('libre3d', 'Simulación libre 3D')]
@@ -189,6 +189,12 @@ class Lanzador:
             for linea in r[1]: self.log(linea)
             if r[0].ErrorCount:
                 errs = [x.strip() for x in r[1] if 'ERROR' in x and len(x.split(']', 1)[-1].strip()) > 30]
+                carpeta = os.path.dirname(os.path.abspath(ruta))
+                if ('not defined' in ' '.join(r[1]).lower() or 'no definid' in ' '.join(r[1]).lower()) and '_1500' in os.path.basename(carpeta):
+                    raise CV.ConversionError('Faltan bloques en el programa convertido:\n\n%s\n\nSuele pasar con los DB de los temporizadores '
+                                             '(TON, TOF…) de proyectos convertidos con una versión anterior de este programa. Cierra TIA Portal, '
+                                             'borra la carpeta\n%s\ny vuelve a pulsar Iniciar: se convertirá de nuevo desde el proyecto del S7-1200.'
+                                             % ('\n'.join(errs[:6]), carpeta))
                 if any('confidential' in x.lower() or 'confidencial' in x.lower() for x in r[1]):
                     raise CV.ConversionError('La CPU sigue pidiendo la contraseña de los datos confidenciales de la configuración '
                                              'y no se pudo quitar desde el programa (mira el registro).\n\nEn TIA Portal: CPU > Protection & Security > '
