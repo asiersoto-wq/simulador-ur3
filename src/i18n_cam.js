@@ -195,7 +195,7 @@ I18N.load({
 "el Script lleva demasiadas instrucciones sin sleep() ni sync(): el controlador real lo pararía": "the Script runs too many instructions without sleep() or sync(): the real controller would stop it",
 "Programa detenido por halt en el Script": "Program stopped by halt in the Script",
 "El simulador entiende este URScript:": "The simulator understands this URScript:",
-"Las funciones definidas en un Script se pueden usar después en otros nodos y expresiones. Los movimientos (movej, movel…) no se ejecutan desde Script.": "Functions defined in a Script can be used later in other nodes and expressions. Moves (movej, movel…) are not executed from Script."
+"Las funciones definidas en un Script se pueden usar después en otros nodos y expresiones. movej usa a y v en rad/s² y rad/s; movel, en m/s² y m/s.": "Functions defined in a Script can be used later in other nodes and expressions. movej takes a and v in rad/s² and rad/s; movel in m/s² and m/s."
 },
 "eu": {
 "Piezas de 25 mm de alto sobre la mesa: rectángulo 50 × 30, cuadrado 40 × 40, cilindro Ø40 o anillo Ø40/Ø20, en varios colores. Sirven para probar los métodos automático y paramétrico de Cam Locate y la validación de color.": "25 mm-ko altuerako piezak mahai gainean: laukizuzena 50 × 30, karratua 40 × 40, zilindroa Ø40 edo eraztuna Ø40/Ø20, hainbat koloretan. Cam Locate-ren metodo automatikoa eta parametrikoa eta kolore-balidazioa probatzeko balio dute.",
@@ -392,6 +392,6 @@ I18N.load({
 "el Script lleva demasiadas instrucciones sin sleep() ni sync(): el controlador real lo pararía": "Script-ak argibide gehiegi exekutatzen ditu sleep() edo sync() gabe: benetako kontrolagailuak geldituko luke",
 "Programa detenido por halt en el Script": "Programa Script-eko halt-ek gelditu du",
 "El simulador entiende este URScript:": "Simulagailuak URScript hau ulertzen du:",
-"Las funciones definidas en un Script se pueden usar después en otros nodos y expresiones. Los movimientos (movej, movel…) no se ejecutan desde Script.": "Script batean definitutako funtzioak gero beste nodo eta adierazpenetan erabil daitezke. Mugimenduak (movej, movel…) ez dira Script-etik exekutatzen."
+"Las funciones definidas en un Script se pueden usar después en otros nodos y expresiones. movej usa a y v en rad/s² y rad/s; movel, en m/s² y m/s.": "Script batean definitutako funtzioak gero beste nodo eta adierazpenetan erabil daitezke. movej-k a eta v rad/s²-tan eta rad/s-tan hartzen ditu; movel-ek m/s²-tan eta m/s-tan."
 }
 });

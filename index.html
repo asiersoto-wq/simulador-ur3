@@ -2130,7 +2130,7 @@ I18N.load({
 "el Script lleva demasiadas instrucciones sin sleep() ni sync(): el controlador real lo pararía": "the Script runs too many instructions without sleep() or sync(): the real controller would stop it",
 "Programa detenido por halt en el Script": "Program stopped by halt in the Script",
 "El simulador entiende este URScript:": "The simulator understands this URScript:",
-"Las funciones definidas en un Script se pueden usar después en otros nodos y expresiones. Los movimientos (movej, movel…) no se ejecutan desde Script.": "Functions defined in a Script can be used later in other nodes and expressions. Moves (movej, movel…) are not executed from Script."
+"Las funciones definidas en un Script se pueden usar después en otros nodos y expresiones. movej usa a y v en rad/s² y rad/s; movel, en m/s² y m/s.": "Functions defined in a Script can be used later in other nodes and expressions. movej takes a and v in rad/s² and rad/s; movel in m/s² and m/s."
 },
 "eu": {
 "Piezas de 25 mm de alto sobre la mesa: rectángulo 50 × 30, cuadrado 40 × 40, cilindro Ø40 o anillo Ø40/Ø20, en varios colores. Sirven para probar los métodos automático y paramétrico de Cam Locate y la validación de color.": "25 mm-ko altuerako piezak mahai gainean: laukizuzena 50 × 30, karratua 40 × 40, zilindroa Ø40 edo eraztuna Ø40/Ø20, hainbat koloretan. Cam Locate-ren metodo automatikoa eta parametrikoa eta kolore-balidazioa probatzeko balio dute.",
@@ -2327,7 +2327,7 @@ I18N.load({
 "el Script lleva demasiadas instrucciones sin sleep() ni sync(): el controlador real lo pararía": "Script-ak argibide gehiegi exekutatzen ditu sleep() edo sync() gabe: benetako kontrolagailuak geldituko luke",
 "Programa detenido por halt en el Script": "Programa Script-eko halt-ek gelditu du",
 "El simulador entiende este URScript:": "Simulagailuak URScript hau ulertzen du:",
-"Las funciones definidas en un Script se pueden usar después en otros nodos y expresiones. Los movimientos (movej, movel…) no se ejecutan desde Script.": "Script batean definitutako funtzioak gero beste nodo eta adierazpenetan erabil daitezke. Mugimenduak (movej, movel…) ez dira Script-etik exekutatzen."
+"Las funciones definidas en un Script se pueden usar después en otros nodos y expresiones. movej usa a y v en rad/s² y rad/s; movel, en m/s² y m/s.": "Script batean definitutako funtzioak gero beste nodo eta adierazpenetan erabil daitezke. movej-k a eta v rad/s²-tan eta rad/s-tan hartzen ditu; movel-ek m/s²-tan eta m/s-tan."
 }
 });
 {
@@ -2573,7 +2573,7 @@ function lex(s){const T=[];let i=0;while(i<s.length){const c=s[i];if(/\s/.test(c
  if(/[0-9.]/.test(c)){let j=i;while(j<s.length&&/[0-9.eE]/.test(s[j]))j++;T.push({t:'n',v:parseFloat(s.slice(i,j))});i=j;continue}
  if(/[A-Za-z_]/.test(c)){let j=i;while(j<s.length&&/\w/.test(s[j]))j++;T.push({t:'id',v:s.slice(i,j)});i=j;continue}
  if(c==='"'||c==="'"){let j=i+1;while(j<s.length&&s[j]!==c)j++;T.push({t:'s',v:s.slice(i+1,j)});i=j+1;continue}
- if(SYM[c]){T.push({t:'op',v:SYM[c]});i++;continue}const two=s.substr(i,2);if(['==','!=','<=','>='].includes(two)){T.push({t:'op',v:two});i+=2;continue}
+ if(SYM[c]){T.push({t:'op',v:SYM[c]});i++;continue}const two=s.substr(i,2);if(['==','!=','<=','>='].includes(two)){T.push({t:'op',v:two});i+=2;continue}if(c==='='){T.push({t:'op',v:'='});i++;continue}
  if('+-*/%<>()[],'.includes(c)){T.push({t:'op',v:c});i++;continue}throw new Error('Carácter no válido en la expresión: '+c)}return T}
 function getVar(n){{const ls=V[SLOC];if(ls&&ls.length){const l=ls[ls.length-1];if(n in l.v&&!l.g.has(n))return l.v[n]}}if(n==='pieza_en_pinza')return!!S.held;if(n==='piezas_en_mesa')return S.parts.length-(S.held?1:0);if(PINB[n])return{__pin:n};{const al=aliasMap()[n];if(al)return pinGet(al)}if(n in V)return V[n];if(DRY&&okName(n))return 0;throw new Error(`Variable «${n}» no definida`)}
 function callFn(f,a){if(DRY)return 0;if(V[SFN]&&V[SFN][f])return scrCallSync(f,a);const M1={floor:Math.floor,ceil:Math.ceil,round:Math.round,sqrt:Math.sqrt,abs:Math.abs,sin:Math.sin,cos:Math.cos,tan:Math.tan,d2r:x=>x*d2r,r2d:x=>x*r2d};
@@ -2595,6 +2595,9 @@ function callFn(f,a){if(DRY)return 0;if(V[SFN]&&V[SFN][f])return scrCallSync(f,a
   if(f==='integer_to_binary_list'){const n=Math.round(num(a[0]));return[...Array(32).keys()].map(i=>!!(n>>>i&1))}if(f==='binary_list_to_integer'){if(!Array.isArray(a[0]))throw new Error('binary_list_to_integer: se esperaba una lista');return a[0].reduce((s,b,i)=>s|(truthy(b)?1<<i:0),0)}
   if(f==='get_standard_analog_out')return S.AO[num(a[0])]||0;if(f==='get_tool_analog_in')return S.TAI[num(a[0])]||0}
  throw new Error(`Función no disponible en el simulador: ${f}()`)}
+/* las poses p[...] (y lo que devuelven las funciones de pose) se marcan para que movej/movel sepan si es pose o ángulos */
+const POSEF=new Set(['get_actual_tcp_pose','get_target_tcp_pose','pose_trans','pose_inv','pose_add','pose_sub','interpolate_pose','get_forward_kin']);
+const markPose=a=>{try{Object.defineProperty(a,'__pose',{value:true})}catch{}return a};
 function evalExpr(src){const T=lex(String(src));let k=0;const is=v=>T[k]&&(T[k].t==='op'||T[k].t==='id')&&T[k].v===v,ex=v=>{if(!is(v))throw new Error(`Se esperaba «${v}» en la expresión`);k++};
  const or=()=>{let a=and();while(is('or')||is('xor')){const o=T[k++].v,b=and();a=o==='or'?truthy(a)||truthy(b):truthy(a)!==truthy(b)}return a},and=()=>{let a=not();while(is('and')){k++;const b=not();a=truthy(a)&&truthy(b)}return a},
  not=()=>{if(is('not')){k++;return!truthy(not())}return cmp()},
@@ -2606,8 +2609,8 @@ function evalExpr(src){const T=lex(String(src));let k=0;const is=v=>T[k]&&(T[k].
  list=()=>{const L=[];if(!is(']')){L.push(or());while(is(',')){k++;L.push(or())}}ex(']');return L},
  prim=()=>{const t=T[k++];if(!t)throw new Error('Expresión incompleta');if(t.t==='n'||t.t==='s')return t.v;
   if(t.t==='op'&&t.v==='('){const v=or();ex(')');return v}if(t.t==='op'&&t.v==='[')return list();
-  if(t.t==='id'){if(t.v==='True')return true;if(t.v==='False')return false;if(t.v==='p'&&is('[')){k++;return list()}
-   if(is('(')){k++;const a=[];if(!is(')')){a.push(or());while(is(',')){k++;a.push(or())}}ex(')');return callFn(t.v,a)}return getVar(t.v)}
+  if(t.t==='id'){if(t.v==='True')return true;if(t.v==='False')return false;if(t.v==='p'&&is('[')){k++;return markPose(list())}
+   if(is('(')){k++;const a=[],nm={};const arg=()=>{if(T[k]&&T[k].t==='id'&&T[k+1]&&T[k+1].t==='op'&&T[k+1].v==='='){const nn=T[k].v;k+=2;nm[nn]=or()}else a.push(or())};if(!is(')')){arg();while(is(',')){k++;arg()}}ex(')');const r=callFn(t.v,a,nm);if(POSEF.has(t.v)&&Array.isArray(r))markPose(r);return r}return getVar(t.v)}
   throw new Error('Expresión no válida')};
  const v=or();if(k<T.length)throw new Error('Sobra texto al final de la expresión');return v}
 function fmtV(v){if(Array.isArray(v))return'['+v.map(x=>typeof x==='number'?+x.toFixed(4):fmtV(x)).join(', ')+']';if(typeof v==='boolean')return v?'True':'False';if(typeof v==='number')return String(+v.toFixed(4));return String(v)}
@@ -2939,7 +2942,7 @@ function renderCmd(){const C=$('#cmd');if(sel==='vars'){C.innerHTML=`${ph('Confi
  case'if':h+=exprF('Condición','expr',n.expr)+`<label class="chk"><input type="checkbox" data-k="cc"${n.cc?' checked':''}> Comprobar la expresión continuamente</label><div class="row">${btn('addElif','+ Añadir Sino si')}${btn('addElse','+ Añadir Sino')}</div>`;break;
  case'elif':h+=exprF('Condición','expr',n.expr)+`<label class="chk"><input type="checkbox" data-k="cc"${n.cc?' checked':''}> Comprobar la expresión continuamente</label>`+'<p class="mut">Solo se evalúa si el «Si» anterior no se cumplió.</p>';break;
  case'else':h+='<p>Se ejecuta si no se cumplió ninguna condición anterior.</p>';break;
- case'script':h+=`<label class="f"><span>Código</span><textarea data-k="code" rows="6" spellcheck="false">${esc(n.code)}</textarea></label><p class="scrchk" id="scrChk">${scrChk(n.code)}</p><p class="mut">El simulador entiende este URScript: <code>def f(a): … return … end, if / elif / else, while, break, local, global, x = 3, sleep(s), sync(), set_standard_digital_out(n, True), textmsg(...), popup("..."), halt</code>. Las funciones definidas en un Script se pueden usar después en otros nodos y expresiones. Los movimientos (movej, movel…) no se ejecutan desde Script.</p>`;break;
+ case'script':h+=`<label class="f"><span>Código</span><textarea data-k="code" rows="6" spellcheck="false">${esc(n.code)}</textarea></label><p class="scrchk" id="scrChk">${scrChk(n.code)}</p><p class="mut">El simulador entiende este URScript: <code>def f(a): … return … end, if / elif / else, while, break, local, global, x = 3, sleep(s), sync(), set_standard_digital_out(n, True), textmsg(...), popup("..."), halt, movej(q o p[...], a=, v=), movel(p[...], a=, v=)</code>. Las funciones definidas en un Script se pueden usar después en otros nodos y expresiones. movej usa a y v en rad/s² y rad/s; movel, en m/s² y m/s.</p>`;break;
  case'event':h+=exprF('Cuando','expr',n.expr)+'<p>Cuando la expresión pasa a ser verdadera, se ejecuta su contenido antes de la siguiente línea del programa.</p>';break;
  case'thread':h+=fld('Nombre','name',n.name)+'<p>Se ejecuta en paralelo al programa principal y en bucle mientras el programa funciona. No puede mover el robot ni la pinza.</p>';break;
  case'switch':h+=exprF('Valor','expr',n.expr)+`<div class="row">${btn('addCase','+ Añadir caso')}${n.kids.some(k=>k.t==='default')?'':btn('addDef','+ Añadir por defecto')}</div>`;break;
@@ -3281,16 +3284,21 @@ function* scrEval(src){const m=String(src).trim().match(/^([A-Za-z_]\w*)\s*\(([\
 function* scrStmt(line){let mt;
  if((mt=line.match(/^([A-Za-z_]\w*)\s*\(([\s\S]*)\)$/))&&ufn()[mt[1]]){yield* scrEval(line);return}
  if((mt=line.match(/^sleep\((.*)\)$/))){yield{wait:num(evalExpr(mt[1]))};return}
+ if((mt=line.match(/^(movej|movel|movep)\s*\(([\s\S]*)\)$/))){const parts=scrSplit(mt[2]),pos=[],nm={};for(const p of parts){const x=p.match(/^([A-Za-z_]\w*)\s*=(?!=)\s*([\s\S]+)$/);if(x)nm[x[1]]=evalExpr(x[2]);else pos.push(evalExpr(p))}
+  const tg=pos[0];if(!Array.isArray(tg)||tg.length!==6)throw new Error(mt[1]+'(): se esperaba una pose p[x, y, z, rx, ry, rz] o una lista de 6 ángulos');
+  const isP=!!tg.__pose||/^\s*p\s*\[/.test(parts[0]),pm=p=>K.q2m(K.rv2q(p.slice(3).map(num)),p.slice(0,3).map(num));
+  if(mt[1]==='movej'){let q=tg.map(num);if(isP){const r=K.ik(pm(tg),S.q,tcpM());if(!r.ok)throw new Error('movej(): el robot no puede alcanzar esa pose');q=r.q}const v=nm.v!=null?num(nm.v)*r2d:60,a=nm.a!=null?num(nm.a)*r2d:80;yield{run:()=>moveJ(q,v,a)}}
+  else{const T=isP?pm(tg):K.fk(tg.map(num),tcpM()).tool;const v=nm.v!=null?num(nm.v):0.25,a=nm.a!=null?num(nm.a):1.2;yield{run:()=>moveL(T,v,a)}}return}
  if(/^sync\(\s*\)$/.test(line)){yield{wait:0.008};return}
  if((mt=line.match(/^set_standard_digital_out\((.*),(.*)\)$/))){S.DO[num(evalExpr(mt[1]))]=truthy(evalExpr(mt[2]));return}if((mt=line.match(/^(write_output_(?:boolean|integer|float)_register)\((.*),(.*)\)$/))){regWrite(mt[1],evalExpr(mt[2]),evalExpr(mt[3]));return}if((mt=line.match(/^set_configurable_digital_out\((.*),(.*)\)$/))){S.CO[num(evalExpr(mt[1]))]=truthy(evalExpr(mt[2]));return}if((mt=line.match(/^set_tool_digital_out\((.*),(.*)\)$/))){S.TDO[num(evalExpr(mt[1]))]=truthy(evalExpr(mt[2]));return}if((mt=line.match(/^set_standard_analog_out\((.*),(.*)\)$/))){const k=num(evalExpr(mt[1])),f=num(evalExpr(mt[2]));S.AO[k]=S.AOm[k]==='I'?4+16*f:10*f;return}
  if((mt=line.match(/^textmsg\((.*)\)$/))){const a=scrSplit(mt[1]).map(x=>fmtV(evalExpr(x)));log('Script: '+a.join(''));return}
  if((mt=line.match(/^popup\((.*?)(,.*)?\)$/))){yield{popup:fmtV(evalExpr(mt[1]))};return}
  log('Script: «'+line+'» = '+fmtV(evalExpr(line)))}
 /* llamada desde una expresión (sin esperas posibles) */
-function scrCallSync(f,a){const g=scrCallG(f,a);let r=g.next(),n=0;while(!r.done){const y=r.value;if(y.wait!=null||y.popup!=null)throw new Error(`${f}() usa sleep() o popup(): llámala como sentencia, no dentro de una expresión`);if(++n>200000)throw new Error(`${f}() no termina (¿bucle infinito?)`);r=g.next()}return r.value}
+function scrCallSync(f,a){const g=scrCallG(f,a);let r=g.next(),n=0;while(!r.done){const y=r.value;if(y.wait!=null||y.popup!=null||y.run)throw new Error(`${f}() usa sleep(), popup() o un movimiento: llámala como sentencia, no dentro de una expresión`);if(++n>200000)throw new Error(`${f}() no termina (¿bucle infinito?)`);r=g.next()}return r.value}
 async function runScript(code,ctx){let prog;try{prog=scrParse(code)}catch(e){throw new Error('Script, '+e.message)}
  const g=scrRun(prog);let r=g.next(),busy=0;
- try{while(!r.done){const y=r.value;if(y.gate){if(++busy>20000)throw new Error('el Script lleva demasiadas instrucciones sin sleep() ni sync(): el controlador real lo pararía');await gate(ctx)}else if(y.spin){await nextFrame()}else if(y.wait!=null){busy=0;await waitSec(y.wait)}else if(y.popup!=null){busy=0;const ok=await popup('Mensaje',y.popup,'msg');if(!ok)throw new Error(STOP)}r=g.next()}}
+ try{while(!r.done){const y=r.value;if(y.gate){if(++busy>20000)throw new Error('el Script lleva demasiadas instrucciones sin sleep() ni sync(): el controlador real lo pararía');await gate(ctx)}else if(y.spin){await nextFrame()}else if(y.run){busy=0;if(ctx.thread)throw new Error('Los hilos no pueden mover el robot');await y.run()}else if(y.wait!=null){busy=0;await waitSec(y.wait)}else if(y.popup!=null){busy=0;const ok=await popup('Mensaje',y.popup,'msg');if(!ok)throw new Error(STOP)}r=g.next()}}
  catch(e){if(e.message===STOP||e.halt)throw e;throw new Error('Script, '+e.message.replace(/^Script, /,''))}}
 async function execNode(n,ctx){await gate(ctx);mark(n,ctx);if(ctx.thread&&MOTION.has(n.t))throw new Error(`Los hilos no pueden mover el robot («${label(n)}»)`);
  switch(n.t){
