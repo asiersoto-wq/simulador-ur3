@@ -17,13 +17,15 @@ Simulador 3D en el navegador de un robot colaborativo UR3 con una cámara Roboti
   - **Básico:** Mover (MoveJ, MoveL y MoveP con velocidad y aceleración), Punto de paso (fijo, relativo o variable; parar o mezclar con radio; Hasta), Dirección + Hasta, Esperar, Ajustar, Mensaje, Detener, Comentario, Carpeta y Ajustar carga.
   - **Avanzado:** Bucle, SubProg, Asignación, Si / Sino si / Sino, Script, Evento, Hilo, Switch, Temporizador e Inicio.
   - **Plantillas:** Buscar, Fuerza, Paletizado, Seguimiento de cinta y Atornillado. Fuerza, Seguimiento de cinta y Atornillado no se simulan físicamente.
-  - **URCaps:** Cam Locate (localiza piezas con un error de ±2 mm) y Pinza.
-- Configuración de Cam Locate como en el asistente del URCap:
-  - Asistente de enseñanza: posición de foto y selección del objeto con un clic en la imagen.
-  - Pantalla «Probar / Modificar»: probar localización, umbral de detección (−/+), puntuación de detección, «Definir nueva posición» y «Guardar y cerrar».
-  - Cada Cam Locate crea una característica (`snapshot_1`, …). Los Move con esa característica siguen a la pieza; los que usan Base, no.
-  - Puntuación simulada: baja si cambia la distancia respecto a la enseñada, con la cámara inclinada, cerca del borde, si la pinza tapa la pieza o si hay otra pieza pegada.
-  - Instalación → Wrist Camera muestra la imagen en directo con la puntuación de cada pieza.
+  - **URCaps:** Cam Locate (localiza piezas con el error de su calibración, ±2 mm típico con UR3) y Pinza.
+- Wrist Camera y Cam Locate con el flujo del URCap de Robotiq (vídeo «Robotiq Wrist Camera - Parametric object teaching»):
+  - **Posiciones de foto y calibración** (Instalación → Wrist Camera → Posiciones de foto): cada posición de foto es una característica (`snapshot_1`, …). Paso 1: colocar la cámara (botones de movimiento tipo Freedrive, cuadrícula, poner la cámara perpendicular). Paso 2: colocar la placa de calibración apaisada y entera en la imagen y pulsar Calibrar: el robot recorre solo 27 poses de calibración y 9 de validación y muestra la precisión en un mapa de colores (±0 a ±4 mm o más; con UR3 ±2 mm típico; si es peor que ±4 mm hay que recalibrar). Definir de nuevo, Copiar (misma calibración para otra característica del plano) y Borrar. Si se cambia la inclinación de la cámara, la calibración deja de valer.
+  - **Asistente Enseñar objeto** del nodo Cam Locate: 1) seleccionar calibración (y mover el robot a la posición de foto), 2) método **Automático** (clic en la pieza) o **Paramétrico** (círculo D, anillo D/d, rectángulo l×w o cuadrado l, más la altura h desde el plano de trabajo), 3) **Configurar modelo**: validación de color ON/OFF tomando el color de una pieza de la imagen, umbral de detección −/+, Probar localización, Fijar posición de referencia y Guardar y terminar. Después, «Probar / Modificar» con «Definir nueva posición».
+  - La puntuación depende del modelo: forma distinta, medidas o altura h equivocadas (la pieza parece más grande o más pequeña) y color distinto con la validación activada la bajan. Con círculo y anillo la orientación no se conoce (0°). Opción «Ignorar la orientación del objeto». La pose queda en `object_location` y en la variable de la característica.
+  - Piezas de 25 mm con forma (rectángulo 50 × 30, cuadrado 40 × 40, cilindro Ø40, anillo Ø40/Ø20) y color (naranja, rojo, negro, plateado) en Instalación → Piezas.
+  - Cam Locate sin calibrar no se ejecuta; los programas antiguos reciben una calibración aproximada (±2 mm) y un aviso.
+  - Puntuación simulada que además baja si cambia la distancia respecto a la enseñada, con la cámara inclinada, cerca del borde, si la pinza tapa la pieza o si hay otra pieza pegada. Instalación → Wrist Camera → Cámara muestra la imagen en directo con la puntuación de cada pieza.
+- Nodo Script con un subconjunto de URScript: `def f(a, b=2):` … `return` … `end`, `if`/`elif`/`else`, `while` (con `break`/`continue`), `local`/`global`, `halt`, `sleep`, `sync`, E/S y `textmsg`/`popup`. Las funciones definidas se pueden llamar después desde otros nodos y expresiones. Comprobación de sintaxis en vivo bajo el código (por ejemplo, «falta «:» al final de…»).
 - Pestañas E/S, Registro e Instalación con el aspecto de la consola:
   - E/S: entradas y salidas configurables, digitales, analógicas y de herramienta.
   - Registro: lecturas, carga de las articulaciones (valores simulados), registro por fecha con filtros y archivo de soporte.
