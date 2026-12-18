@@ -2,25 +2,26 @@
 """Puente del control por mirada: simulador web  <->  UR3/UR3e real (o URSim).
 
 El simulador (pestaña «Mirada», opción «UR3 real») se conecta por WebSocket a ws://127.0.0.1:8780 y manda la
-velocidad cartesiana de jog que pide el alumno con la mirada. El puente se conecta al robot por RTDE (puerto 30004
-del robot; es el PC el que abre la conexión, así que no hace falta abrir puertos ni tocar el cortafuegos del PC) y
-50 veces por segundo escribe en los registros de entrada del robot:
-  input_int_register_24     latido (contador que sube en cada envío; -1 = el puente se cierra)
-  input_int_register_25     pinza (-1 sin orden, 0 abrir, 1 cerrar)
-  input_int_register_26     salida de la pinza (0 ninguna, 1-2 tool_out[0-1], 10-17 digital_out[0-7], 20-27 config_out[0-7])
-  input_double_register_24..29  velocidad [vx, vy, vz, wx, wy, wz] en la base (m/s, rad/s)
-  input_double_register_30  aceleración (m/s²)
-y lee actual_q (el simulador muestra el robot real en 3D) y output_int_register_24 (el programa del robot devuelve
-el latido: así se sabe que está en marcha).
+velocidad cartesiana de jog que pide el alumno con la mirada. El puente la pasa al robot, que ejecuta mirada.script
+dentro de un nodo Script (programa arrancado con Play en modo Local). Dos formas de conexión:
 
-En el robot corre mirada.script (siempre el mismo archivo, no depende de IPs ni ajustes) dentro de un nodo Script
-de un programa que se arranca con Play en modo Local. En cada ciclo de 0,02 s hace speedl() con la velocidad de los
-registros; si el latido no cambia en 0,25 s frena (stopl), y si no cambia en 2 s el programa termina.
+* --conexion robot (por defecto): mirada.script abre un socket hacia este ordenador (IP del PC, puerto 50010) y en
+  cada ciclo manda sus articulaciones y lee 7 números: velocidad [vx, vy, vz, wx, wy, wz] y pinza. El script lleva
+  dentro la IP del PC: hay que guardarlo con el cable ya conectado (o con --ip-pc) y volver a guardarlo si cambia.
+  Si no llega una velocidad en 0,25 s el robot hace stopl(); si el puente calla 2 s, el programa termina.
+* --conexion rtde: es el PC el que se conecta al robot (RTDE, puerto 30004), para redes o PCs que no dejan entrar
+  la conexión del robot. 50 veces por segundo escribe en los registros de entrada del robot:
+    input_int_register_24  latido (-1 = el puente se cierra)    input_int_register_25  pinza (-1, 0 abrir, 1 cerrar)
+    input_int_register_26  salida de la pinza (0 ninguna, 1-2 tool_out, 10-17 digital_out, 20-27 config_out, 99 Robotiq)
+    input_double_register_24..29  velocidad en la base         input_double_register_30  aceleración
+  y lee actual_q y output_int_register_24 (eco del latido). Frena a los 0,25 s sin latido y termina a los 2 s.
+
+Pinza: --pinza robotiq usa las funciones del URCap de Robotiq (rq_activate_and_wait, rq_open, rq_close), que solo
+existen dentro de un programa de PolyScope con ese URCap instalado; --pinza tool_out[0] etc. usa una salida digital.
 El puente también manda velocidad 0 si el navegador deja de mandar órdenes durante 0,3 s.
-
 Con el robot en modo Remoto también se puede enviar el programa desde el puente (puerto 30002, --enviar).
 
-Uso:  python puente_mirada.py --robot 192.168.0.2 [--pinza tool_out[0]] [--guardar-script mirada.script]
+Uso:  python puente_mirada.py --robot 192.168.0.2 [--pinza robotiq] [--guardar-script mirada.script]
 Necesita:  pip install websockets
 """
 import argparse, asyncio, json, math, os, re, socket, sys, time
@@ -31,7 +32,41 @@ ORIGENES = [None, 'null', 'https://asiersoto-wq.github.io', re.compile(r'http://
 VLIN_MAX, VROT_MAX = 0.25, 1.0  # topes absolutos (m/s, rad/s); se pueden bajar con --vmax/--wmax
 PERIODO = 0.02                   # envío al robot: 50 Hz
 
-SCRIPT = '''def control_mirada():
+SCRIPT_SALIDA = '''def control_mirada():
+  # Control por mirada (simulador UR3, PuenteMirada): el robot se conecta al puente en %(ip)s:%(p)d
+  textmsg("Control por mirada: conectando con %(ip)s:%(p)d")
+%(activar)s  if not socket_open("%(ip)s", %(p)d, "mirada"):
+    popup("No se puede conectar con el puente de mirada en %(ip)s:%(p)d", "Control por mirada", error=True, blocking=True)
+    halt
+  end
+  textmsg("Control por mirada: conectado")
+  pinza = -1
+  sin_datos = 0
+  while True:
+    socket_send_line(str_cat("Q", get_actual_joint_positions()), "mirada")
+    v = socket_read_ascii_float(7, "mirada", 0.25)
+    if v[0] == 7:
+      sin_datos = 0
+%(grip)s      if norm([v[1], v[2], v[3]]) > 0.0001 or norm([v[4], v[5], v[6]]) > 0.0001:
+        speedl([v[1], v[2], v[3], v[4], v[5], v[6]], %(a)s, 0.06)
+      else:
+        stopl(%(a)s)
+      end
+    else:
+      stopl(%(a)s)
+      sin_datos = sin_datos + 1
+      if sin_datos > 8:
+        textmsg("Control por mirada: el puente no responde, fin del programa")
+        socket_close("mirada")
+        halt
+      end
+    end
+  end
+end
+'''
+
+
+SCRIPT_RTDE = '''def control_mirada():
   # Control por mirada (simulador UR3, PuenteMirada). No necesita la IP del PC: el puente se conecta
   # al robot por RTDE (puerto 30004) y escribe estos registros, que este programa solo lee:
   #   input_int_register_24  latido (sube 50 veces/s; -1 = puente cerrado)
@@ -41,7 +76,7 @@ SCRIPT = '''def control_mirada():
   # El programa devuelve el latido en output_int_register_24.
   # Seguridad: frena si el latido no cambia en 0,25 s y termina si no cambia en 2 s.
   textmsg("Control por mirada: esperando al puente (PuenteMirada en el PC)")
-  write_output_integer_register(24, 0)
+%(activar)s  write_output_integer_register(24, 0)
   ultimo = read_input_integer_register(24)
   esperando = True
   t = 0
@@ -97,15 +132,7 @@ SCRIPT = '''def control_mirada():
       g = read_input_integer_register(25)
       if g >= 0 and g != pinza:
         pinza = g
-        s = read_input_integer_register(26)
-        if s >= 1 and s <= 2:
-          set_tool_digital_out(s - 1, pinza > 0)
-        elif s >= 10 and s <= 17:
-          set_standard_digital_out(s - 10, pinza > 0)
-        elif s >= 20 and s <= 27:
-          set_configurable_digital_out(s - 20, pinza > 0)
-        end
-      end
+%(grip)s      end
       if vl > 0.0001 or vr > 0.0001:
         speedl(v, a, 0.02)
       else:
@@ -120,19 +147,60 @@ end
 '''
 
 
-def script(*_):
-    """Programa URScript que corre en el robot (el mismo para todos los robots y ajustes)."""
-    return SCRIPT
+GRIP_RTDE = """        s = read_input_integer_register(26)
+        if s >= 1 and s <= 2:
+          set_tool_digital_out(s - 1, pinza > 0)
+        elif s >= 10 and s <= 17:
+          set_standard_digital_out(s - 10, pinza > 0)
+        elif s >= 20 and s <= 27:
+          set_configurable_digital_out(s - 20, pinza > 0)
+        end
+"""
+
+
+def grip_robotiq(sangria, cerrar):
+    """Pinza Robotiq (2F/Hand-E) con las funciones del URCap de Robotiq. Solo existen dentro de un programa de
+    PolyScope con el URCap instalado (no en programas enviados al puerto 30002)."""
+    i = ' ' * sangria
+    return ('%sif %s:\n%s  rq_close()\n%selse:\n%s  rq_open()\n%send\n' % (i, cerrar, i, i, i, i))
+
+
+ACTIVAR_ROBOTIQ = ('  # pinza Robotiq (URCap): se activa si hace falta (si ya está activada no hace nada)\n'
+                   '  rq_activate_and_wait()\n')
+
+
+def script_salida(ip_pc, puerto, pinza, acel):
+    """Programa del modo clásico: el robot abre un socket hacia el PC (ip_pc:puerto)."""
+    if pinza == 'robotiq':
+        grip = ('      if v[7] >= 0 and v[7] != pinza:\n        pinza = v[7]\n' + grip_robotiq(8, 'pinza > 0.5') + '      end\n')
+        activar = ACTIVAR_ROBOTIQ
+    elif pinza:
+        tipo, num = pinza.rstrip(']').split('[')
+        fn = 'set_tool_digital_out' if tipo.startswith('tool') else 'set_configurable_digital_out' if tipo.startswith('config') else 'set_standard_digital_out'
+        grip = ('      if v[7] >= 0 and v[7] != pinza:\n        pinza = v[7]\n        %s(%d, pinza > 0.5)\n      end\n' % (fn, int(num)))
+        activar = ''
+    else:
+        grip = activar = ''
+    return SCRIPT_SALIDA % {'ip': ip_pc, 'p': puerto, 'grip': grip, 'a': repr(acel), 'activar': activar}
+
+
+def script(a):
+    """Programa URScript que corre en el robot, según el modo de conexión y la pinza."""
+    if a.conexion == 'rtde':
+        if a.pinza == 'robotiq':
+            return SCRIPT_RTDE % {'grip': grip_robotiq(8, 'pinza > 0'), 'activar': ACTIVAR_ROBOTIQ}
+        return SCRIPT_RTDE % {'grip': GRIP_RTDE, 'activar': ''}
+    return script_salida(a.ip_pc or ip_hacia(a.robot), a.puerto_robot, a.pinza, a.acel)
 
 
 def ip_hacia(robot):
-    """IP de este ordenador en la red del robot (solo informativa)."""
+    """IP de este ordenador en la red del robot (127.0.0.1 si no hay ruta hasta el robot)."""
     s = socket.socket(socket.AF_INET, socket.SOCK_DGRAM)
     try:
-        s.connect((robot, R.PUERTO))
+        s.connect((robot, 30002))
         return s.getsockname()[0]
     except OSError:
-        return '?'
+        return '127.0.0.1'
     finally:
         s.close()
 
@@ -214,13 +282,61 @@ class Puente:
             await self.estado()
             await asyncio.sleep(2)
 
+    async def con_robot(self, reader, writer):
+        """Modo clásico: el programa del robot se conecta a este ordenador (puerto 50010)."""
+        if self.robot:
+            self.log('Ya hay un robot conectado; se rechaza otra conexión')
+            writer.close()
+            return
+        self.robot = True
+        self.msg = 'Robot conectado'
+        self.log('Robot conectado desde %s' % (writer.get_extra_info('peername'),))
+        await self.estado()
+        try:
+            while True:
+                linea = await asyncio.wait_for(reader.readline(), 3)
+                if not linea:
+                    break
+                linea = linea.decode('ascii', 'replace').strip()
+                if linea.startswith('Q['):
+                    try:
+                        self.q = [float(x) for x in linea[2:-1].split(',')]
+                    except ValueError:
+                        pass
+                v = self.vel if time.time() - self.vel_t < self.a.watchdog else [0.0] * 6
+                writer.write(('(%s,%d)\n' % (','.join('%.5f' % x for x in v), self.pinza)).encode())
+                await writer.drain()
+        except (asyncio.TimeoutError, ConnectionError, OSError):
+            pass
+        finally:
+            self.robot = False
+            self.q = None
+            self.msg = 'Robot desconectado'
+            self.log('Robot desconectado')
+            try:
+                writer.close()
+            except Exception:
+                pass
+            await self.estado()
+
+    def parar_robot(self):
+        """Parada inmediata desde fuera del programa (solo funciona con el robot en modo Remoto)."""
+        try:
+            with socket.create_connection((self.a.robot, 30002), 1) as s:
+                s.sendall(b'def parar_mirada():\n  stopl(2.0)\nend\n')
+        except OSError:
+            pass
+
     def enviar_programa(self):
         """Solo con el robot en modo Remoto: manda mirada.script al puerto 30002 para que se ejecute ya."""
         try:
             with socket.create_connection((self.a.robot, 30002), 3) as s:
-                s.sendall(script().encode())
+                s.sendall(script(self.a).encode())
             self.prog_err = ''
             self.log('Programa enviado al robot %s por el puerto 30002' % self.a.robot)
+            if self.a.pinza == 'robotiq':
+                self.log('Aviso: las funciones de la pinza Robotiq (URCap) no existen en un programa enviado al puerto 30002; '
+                         'con Robotiq usa un nodo Script en el robot')
             return True
         except OSError as e:
             self.prog_err = str(e)
@@ -297,7 +413,21 @@ async def serve(a, log=print, on_change=None, stop=None):
         srv_web = await websockets.serve(p.con_web, '127.0.0.1', a.puerto, origins=origins)
     except OSError as e:
         raise PuenteError('port_busy', 'No se puede abrir el puerto %d (¿hay otro puente abierto?): %s' % (a.puerto, e), port=a.puerto)
-    log('Puente de mirada: simulador en ws://127.0.0.1:%d, robot %s (RTDE, puerto %d)' % (a.puerto, a.robot, a.puerto_rtde))
+    srv_robot = None
+    if a.conexion == 'robot':
+        try:
+            srv_robot = await asyncio.start_server(p.con_robot, '0.0.0.0', a.puerto_robot)
+        except OSError as e:
+            srv_web.close()
+            raise PuenteError('port_busy', 'No se puede abrir el puerto %d (¿hay otro puente abierto?): %s' % (a.puerto_robot, e), port=a.puerto_robot)
+        p.rtde, p.msg = True, 'Esperando al robot'
+        ip = a.ip_pc or ip_hacia(a.robot)
+        log('Puente de mirada: simulador en ws://127.0.0.1:%d, robot %s; el robot se conecta a este ordenador en %s:%d'
+            % (a.puerto, a.robot, ip, a.puerto_robot))
+        if ip.startswith('127.') and not a.robot.startswith('127.'):
+            log('No se puede saber la IP de este ordenador en la red del robot %s (¿cable desconectado o IP del robot mal escrita?)' % a.robot)
+    else:
+        log('Puente de mirada: simulador en ws://127.0.0.1:%d, robot %s (RTDE, puerto %d)' % (a.puerto, a.robot, a.puerto_rtde))
     log('Velocidad máxima %.3f m/s y %.2f rad/s; el robot para si no hay órdenes en %.1f s' % (a.vmax, a.wmax, a.watchdog))
     if a.guardar_script:
         try:
@@ -307,7 +437,7 @@ async def serve(a, log=print, on_change=None, stop=None):
         except OSError as e:
             log('No se puede guardar %s: %s' % (a.guardar_script, e))
     p.cambio()
-    rob = asyncio.ensure_future(p.bucle_robot())
+    rob = asyncio.ensure_future(p.bucle_robot()) if a.conexion == 'rtde' else None
     if a.enviar:
         await asyncio.sleep(1.0)
         p.enviar_programa()
@@ -322,10 +452,15 @@ async def serve(a, log=print, on_change=None, stop=None):
         lat.cancel()
         p.vel = [0.0] * 6
         p.cerrando = True
-        try:
-            await asyncio.wait_for(rob, 2)
-        except Exception:
-            rob.cancel()
+        if rob:
+            try:
+                await asyncio.wait_for(rob, 2)
+            except Exception:
+                rob.cancel()
+        if srv_robot:
+            if p.robot:
+                p.parar_robot()
+            srv_robot.close()
         srv_web.close()
         try:
             await srv_web.wait_closed()
@@ -343,30 +478,34 @@ class PuenteError(Exception):
 def script_archivo(a=None):
     """Texto de mirada.script para un nodo Script (Archivo) del robot: en el nodo el contenido se inserta tal
     cual dentro del programa, así que hay que llamar a la función al final."""
-    return script() + 'control_mirada()\n'
+    return script(a or args([])) + 'control_mirada()\n'
 
 
 def args(argv=None):
     ap = argparse.ArgumentParser(description='Puente del control por mirada entre el simulador y un UR real o URSim')
     ap.add_argument('--robot', default='192.168.0.2', help='IP del robot (o de URSim)')
     ap.add_argument('--puerto', type=int, default=8780, help='puerto WebSocket para el simulador')
+    ap.add_argument('--conexion', choices=['robot', 'rtde'], default='robot',
+                    help='robot: el programa del robot se conecta a este ordenador (puerto --puerto-robot); '
+                         'rtde: este ordenador se conecta al robot (RTDE, puerto 30004; para redes que bloquean al robot)')
+    ap.add_argument('--puerto-robot', type=int, default=50010, help='modo robot: puerto TCP al que se conecta el robot')
+    ap.add_argument('--ip-pc', default='', help='modo robot: IP de este ordenador vista desde el robot (por defecto se detecta)')
     ap.add_argument('--puerto-rtde', type=int, default=R.PUERTO, help='puerto RTDE del robot')
     ap.add_argument('--vmax', type=float, default=0.07, help='velocidad lineal máxima, m/s (tope %.2f)' % VLIN_MAX)
     ap.add_argument('--wmax', type=float, default=0.35, help='velocidad de giro máxima, rad/s (tope %.1f)' % VROT_MAX)
     ap.add_argument('--acel', type=float, default=0.5, help='aceleración/deceleración lineal, m/s²')
     ap.add_argument('--watchdog', type=float, default=0.3, help='segundos sin órdenes del navegador antes de parar')
-    ap.add_argument('--pinza', default='', help='salida que maneja la pinza, p. ej. tool_out[0] o digital_out[2] (vacío: sin pinza)')
+    ap.add_argument('--pinza', default='', help='pinza: robotiq (URCap de Robotiq, rq_open/rq_close) o la salida que la maneja, p. ej. tool_out[0] o digital_out[2] (vacío: sin pinza)')
     ap.add_argument('--enviar', action='store_true', help='enviar el programa al puerto 30002 al arrancar (robot en modo Remoto)')
     ap.add_argument('--no-enviar', action='store_true', help=argparse.SUPPRESS)  # compatibilidad: ya es lo normal
-    ap.add_argument('--ip-pc', default='', help=argparse.SUPPRESS)              # compatibilidad: ya no hace falta
     ap.add_argument('--guardar-script', default='mirada.script', help='dónde guardar el programa URScript (vacío: no guardarlo)')
     ap.add_argument('--cualquier-origen', action='store_true', help='aceptar el simulador desde cualquier página web')
     a = ap.parse_args(argv)
     a.vmax = max(0.001, min(a.vmax, VLIN_MAX))
     a.wmax = max(0.01, min(a.wmax, VROT_MAX))
     a.acel = max(0.05, min(a.acel, 2.0))
-    if a.pinza and not re.fullmatch(r'(tool_out\[[01]\]|digital_out\[[0-7]\]|config_out\[[0-7]\])', a.pinza):
-        ap.error('--pinza tiene que ser tool_out[0-1], digital_out[0-7] o config_out[0-7]')
+    if a.pinza and not re.fullmatch(r'(robotiq|tool_out\[[01]\]|digital_out\[[0-7]\]|config_out\[[0-7]\])', a.pinza):
+        ap.error('--pinza tiene que ser robotiq, tool_out[0-1], digital_out[0-7] o config_out[0-7]')
     return a
 
 

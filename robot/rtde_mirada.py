@@ -29,6 +29,8 @@ def codigo_salida(pinza):
     """'tool_out[1]' -> 2, 'digital_out[3]' -> 13, 'config_out[0]' -> 20, '' -> 0 (sin pinza)."""
     if not pinza:
         return 0
+    if pinza == 'robotiq':
+        return 99  # pinza Robotiq: mirada.script llama a rq_open()/rq_close() del URCap
     tipo, num = pinza.rstrip(']').split('[')
     return {'tool_out': 1, 'digital_out': 10, 'config_out': 20}[tipo] + int(num)
 
