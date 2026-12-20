@@ -1,0 +1,68 @@
+# Compila la Sala del simulador (sala/sala_gui.py) como SalaSimulador.exe para Windows,
+# la prueba y la publica en la release "sala-latest":
+#   https://github.com/asiersoto-wq/simulador-ur3/releases/download/sala-latest/SalaSimulador.exe
+name: Sala del simulador (.exe para Windows)
+
+on:
+  push:
+    branches: [main]
+    paths: ['sala/**', '.github/workflows/sala-exe.yml']
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+concurrency:
+  group: sala-exe
+  cancel-in-progress: true
+
+jobs:
+  exe:
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+          architecture: x64
+
+      - name: Instalar dependencias
+        run: |
+          python -m pip install --upgrade pip
+          pip install -r sala/requirements.txt pyinstaller==6.22.3
+
+      - name: Compilar SalaSimulador.exe
+        working-directory: sala
+        run: >
+          pyinstaller --noconfirm --clean --onefile --windowed
+          --name SalaSimulador --icon sala.ico --add-data "sala.ico;."
+          --collect-all websockets
+          sala_gui.py
+
+      - name: Probar el .exe (abre la sala, entra un alumno y reserva una máquina)
+        working-directory: sala
+        shell: pwsh
+        run: |
+          $p = Start-Process -FilePath dist\SalaSimulador.exe -ArgumentList '--autotest','autotest.txt' -Wait -PassThru
+          Get-Content autotest.txt
+          if ($p.ExitCode -ne 0) { throw "La prueba del .exe falló ($($p.ExitCode))" }
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: SalaSimulador
+          path: sala/dist/SalaSimulador.exe
+
+      - name: Publicar en la release sala-latest
+        if: github.ref == 'refs/heads/main'
+        shell: bash
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          NOTES="Sala del simulador para Windows (profesor): varios alumnos a la vez en la misma célula, cada uno con su máquina reservada y su TIA Portal. No necesita Python. Instrucciones: https://github.com/${{ github.repository }}/blob/main/sala/README.md (versión compilada de ${GITHUB_SHA::7})"
+          if gh release view sala-latest >/dev/null 2>&1; then
+            gh release edit sala-latest --notes "$NOTES"
+          else
+            gh release create sala-latest --title "Sala del simulador (Windows)" --notes "$NOTES" --target "$GITHUB_SHA"
+          fi
+          gh release upload sala-latest sala/dist/SalaSimulador.exe --clobber

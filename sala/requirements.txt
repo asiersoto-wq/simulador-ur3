@@ -1,0 +1,2 @@
+# Para usar la sala con Python (el profesor no lo necesita: usa SalaSimulador.exe)
+websockets==17.4

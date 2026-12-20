@@ -331,3 +331,7 @@ Por defecto en **%IB10/%IB11**, **%IW12** (sensor de distancia analógico, 0–1
 Con Python: `python puente_plcsim.py --instancia PLC_robot --mps` (robot y estaciones) o `--solo-mps`.
 
 Protocolo (por si quieres hacer otro puente): la página manda `{"t":"hola","kind":"mps","st":[{"id":"M1","inst":"","ib":0,"qb":0,"ni":2,"nq":2}]}` y cada vez que cambian las entradas `{"t":"out","st":{"M1":[IB0,IB1]}}`; el puente contesta `{"t":"in","st":{"M1":[QB0,QB1]}}` y `{"t":"info","ok":true,"txt":"…","cpu":"RUN"}`.
+
+## Sala: acopladores PN/PN entre alumnos (v35)
+
+En la sala del aula ([../sala/README.md](../sala/README.md)) cada alumno simula su máquina con su propio PLCSIM. Un **acoplador PN/PN virtual** une dos PLC: el simulador lo manda al puente como una «estación» más del puerto 8770, con `ni`/`nq` bytes en las direcciones que el alumno elige (por defecto `%IB300`/`%QB300`). Marca **«Estaciones MPS y acopladores PN/PN de la sala»** en `PuentePLCSIM.exe` aunque tu máquina sea un robot. En la sala el puente solo recibe las estaciones que ha reservado ese alumno.

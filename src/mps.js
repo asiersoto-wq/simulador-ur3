@@ -604,9 +604,43 @@ TYPES.meas={name:'Medición',ref:'8038623',io:IO_MEAS,demo:demoMeas,ni:4,
  loadX:(s,o)=>{let u=SO.uMax;for(const e of(o.sl||[]).slice(0,6)){const[col,ins]=String(e).split(':');if(!COLS[col])continue;const w={id:wpN++,col,ins:INS[ins]?ins:null,loc:{k:'sl',s:s.id}};WP.push(w);s.sl.push({id:w.id,u});u-=2*WR}},
  card:'8 entradas, 7 salidas, 1 entrada analógica · 24 V DC · 6 bar',scl:'plcsim/Medicion_ejemplo.scl'};
 TYPES.meas.ioX=s=>`<h3>Entrada analógica</h3><table class="mp-io"><thead><tr><th class="v">Valor</th><th>PLC</th><th>Festo</th><th>Significado</th><th></th></tr></thead><tbody><tr><td class="v notr">${s.ain}</td><td><code class="notr">%IW${s.ib+2}</code></td><td class="notr"><code>AIn0</code></td><td>Sensor de distancia (salida analógica, 0–10 V = 0–27648)</td><td class="notr">${(s.ain/2764.8).toFixed(2)} V · ${Math.round(s.mh*1000)} mm</td></tr></tbody></table>`;
-function handOver(s,w){const p=TYPES[s.type].outPt(s);for(const o of ST)if(o!==s&&TYPES[o.type].accept(o,w,p))return;
+/* ---------------- sala (v35): varios alumnos, cada máquina la simula un navegador ---------------- */
+const SA=()=>window.SALA&&SALA.on?SALA:null;
+function mine(id){const S=SA();return!S||S.mine(id)}
+function own(id){const S=SA();return!S||S.owns(id)}// reservada por este alumno: solo esas van a su PLC
+// máquina a la que pertenece una pieza: la estación donde está, el robot que la lleva o '*' (suelta)
+function machOf(w){const L=w.loc;if(L.k==='held')return L.by==='C5'?'CR5':L.by;return L.s||'*'}
+const wd=w=>({id:w.id,col:w.col,ins:w.ins||null,loc:JSON.parse(JSON.stringify(w.loc))});
+function giveTo(w,op,hop){const S=SA(),m=machOf(w);if(!S||S.mine(m)||(hop||0)>3)return;w.gr=performance.now()+1500;S.send({t:'give',m,op:{...op,w:wd(w),hop:(hop||0)+1}})}
+function handOver(s,w){const p=TYPES[s.type].outPt(s);for(const o of ST)if(o!==s&&TYPES[o.type].accept(o,w,p)){giveTo(w,{k:'acc',p});return}
  // cae: al borde de la placa, o al suelo si no hay nada debajo
- const lp=[DI.bx0-0.025,DI.by,0],wp=l2w(s,lp);w.loc={k:'free',x:wp[0],y:wp[1],z:0,a:s.a};w.loc.z=supportZ(wp[0],wp[1],wp[2]+0.2,w)}
+ const lp=[DI.bx0-0.025,DI.by,0],wp=l2w(s,lp);w.loc={k:'free',x:wp[0],y:wp[1],z:0,a:s.a};w.loc.z=supportZ(wp[0],wp[1],wp[2]+0.2,w);giveTo(w,{k:'loc'})}
+// la sala manda una pieza que ha llegado a una máquina que simula este navegador
+function salaGive(o){if(!o||!o.w||typeof o.w.id!=='number')return;let w=WP.find(x=>x.id===o.w.id);
+ if(!w){w={id:o.w.id,col:COLS[o.w.col]?o.w.col:'r',ins:INS[o.w.ins]?o.w.ins:null,loc:{k:'free',x:0,y:0,z:-0.76}};WP.push(w)}else unlink(w);
+ w.gr=performance.now()+1500;const L=o.w.loc||{};
+ if(o.k==='acc'){const s=ST.find(x=>x.id===L.s);if(!(s&&Array.isArray(o.p)&&TYPES[s.type].accept(s,w,o.p))){const p=o.p||[L.x||0,L.y||0,L.z||0];dropAt(w,K.tr(p[0],p[1],p[2]))}}
+ else if(o.k==='drop'&&Array.isArray(o.M))dropAt(w,o.M);
+ else w.loc={...L};
+ giveTo(w,{k:'loc'},o.hop)}
+// quita la pieza de las listas internas de la estación donde estaba (antes de moverla)
+function unlink(w){const L=w.loc;if(L.k==='held'||!L.s)return;const s=ST.find(x=>x.id===L.s);if(!s)return;const id=w.id,f=a=>Array.isArray(a)?a.filter(b=>(b&&typeof b==='object'?b.id:b)!==id):a;
+ for(const k of['belt','b2','sl','stack'])if(s[k])s[k]=f(s[k]);if(Array.isArray(s.ch))s.ch=s.ch.map(f);for(const k of['fx','tab','grip'])if(s[k]===id)s[k]=null}
+// otro navegador ha cogido con su robot una pieza de una máquina que simula este
+function salaTake(o){const w=WP.find(x=>x.id===o.id);if(!w)return;if(w.loc.k!=='held'){const s=ST.find(x=>x.id===w.loc.s);if(s&&!TYPES[s.type].grabFrom(s,w))unlink(w)}w.loc={k:'held',by:String(o.by)};w.gr=performance.now()+1500}
+// estado de una estación para la sala (todo lo que cambia al simularla; ni la geometría ni el programa ni la configuración)
+const NOSNAP=new Set(['G','V','prog','cp','name','x','y','z','a','sup','mode','ib','qb','inst','id','n','type','force','Qm','Qplc','wIn','btnT','own','cylT','beltV','wpS']);
+function snapSt(s){const o={};for(const k in s){if(NOSNAP.has(k))continue;const v=s[k];if(typeof v==='function'||v&&v.isObject3D)continue;o[k]=v}return JSON.parse(JSON.stringify(o))}
+function applySt(s,o){if(!s||!o)return;for(const k in o)if(!NOSNAP.has(k))s[k]=o[k]}
+const piecesOf=m=>WP.filter(w=>machOf(w)===m).map(wd);
+// piezas de una máquina que simula otro navegador: se ponen como las tiene él (salvo las que acaban de pasar de una máquina a otra)
+function applyPieces(m,list){if(!Array.isArray(list))return;const now=performance.now(),ids=new Set();
+ for(const p of list){if(!p||typeof p.id!=='number')continue;ids.add(p.id);let w=WP.find(x=>x.id===p.id);
+  if(w&&(w.gr>now||mine(machOf(w))))continue;
+  if(!w){w={id:p.id,col:COLS[p.col]?p.col:'r',ins:null,loc:p.loc};WP.push(w)}w.col=COLS[p.col]?p.col:w.col;w.ins=INS[p.ins]?p.ins:null;w.loc=p.loc||{k:'free',x:0,y:0,z:-0.76}}
+ for(const w of WP.slice())if(machOf(w)===m&&!ids.has(w.id)&&!(w.gr>now))delWp(w)}
+// al entrar en la sala: fuera todas las piezas (llegan de quien simula cada máquina) y numeración propia para las nuevas
+function wipe(base,onlyBase){if(onlyBase){if(base>wpN)wpN=base;return}for(const w of WP.slice())delWp(w);for(const s of ST){for(const k of['belt','b2','sl','stack'])if(Array.isArray(s[k]))s[k]=[];if(Array.isArray(s.ch))s.ch=s.ch.map(()=>[]);for(const k of['fx','tab','grip'])if(k in s)s[k]=null}if(base)wpN=base}
 function acceptBelt(s,w,p){const l=w2l(s,p);if(Math.abs(l[1]-DI.by)<0.03&&Math.abs(l[2]-DI.bz)<0.04&&l[0]>DI.bx1-0.06&&l[0]<DI.bx1+0.05){if(s.belt.some(b=>b.x>DI.bx1-WR-0.002-2*WR))return false;
   const x=DI.bx1-WR-0.006;w.loc={k:'belt',s:s.id,x};s.belt.push({id:w.id,x});return true}return false}
 function poseBelt(s,w){const L=w.loc;if(L.k==='belt'){const b=s.belt.find(o=>o.id===w.id);return[b?b.x:L.x,DI.by,DI.bz]}return null}
@@ -653,7 +687,7 @@ function drawDist(s){const V=s.V;V.pu.position.y=DI.magY-WR+s.cyl*DI.stroke;setL
 /* ---------------- ciclo ---------------- */
 let last=0,BR=null;
 function tick(now){const t=now/1000;let dt=last?Math.min(0.1,t-last):0;last=t;
- for(const s of ST){const ty=TYPES[s.type],E=ENG.get(s.id);
+ for(const s of ST){const ty=TYPES[s.type],E=ENG.get(s.id);if(!mine(s.id)){if(!s.Qe){s.Q=Array(16).fill(0);s.Qe=Array(16).fill(0)}continue}// sala: la simula otro navegador
   // pulsos de los pulsadores del pupitre
   for(const k in s.btn)if(s.btn[k]&&s.btnT&&s.btnT[k]&&t>s.btnT[k]){s.btn[k]=0;s.btnT[k]=0}
   const n=Math.max(1,Math.ceil(dt/0.02)),h=dt/n;
@@ -674,8 +708,8 @@ function grab(by,Tw){if(Tw[10]>-0.95)return null;const p=[Tw[3],Tw[7],Tw[11]];le
  for(const w of WP){if(w.loc.k==='held'||w.loc.k==='fx')continue;const M=worldPose(w);if(!M)continue;const d=Math.hypot(M[3]-p[0],M[7]-p[1]),z=p[2]-M[11];
   if(d<0.012&&z>0.003&&z<WH+0.004&&(!best||d<best.d))best={w,d,M}}
  if(!best)return null;const w=best.w;
- if(w.loc.k!=='free'){const s=ST.find(o=>o.id===w.loc.s);if(!s||!TYPES[s.type].grabFrom(s,w))return null}
- const Mc=K.mul(best.M,K.tr(0,0,WH/2));w.loc={k:'held',by};return{id:'W'+w.id,w:2*WR,M:Mc}}
+ const from=machOf(w);if(w.loc.k!=='free'){const s=ST.find(o=>o.id===w.loc.s);if(!s||!TYPES[s.type].grabFrom(s,w))return null}
+ const Mc=K.mul(best.M,K.tr(0,0,WH/2));w.loc={k:'held',by};if(SA()&&!mine(from)){w.gr=performance.now()+1500;SA().send({t:'take',m:from,id:w.id,by})}return{id:'W'+w.id,w:2*WR,M:Mc}}
 // puntos de recogida y de entrega de cada estación para los robots: centro de la base de la pieza (sistema del mundo)
 function robotPts(s){const t=s.type,o=[],P=(k,n,l)=>o.push({k,n,p:l2w(s,[l[0],l[1],l[2]]),tilt:l[3]||0});
  const endX=DI.bx0+WR+0.003,startX=DI.bx1-WR-0.006;
@@ -700,7 +734,7 @@ function robotHelp(s){const pts=robotPts(s);if(!pts.length)return'';const mm=v=>
  return`<h3>Puntos para los robots</h3><p>Coordenadas del TCP para coger o dejar una pieza en cada punto de esta estación, en milímetros (X, Y, Z) en la base de cada robot, con la herramienta apuntando hacia abajo (UR: RX 180°, RY 0°; CR5: Rx 180°, Ry 0°). ✓ = el robot llega con la distribución actual; ✗ = fuera de su alcance (mueve los equipos en la vista general).</p>
  <table class="mp-rp"><tr><th></th><th>Punto</th>${rob.map(o=>`<th>${o.n}</th>`).join('')}</tr>${rows}</table>
  <p class="mut">Para coger: baja en vertical hasta el punto (la pinza debe quedar centrada en la pieza ±12 mm) y cierra la pinza (UR: nodo de pinza del programa; CR5: ToolDO(1, ON) o el bloque de pinza). Para dejar: abre la pinza encima del punto; la pieza entra en la cinta, en el almacén o en la rampa. Si la sueltas en otro sitio, cae sobre lo que haya debajo. Los robots no chocan con las estaciones.</p>`}
-function release(id,Mc){const w=WP.find(x=>'W'+x.id===id);if(!w)return '';return dropAt(w,K.mul(Mc,K.tr(0,0,-WH/2)))}
+function release(id,Mc){const w=WP.find(x=>'W'+x.id===id);if(!w)return '';const M=K.mul(Mc,K.tr(0,0,-WH/2)),r=dropAt(w,M);giveTo(w,{k:'drop',M});return r}
 function lost(id){const w=WP.find(x=>'W'+x.id===id);if(w&&w.loc.k==='held')delWp(w)}
 /* ---------------- cableado con los robots (Instalación > Cableado de E/S) ---------------- */
 function src(){const o=[];for(const s of ST){const io=TYPES[s.type].io;io.Q.forEach((x,i)=>{if(x)o.push([`MPS${s.n}.Q${ref(i)}`,`${s.name} · Q${ref(i)} ${x[0]}`])});io.I.forEach((x,i)=>{if(x)o.push([`MPS${s.n}.I${ref(i)}`,`${s.name} · I${ref(i)} ${x[0]}`])})}return o}
@@ -712,15 +746,16 @@ function setIn(id){const p=parseId(id);if(p&&p.k==='I')p.s.wIn[p.i]=1}
 /* ---------------- puente PLCSIM (Puente PLCSIM, puerto 8770) ---------------- */
 const BRG={on:false,ws:null,ok:false,txt:'Desconectado',cpu:'',port:8770,lastTx:'',tRe:0,tTx:0};
 function bridgeConnect(){if(BRG.ws)return;let ws;try{ws=new WebSocket('ws://127.0.0.1:'+BRG.port)}catch(e){BRG.txt='Error: '+e.message;return}BRG.ws=ws;BRG.txt='Conectando con el Puente PLCSIM…';
- ws.onopen=()=>{BRG.txt='Conectado con el puente';ws.send(JSON.stringify({t:'hola',kind:'mps',ver:1,st:ST.map(s=>({id:s.id,name:s.name,inst:s.inst,ib:s.ib,qb:s.qb,ni:TYPES[s.type].ni||2,nq:2}))}));BRG.lastTx=''};
+ ws.onopen=()=>{BRG.txt='Conectado con el puente';ws.send(JSON.stringify(helloMsg()));BRG.lastTx=''};
  ws.onmessage=e=>{let m;try{m=JSON.parse(e.data)}catch{return}if(m.t==='info'){BRG.ok=!!m.ok;BRG.txt=m.txt||'';BRG.cpu=m.cpu||''}
-  if(m.t==='in'&&m.st)for(const id in m.st){const s=ST.find(o=>o.id===id),b=m.st[id];if(!s||!Array.isArray(b))continue;for(let i=0;i<16;i++)s.Qplc[i]=(b[i>>3]>>(i&7))&1}
+  if(m.t==='in'&&m.st)for(const id in m.st){const s=ST.find(o=>o.id===id),b=m.st[id];if(!s&&Array.isArray(b)&&SA()&&SA().pnIn){SA().pnIn(id,b);continue}if(!s||!Array.isArray(b)||!own(s.id))continue;for(let i=0;i<16;i++)s.Qplc[i]=(b[i>>3]>>(i&7))&1}
   if(m.t==='err'){BRG.txt=m.txt;BRG.ok=false}};
  ws.onclose=()=>{BRG.ws=null;BRG.ok=false;if(BRG.on)BRG.txt=T('Sin puente en')+' ws://127.0.0.1:'+BRG.port+'. '+T('Abre el Puente PLCSIM y marca «Estaciones MPS».');for(const s of ST)s.Qplc.fill(0)};ws.onerror=()=>{}}
 function bridgeTick(t){if(!BRG.on){if(BRG.ws){BRG.ws.onclose=null;BRG.ws.close();BRG.ws=null;BRG.ok=false;BRG.txt='Desconectado';for(const s of ST)s.Qplc.fill(0)}return}
  if(!BRG.ws){if(t>BRG.tRe){BRG.tRe=t+3;bridgeConnect()}return}if(BRG.ws.readyState!==1)return;
- const st={};for(const s of ST){const ty=TYPES[s.type],b=Array(ty.ni||2).fill(0);for(let i=0;i<16;i++)if(s.I[i])b[i>>3]|=1<<(i&7);if(ty.inX)ty.inX(s,b);st[s.id]=b}const j=JSON.stringify(st);if(j!==BRG.lastTx||t>BRG.tTx+0.2){BRG.lastTx=j;BRG.tTx=t;BRG.ws.send(JSON.stringify({t:'out',st}))}}
-function bridgeHello(){if(BRG.ws&&BRG.ws.readyState===1)BRG.ws.send(JSON.stringify({t:'hola',kind:'mps',ver:1,st:ST.map(s=>({id:s.id,name:s.name,inst:s.inst,ib:s.ib,qb:s.qb,ni:TYPES[s.type].ni||2,nq:2}))}))}
+ const st={};if(SA()&&SA().pnIO)for(const x of SA().pnIO())st[x.id]=x.out();for(const s of ST){if(!own(s.id))continue;const ty=TYPES[s.type],b=Array(ty.ni||2).fill(0);for(let i=0;i<16;i++)if(s.I[i])b[i>>3]|=1<<(i&7);if(ty.inX)ty.inX(s,b);st[s.id]=b}const j=JSON.stringify(st);if(j!==BRG.lastTx||t>BRG.tTx+0.2){BRG.lastTx=j;BRG.tTx=t;BRG.ws.send(JSON.stringify({t:'out',st}))}}
+function helloMsg(){const X=SA()&&SA().pnIO?SA().pnIO():[];return{t:'hola',kind:'mps',ver:1,st:[...ST.filter(s=>own(s.id)).map(s=>({id:s.id,name:s.name,inst:s.inst,ib:s.ib,qb:s.qb,ni:TYPES[s.type].ni||2,nq:2})),...X.map(x=>({id:x.id,name:x.name,inst:x.inst||'',ib:x.ib,qb:x.qb,ni:x.n,nq:x.n}))]}}
+function bridgeHello(){if(BRG.ws&&BRG.ws.readyState===1)BRG.ws.send(JSON.stringify(helloMsg()))}
 /* ---------------- guardar / cargar ---------------- */
 let svT=0;
 function save(){clearTimeout(svT);svT=setTimeout(()=>{try{localStorage.setItem(LS,JSON.stringify({v:6,br:BRG.on,sel:SEL,st:ST.map(s=>({type:s.type,name:s.name,x:s.x,y:s.y,z:s.z,a:s.a,sup:s.sup,mode:s.mode,ib:s.ib,qb:s.qb,inst:s.inst,prog:s.prog,cylT:s.cylT,beltV:s.beltV,key:s.key,nextReady:s.nextReady,own:s.own||undefined,...TYPES[s.type].saveX(s)})),
@@ -970,5 +1005,5 @@ root.addEventListener('keydown',e=>{if(e.key==='Enter'&&e.target.id==='mpPw'){co
 document.addEventListener('keydown',e=>{if(UI.open&&e.key==='Escape'&&!e.target.closest('input,textarea,select'))close()});
 load();renderAll();
 function openSt(id){const i=ST.findIndex(s=>s.id===id);if(i>=0)SEL=i;openEnv()}
-return{robotPts,pwHash,DEF,tick,hit,open:openEnv,openSt,rebuild,close,grab,release,lost,src,dst,val,clearIn,setIn,ST,WP,ENG,TYPES,BRG,press,get isOpen(){return UI.open},save,DI,newStation,supportZ}})();
+return{machOf,snapSt,applySt,piecesOf,applyPieces,wipe,salaGive,salaTake,bridgeHello,get SELST(){return ST[SEL]},robotPts,pwHash,DEF,tick,hit,open:openEnv,openSt,rebuild,close,grab,release,lost,src,dst,val,clearIn,setIn,ST,WP,ENG,TYPES,BRG,press,get isOpen(){return UI.open},save,DI,newStation,supportZ}})();
 if(MPS&&window.UR3SIM){window.MPS=MPS;window.UR3SIM.MPS=MPS;if(window.UR3SIM.renderRSel)window.UR3SIM.renderRSel()}

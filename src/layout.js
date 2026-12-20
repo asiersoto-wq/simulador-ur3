@@ -79,6 +79,7 @@ root.innerHTML=`<style>${CSS}</style><header class="ov-top"><h1>Célula de robó
 <button id="ovMove" aria-pressed="false" title="Arrastra los equipos para colocarlos y ajústalos con precisión en el panel">✥ Mover equipos</button>
 <label>Paso <select id="ovSnap" aria-label="Paso del arrastre y del ajuste">${SNAPS.map((s,i)=>`<option value="${i}">${s[2]}</option>`).join('')}</select></label>
 <button id="ovFit" title="Encuadrar todos los equipos">Ver todo</button><button id="ovTop" title="Vista desde arriba, útil para alinear">Planta</button>
+<button id="ovSala" title="Varios alumnos a la vez: entra en la sala del aula y reserva una máquina">👥 Sala</button>
 <span class="sp"></span><button id="ovReset" title="Devuelve todos los equipos a su posición original">Restablecer distribución</button>
 <select id="ovLang" class="notr" aria-label="Idioma">${[['es','Castellano'],['en','English'],['eu','Euskara']].map(([k,l])=>`<option value="${k}">${l}</option>`).join('')}</select></header>
 <div class="ov-body"><canvas id="ovC"></canvas><div class="ov-lb" id="ovLb"></div><div class="ov-hint" id="ovHint"></div><aside class="ov-p" id="ovP" hidden></aside></div>`;
@@ -130,7 +131,7 @@ function renderPanel(){const P=$('#ovP'),u=sel&&uById(sel);if(!u||!ST.move){P.hi
  tr18()}
 function syncPanel(){const u=sel&&uById(sel);if(!u||$('#ovP').hidden)return;const p=getPose(u),v={x:p.x*1000,y:p.y*1000,z:(p.z-FLOOR)*1000,a:p.a*r2d};
  for(const i of $('#ovP').querySelectorAll('[data-pk]'))if(document.activeElement!==i)i.value=fmt(v[i.dataset.pk])}
-function commit(u){fixSupport(u);save();if(u.kind==='mps'||u.kind==='ur')window.MPS&&MPS.save();boxDirty=true;renderPanel()}
+function commit(u){fixSupport(u);save();if(window.SALA&&SALA.on&&SALA.teacher)SALA.pubSoon();if(u.kind==='mps'||u.kind==='ur')window.MPS&&MPS.save();boxDirty=true;renderPanel()}
 function nudge(k,d){const u=uById(sel);if(!u)return;const p=getPose(u);if(k==='a')setPose(u,{a:p.a+d*d2r});else if(k==='z')setPose(u,{z:p.z+d/1000});else setPose(u,{[k]:p[k]+d/1000});commit(u)}
 $('#ovP').addEventListener('click',e=>{const b=e.target.closest('button');if(!b||b.disabled)return;const u=uById(sel);if(!u)return;
  if(b.dataset.nd){nudge(b.dataset.nd,+b.dataset.v);return}const a=b.dataset.ov;
@@ -139,12 +140,13 @@ $('#ovP').addEventListener('change',e=>{const i=e.target.closest('[data-pk]');if
  if(k==='a')setPose(u,{a:v*d2r});else if(k==='z')setPose(u,{z:v/1000+FLOOR});else setPose(u,{[k]:v/1000});commit(u)});
 /* ---------- etiquetas ---------- */
 function anchor(u){const b=boxes().get(u.id);if(!b||b.isEmpty())return null;const c=b.getCenter(new THREE.Vector3());c.y=b.max.y+0.06;return c}
-function renderLabels(){const L=$('#ovLb');L.innerHTML=units().map(u=>`<div class="ov-l${u.id===sel&&ST.move?' sel':''}" data-u="${esc(u.id)}" title="${ST.move?'Selecciona para colocarlo':'Abrir su entorno de programación'}"><b>${esc(u.name)}</b>${u.sub?`<small>${esc(u.sub)}</small>`:`<small>${u.kind==='ur'?'PolyScope':'DobotStudio'}</small>`}</div>`).join('');tr18()}
+function renderLabels(){const L=$('#ovLb');L.innerHTML=units().map(u=>`<div class="ov-l${u.id===sel&&ST.move?' sel':''}" data-u="${esc(u.id)}" title="${ST.move?'Selecciona para colocarlo':'Abrir su entorno de programación'}"><b>${esc(u.name)}</b>${u.sub?`<small>${esc(u.sub)}</small>`:`<small>${u.kind==='ur'?'PolyScope':'DobotStudio'}</small>`}${window.SALA&&SALA.on?SALA.badge(u.kind==='mps'?[u.s.id]:u.kind==='cr5'?['CR5']:U.ROBOTS.map(r=>'R'+(r.i+1))):''}</div>`).join('');tr18()}
 function placeLabels(){const w=cv.clientWidth,h=cv.clientHeight;for(const el of $('#ovLb').children){const u=uById(el.dataset.u),a=u&&anchor(u);if(!a){el.classList.add('hid');continue}
  const v=a.project(cam);if(v.z>1||Math.abs(v.x)>1.1||Math.abs(v.y)>1.1){el.classList.add('hid');continue}el.classList.remove('hid');el.style.left=((v.x+1)/2*w)+'px';el.style.top=((1-v.y)/2*h)+'px'}}
 $('#ovLb').addEventListener('click',e=>{const el=e.target.closest('[data-u]');if(!el)return;const u=uById(el.dataset.u);if(!u)return;if(ST.move)select(u.id);else openUnit(u)});
 /* ---------- abrir el entorno de cada equipo ---------- */
-function openUnit(u,obj){close();
+function unitMach(u,obj){if(u.kind==='cr5')return'CR5';if(u.kind==='mps')return u.s.id;let r=null;for(let o=obj;o&&!r;o=o.parent)r=U.ROBOTS.find(x=>x.v&&x.v.RG===o)||null;return'R'+((r?r.i:0)+1)}
+function openUnit(u,obj){if(window.SALA&&SALA.on&&!SALA.canOpen(unitMach(u,obj))){SALA.blocked(unitMach(u,obj));return}close();
  if(u.kind==='ur'){let r=null;for(let o=obj;o&&!r;o=o.parent)r=U.ROBOTS.find(x=>x.v&&x.v.RG===o)||null;if(r)U.selectRobot(r)}
  else if(u.kind==='cr5')CR5.open();else MPS.openSt(u.s.id)}
 /* ---------- ratón: órbita, clic y arrastre ---------- */
@@ -178,12 +180,13 @@ document.addEventListener('keydown',e=>{if(root.hidden||!ST.move||!sel||e.target
  const K={ArrowRight:['x',s],ArrowLeft:['x',-s],ArrowUp:['y',s],ArrowDown:['y',-s],PageUp:['z',s],PageDown:['z',-s],q:['a',a],Q:['a',a],e:['a',-a],E:['a',-a]}[e.key];
  if(K){e.preventDefault();nudge(K[0],K[1])}else if(e.key==='Escape')select(null)});
 /* ---------- barra superior ---------- */
-function setMove(v){ST.move=v;$('#ovMove').setAttribute('aria-pressed',v);fine.visible=v;if(!v)sel=null;hint();renderPanel();renderLabels();cv.style.cursor='default'}
+function setMove(v){if(v&&window.SALA&&SALA.on&&!SALA.teacher){SALA.toast('En la sala, la distribución de la célula la pone el profesor.');return}ST.move=v;$('#ovMove').setAttribute('aria-pressed',v);fine.visible=v;if(!v)sel=null;hint();renderPanel();renderLabels();cv.style.cursor='default'}
 $('#ovMove').onclick=()=>setMove(!ST.move);
+$('#ovSala').onclick=()=>window.SALA&&SALA.panel();
 $('#ovSnap').value=ST.snap;$('#ovSnap').onchange=e=>{ST.snap=+e.target.value;save();renderPanel()};
 $('#ovFit').onclick=()=>fit(false);$('#ovTop').onclick=()=>fit(true);
-$('#ovReset').onclick=e=>{const b=e.currentTarget;if(!b.dataset.ok){b.dataset.ok=1;b.textContent=T('Pulsa otra vez para confirmar');setTimeout(()=>{delete b.dataset.ok;b.textContent=T('Restablecer distribución')},4000);return}
- delete b.dataset.ok;b.textContent=T('Restablecer distribución');for(const u of units()){const d=defPose(u);if(d){setPose(u,d);fixSupport(u)}}save();window.MPS&&MPS.save();boxDirty=true;renderPanel();renderLabels();fit(false)};
+$('#ovReset').onclick=e=>{const b=e.currentTarget;if(window.SALA&&SALA.on&&!SALA.teacher){SALA.toast('En la sala, la distribución de la célula la pone el profesor.');return}if(!b.dataset.ok){b.dataset.ok=1;b.textContent=T('Pulsa otra vez para confirmar');setTimeout(()=>{delete b.dataset.ok;b.textContent=T('Restablecer distribución')},4000);return}
+ delete b.dataset.ok;b.textContent=T('Restablecer distribución');for(const u of units()){const d=defPose(u);if(d){setPose(u,d);fixSupport(u)}}save();if(window.SALA&&SALA.on&&SALA.teacher)SALA.pubSoon();window.MPS&&MPS.save();boxDirty=true;renderPanel();renderLabels();fit(false)};
 $('#ovLang').onchange=e=>{I18N.set(e.target.value)};
 window.addEventListener('ur3lang',()=>{$('#ovLang').value=I18N.lang;hint();renderLabels();renderPanel()});
 function hint(){$('#ovHint').textContent=T(ST.move?'Arrastra un equipo para moverlo. Selecciónalo para el ajuste fino: números, flechas del teclado (Mayús ×10), RePág/AvPág para la altura y Q/E para girar. Doble clic para programarlo.':'Haz clic en un equipo para abrir su entorno de programación. Arrastra para girar la vista, botón derecho o Mayús para desplazarla y la rueda para acercar.')}
@@ -201,5 +204,6 @@ function open(){if(window.CR5&&CR5.isOpen)CR5.close();if(window.MPS&&MPS.isOpen)
 function close(){isOpen=false;root.hidden=true;selAx.visible=selBox.visible=false;if(U.renderRSel)U.renderRSel()}
 // al empezar se ve la vista general
 applyCam();open();requestAnimationFrame(()=>requestAnimationFrame(()=>fit(false)));
-return{open,close,get isOpen(){return isOpen},units,getPose,setPose,fit,select,setMove}})();
+return{open,close,get isOpen(){return isOpen},units,getPose,setPose,fit,select,setMove,unitMach,relabel:()=>{if(isOpen)renderLabels()},
+ get cr5(){return{...ST.cr5}},setCr5:o=>{Object.assign(ST.cr5,o);applyCr();save();boxDirty=true},save}})();
 if(LAYOUT){window.LAYOUT=LAYOUT;window.UR3SIM.LAYOUT=LAYOUT;if(window.UR3SIM.renderRSel)window.UR3SIM.renderRSel()}

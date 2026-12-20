@@ -2048,6 +2048,8 @@ function ui(g,st){const T=FK.tool,r=K.rvShow(K.q2rv(K.m2q(T)));[T[3]*1000,T[7]*1
  renderIO();readings(performance.now());pnLive();panelLive();
  const pi=$('#playIc');const showPause=S.running&&!S.paused&&!S.step;pi.innerHTML=showPause?'<path d="M6 4h4v16H6zM14 4h4v16h-4z"/>':'<path d="M7 4l13 8-13 8z"/>';$('#stop').disabled=!S.running}
 function stepRobot(r,now){activate(r);const dt=Math.min(0.05,(now-r.last)/1000);r.last=now;
+ // sala (v35): este brazo lo simula el navegador de otro alumno; aquí solo se dibuja con el estado que llega
+ if(window.SALA&&SALA.on&&!SALA.mine('R'+(r.i+1))){FK=K.fk(S.q,tcpM());drawRobot();r.g=camGeom();r.st=camState(r.g);return}
  if(!(S.running&&S.paused)){if(waits.length){for(const w of waits)w.left-=dt;const done=waits.filter(w=>w.left<=0);waits=waits.filter(w=>w.left>0);done.forEach(w=>w.res())}
   if(S.running){for(const k in timers)if(timers[k].run){timers[k].t+=dt;V[k]=+timers[k].t.toFixed(2)}pollEvents();ifwTick()}}
  if(mo&&!(S.running&&S.paused)){const ns=mo.until?12:1,h=dt*(S.running&&!mo.real?spdF():1)/ns;try{for(let i=0;i<ns&&mo;i++){mo.t+=h;mo.step(mo.f(mo.t));if(mo.until&&mo.until()){const rs=mo.res;mo=null;rs('until')}}}catch(e){stopMotion(e.message)}if(mo&&mo.t>=mo.T){const rs=mo.res;mo=null;rs()}}
@@ -2071,7 +2073,7 @@ function selectRobot(r){if(!r||r===UIR)return;if(PEND)endTeach(false);if(W)close
  renderTree();renderInst();renderRSel();const sp=$('#spd');sp.value=Math.round(S.speed*100);spdLbl();updPw();
  if(lastIO==='ext')$('#iomenu [data-iom="ext"]').click()}
 function addRobot2(){if(ROBOTS.length>=2)return;const r=createRobot(R2BASE);withRobot(r,()=>setQ(READY,false));orb.r=Math.max(orb.r,2.1);orb.tg.set(0.33,0.05,-0.05);save();selectRobot(r);log('Segundo brazo añadido. Haz clic en un brazo o en su nombre arriba para configurarlo.')}
-async function removeRobot2(){const r=ROBOTS[1];if(!r)return;if(!await confirmBox('Quitar robot 2','Se borran el programa y la configuración del robot 2.','Quitar'))return;
+async function removeRobot2(force){const r=ROBOTS[1];if(!r)return;if(!force&&!await confirmBox('Quitar robot 2','Se borran el programa y la configuración del robot 2.','Quitar'))return;
  withRobot(r,()=>{stopRun();if(PN.ws){PN.ws.onclose=null;PN.ws.close()}if(S.held)release()});r.heldId=null;r.heldM=null;if(UIR===r)selectRobot(ROBOTS[0]);activate(ROBOTS[0]);
  rg.remove(r.v.RG);scene.remove(r.v.frL);scene.remove(r.v.fpM);ROBOTS.pop();WIRE.list=WIRE.list.filter(w=>!w.f.startsWith('R2.')&&!w.t.startsWith('R2.'));save();renderRSel();renderInst();log('Robot 2 quitado')}
 function pickRobot(e){const b=view.getBoundingClientRect(),rc2=new THREE.Raycaster();rc2.setFromCamera(new THREE.Vector2((e.clientX-b.left)/b.width*2-1,-(e.clientY-b.top)/b.height*2+1),cam);
@@ -2263,7 +2265,14 @@ if(!SH.parts.length&&!localStorage.getItem('ur3sim.v2'))SH.parts=DEF_PARTS.map((
 buildFields();scPlace();activate(UIR);setQ(S.q||READY,false);renderTree();renderInst();renderRSel();bg();applyCam();setRT('gfx');
 log('Listo. Pulsa ▶ en la barra inferior para ejecutar el ejemplo: Cam Locate coge las tres piezas y las deja en el palé.');
 $('#langSel').value=I18N.lang;$('#langSel').onchange=e=>I18N.set(e.target.value);$('#mB').addEventListener('change',e=>{if(e.target.id==='prefLang')I18N.set(e.target.value)});I18N.start();if(I18N.lang!=='es')I18N.set(I18N.lang);
-window.UR3SIM={get DL(){return DL},camWizard:id=>{const f=find(id);if(f)openWizard(f.n)},ui:()=>activate(UIR),viewAx:()=>viewAx(),get mo(){return mo},manual:f=>manual(f),log:(m,c)=>log(m,c),I18N,scene,rg,wg,cellM,setCell,get CELL(){return{...CELL}},get ROBOTS(){return ROBOTS},selectRobot:r=>selectRobot(r),noPick:[floorM,fGrid],baseM:r=>baseM(r||CUR),gripper:c=>gripper(c),heldM:id=>{const r=ROBOTS.find(r=>r.heldId===id);return r&&r.heldM?K.mul(cellM(),r.heldM):null},renderRSel,urLinks:()=>ROBOTS.flatMap(r=>(r===CUR?LINKS:r.v&&r.v.LINKS)||[]),save:()=>save(),run:(...a)=>run(...a),setPw:v=>setPw(v),moveJ:(...a)=>moveJ(...a),moveL:(...a)=>moveL(...a),K,check,get FK(){return FK},get root(){return root},mk,urpXml,gzipBytes,zipFiles,urscript,renderTree,get LOG(){return LOG},get V(){return V},get S(){return S},palSeq,urpImport,adopt,down,ikAny,setQ,READY};
+window.UR3SIM={get DL(){return DL},camWizard:id=>{const f=find(id);if(f)openWizard(f.n)},ui:()=>activate(UIR),viewAx:()=>viewAx(),get mo(){return mo},manual:f=>manual(f),log:(m,c)=>log(m,c),I18N,scene,rg,wg,cellM,setCell,get CELL(){return{...CELL}},get ROBOTS(){return ROBOTS},selectRobot:r=>selectRobot(r),noPick:[floorM,fGrid],baseM:r=>baseM(r||CUR),gripper:c=>gripper(c),heldM:id=>{const r=ROBOTS.find(r=>r.heldId===id);return r&&r.heldM?K.mul(cellM(),r.heldM):null},renderRSel,urLinks:()=>ROBOTS.flatMap(r=>(r===CUR?LINKS:r.v&&r.v.LINKS)||[]),save:()=>save(),run:(...a)=>run(...a),setPw:v=>setPw(v),moveJ:(...a)=>moveJ(...a),moveL:(...a)=>moveL(...a),K,check,get FK(){return FK},get root(){return root},mk,urpXml,gzipBytes,zipFiles,urscript,renderTree,get LOG(){return LOG},get V(){return V},get S(){return S},palSeq,urpImport,adopt,down,ikAny,setQ,READY,
+ // sala (v35): estado de cada brazo para los demás alumnos y su aplicación en las copias
+ get UIR(){return UIR},salaSnap:i=>{const r=ROBOTS[i];if(!r)return null;return withRobot(r,()=>({q:S.q.slice(),grip:S.grip,gw:S.gw,tcpZ:S.tcpZ,tilt:S.tilt,held:S.held?{id:S.held.id,mps:S.held.mps||0,rel:Array.from(S.held.rel)}:null,
+  power:S.power,pw:S.pw,running:S.running,paused:S.paused,estop:S.estop,DO:S.DO.slice(),CO:S.CO.slice(),TDO:S.TDO.slice(),DI:S.DI.slice(),base:{...r.base}}))},
+ salaApply:(i,o)=>{const r=ROBOTS[i];if(!r||!o||!Array.isArray(o.q)||o.q.length!==6)return;withRobot(r,()=>{for(const k of['grip','gw','tcpZ','power','pw','running','paused','estop','held'])if(k in o)S[k]=o[k];
+  for(const k of['DO','CO','TDO','DI'])if(Array.isArray(o[k]))S[k]=o[k];S.q=o.q.slice();if(typeof o.tilt==='number'&&o.tilt!==S.tilt)setTilt(o.tilt);FK=K.fk(S.q,tcpM())})},
+ get parts(){return SH.parts.map(p=>p&&p[RAW]?{...p[RAW]}:{...p})},setParts:l=>{if(!Array.isArray(l))return;SH.parts=l.map(p=>({...p}));syncMeshes()},
+ addRobot2:()=>addRobot2(),removeRobot2:()=>removeRobot2(true),placeBase:(i,b)=>{const r=ROBOTS[i];if(r){r.base={...b};placeBase(r)}}};
 requestAnimationFrame(frame);
 setTimeout(gsDlg,300);
 }

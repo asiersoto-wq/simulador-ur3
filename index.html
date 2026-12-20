@@ -525,6 +525,14 @@ body.fxon .bb{visibility:hidden}
 <div class="modal" id="modal" hidden><div class="mbox" role="dialog" aria-modal="true" aria-labelledby="mT"><h4 id="mT"></h4><div class="mc"><div id="mB"></div><div class="row" id="mA"></div></div></div></div>
 <script src="https://cdn.jsdelivr.net/npm/three@0.147.0/build/three.min.js"></script>
 <script>
+/* ================= sala (v35): arranque ================= */
+// Con ?sala=IP:PUERTO la página entra en la sala del aula. Lo que se guarda en este navegador (programas, distribución,
+// estaciones…) va a un espacio aparte («sala:ur3sim.*»), para no mezclar la sala con el trabajo propio del alumno.
+(function(){let a='';try{a=new URLSearchParams(location.search).get('sala')||''}catch(e){}a=a.trim();if(!a)return;window.SALA_ADDR=a;
+ const keep=k=>k==='ur3sim.lang'||k.startsWith('ur3sim.sala.'),map=k=>typeof k==='string'&&k.startsWith('ur3sim')&&!keep(k)?'sala:'+k:k;
+ const pr=Storage.prototype,g=pr.getItem,s=pr.setItem,r=pr.removeItem;let ls=null;try{ls=window.localStorage}catch(e){}
+ pr.getItem=function(k){return g.call(this,this===ls?map(k):k)};pr.setItem=function(k,v){return s.call(this,this===ls?map(k):k,v)};pr.removeItem=function(k){return r.call(this,this===ls?map(k):k)};
+ window.SALA_RAW={get:k=>{try{return g.call(ls,k)}catch(e){return null}},set:(k,v)=>{try{s.call(ls,k,v)}catch(e){}}}})();
 const K=(()=>{
 const PI=Math.PI;
 /* UR3e (e-Series), igual que URSim 5.26: .urcontrol/urcontrol.conf.UR3 [DH], sin calibración (calibration.conf ausente) */
@@ -2328,6 +2336,163 @@ I18N.load({
 "Programa detenido por halt en el Script": "Programa Script-eko halt-ek gelditu du",
 "El simulador entiende este URScript:": "Simulagailuak URScript hau ulertzen du:",
 "Las funciones definidas en un Script se pueden usar después en otros nodos y expresiones. movej usa a y v en rad/s² y rad/s; movel, en m/s² y m/s.": "Script batean definitutako funtzioak gero beste nodo eta adierazpenetan erabil daitezke. movej-k a eta v rad/s²-tan eta rad/s-tan hartzen ditu; movel-ek m/s²-tan eta m/s-tan."
+}
+});
+/* textos de la sala (v35) */
+I18N.load({
+"en": {
+"Abrir": "Open",
+"Acopladores PN/PN": "PN/PN couplers",
+"Ahora eres el profesor de la sala.": "You are now the teacher of the room.",
+"Alumnos": "Students",
+"Cerrar": "Close",
+"Clave del profesor incorrecta": "Wrong teacher key",
+"Clave del profesor": "Teacher key",
+"Como un acoplador PN/PN de Siemens entre dos PLC: las salidas %QB de un lado llegan a las entradas %IB del otro y al revés. Cada alumno usa sus direcciones. Hace falta el Puente PLCSIM con «Estaciones MPS» marcado.": "Like a Siemens PN/PN coupler between two PLCs: the %QB outputs of one side reach the %IB inputs of the other and vice versa. Each student uses their own addresses. The PLCSIM Bridge is needed with «MPS stations» ticked.",
+"Conectado a la sala": "Connected to the room",
+"Conectado": "Connected",
+"Conectando con la sala…": "Connecting to the room…",
+"Copia a la sala lo que tienes guardado en este navegador fuera de ella (programas del UR3, del CR5 y de las estaciones). Después se vuelve a poner la distribución de la sala.": "Copies into the room what you have saved in this browser outside it (UR3, CR5 and station programs). Then the room layout is applied again.",
+"Crear": "Create",
+"Descargar la Sala del simulador (para el profesor)": "Download the Simulator room (for the teacher)",
+"Dirección de la sala no válida": "Invalid room address",
+"Dirección de la sala": "Room address",
+"Distribución publicada: todos los alumnos ven la célula como la tienes tú.": "Layout published: all students see the cell as you have it.",
+"El profesor abre la Sala del simulador (SalaSimulador.exe) en un PC del aula y os da su dirección, por ejemplo": "The teacher opens the Simulator room (SalaSimulador.exe) on a classroom PC and gives you its address, for example",
+"El profesor ha liberado": "The teacher has released",
+"Elige dos máquinas distintas.": "Choose two different machines.",
+"Entrar como profesor": "Join as teacher",
+"Entrar en la sala": "Join the room",
+"Escribe la dirección que te ha dado el profesor.": "Type the address the teacher gave you.",
+"Escribe tu nombre para que los demás sepan quién tiene cada máquina.": "Type your name so that the others know who has each machine.",
+"Esta máquina la tiene": "This machine is taken by",
+"Instrucciones": "Instructions",
+"La ves moverse, pero solo la programa quien la ha reservado.": "You see it move, but only whoever reserved it can program it.",
+"Liberar": "Release",
+"Máquinas": "Machines",
+"No hay ninguno.": "There are none.",
+"No se ha podido poner la distribución de la sala.": "The room layout could not be applied.",
+"No se puede conectar con la sala": "Cannot connect to the room",
+"Profesor": "Teacher",
+"Publicar mi distribución de la célula": "Publish my cell layout",
+"Puente PLCSIM (puerto 8770)": "PLCSIM Bridge (port 8770)",
+"Pulsa otra vez: se sustituye lo guardado en la sala": "Press again: what is saved in the room is replaced",
+"Quitar": "Remove",
+"Reintentando…": "Retrying…",
+"Reserva esta máquina en la sala para programarla.": "Reserve this machine in the room to program it.",
+"Reserva una máquina para crear un acoplador con otra.": "Reserve a machine to create a coupler with another one.",
+"Reservar": "Reserve",
+"Sala del aula": "Classroom room",
+"Sala": "Room",
+"👥 Sala": "👥 Room",
+"Varios alumnos a la vez: entra en la sala del aula y reserva una máquina": "Several students at once: join the classroom room and reserve a machine",
+"Salir de la sala": "Leave the room",
+"Se ha perdido la conexión con la sala": "The connection with the room was lost",
+"Soltar": "Release",
+"Todos pasan a ver los equipos donde los tienes tú (vista general › Mover equipos).": "Everyone sees the equipment where you have it (overview › Move equipment).",
+"Traer mis programas a la sala": "Bring my programs into the room",
+"Tu nombre": "Your name",
+"Tu trabajo": "Your work",
+"Usa Chrome o Edge y, si pregunta si la página puede acceder a dispositivos de la red local, pulsa Permitir. En la sala trabajas en un espacio aparte: tu trabajo de siempre no se toca.": "Use Chrome or Edge and, if it asks whether the page may access devices on the local network, press Allow. In the room you work in a separate space: your usual work is not touched.",
+"Varios alumnos a la vez en la misma célula: cada uno reserva una máquina (un brazo UR3, el CR5 o una estación Festo), la programa con su TIA Portal y ve moverse las de los demás.": "Several students at once in the same cell: each one reserves a machine (a UR3 arm, the CR5 or a Festo station), programs it with their TIA Portal and sees the others' machines move.",
+"Ya hay un acoplador entre esas dos máquinas.": "There is already a coupler between those two machines.",
+"a tu PLC": "to your PLC",
+"anfitrión: su navegador simula las máquinas que no ha reservado nadie.": "host: their browser simulates the machines that nobody has reserved.",
+"conectados": "connected",
+"de tu PLC": "from your PLC",
+"desconectado": "disconnected",
+"la simula tu navegador (anfitrión)": "simulated by your browser (host)",
+"la simula tu navegador": "simulated by your browser",
+"la tiene": "taken by",
+"libre": "free",
+"libre, sin reservar": "free, not reserved",
+"profesor": "teacher",
+"sin conexión": "not connected",
+"solo ver": "view only",
+"tuya": "yours",
+"tuyas": "yours",
+"tú": "you",
+"En la sala, la distribución de la célula la pone el profesor.": "In the room, the cell layout is set by the teacher.",
+"UR3 · brazo {n}": "UR3 · arm {n}",
+"Festo · *": "Festo · *",
+"brazo {n}": "arm {n}"
+},
+"eu": {
+"Abrir": "Ireki",
+"Acopladores PN/PN": "PN/PN akoplagailuak",
+"Ahora eres el profesor de la sala.": "Orain zu zara gelako irakaslea.",
+"Alumnos": "Ikasleak",
+"Cerrar": "Itxi",
+"Clave del profesor incorrecta": "Irakaslearen gakoa okerra da",
+"Clave del profesor": "Irakaslearen gakoa",
+"Como un acoplador PN/PN de Siemens entre dos PLC: las salidas %QB de un lado llegan a las entradas %IB del otro y al revés. Cada alumno usa sus direcciones. Hace falta el Puente PLCSIM con «Estaciones MPS» marcado.": "Siemensen PN/PN akoplagailu bat bezala bi PLCren artean: alde bateko %QB irteerak bestearen %IB sarreretara iristen dira, eta alderantziz. Ikasle bakoitzak bere helbideak erabiltzen ditu. PLCSIM zubia behar da, «MPS estazioak» markatuta.",
+"Conectado a la sala": "Gelara konektatuta",
+"Conectado": "Konektatuta",
+"Conectando con la sala…": "Gelarekin konektatzen…",
+"Copia a la sala lo que tienes guardado en este navegador fuera de ella (programas del UR3, del CR5 y de las estaciones). Después se vuelve a poner la distribución de la sala.": "Nabigatzaile honetan gelatik kanpo gordeta duzuna gelara kopiatzen du (UR3, CR5 eta estazioen programak). Gero gelaren banaketa berriro jartzen da.",
+"Crear": "Sortu",
+"Descargar la Sala del simulador (para el profesor)": "Deskargatu simulagailuaren gela (irakaslearentzat)",
+"Dirección de la sala no válida": "Gelaren helbidea ez da baliozkoa",
+"Dirección de la sala": "Gelaren helbidea",
+"Distribución publicada: todos los alumnos ven la célula como la tienes tú.": "Banaketa argitaratuta: ikasle guztiek zuk duzun bezala ikusten dute gelaxka.",
+"El profesor abre la Sala del simulador (SalaSimulador.exe) en un PC del aula y os da su dirección, por ejemplo": "Irakasleak simulagailuaren gela (SalaSimulador.exe) irekitzen du ikasgelako PC batean eta bere helbidea ematen dizue, adibidez",
+"El profesor ha liberado": "Irakasleak askatu du:",
+"Elige dos máquinas distintas.": "Aukeratu bi makina desberdin.",
+"Entrar como profesor": "Sartu irakasle gisa",
+"Entrar en la sala": "Sartu gelan",
+"Escribe la dirección que te ha dado el profesor.": "Idatzi irakasleak eman dizun helbidea.",
+"Escribe tu nombre para que los demás sepan quién tiene cada máquina.": "Idatzi zure izena, besteek jakin dezaten nork duen makina bakoitza.",
+"Esta máquina la tiene": "Makina hau honek du:",
+"Instrucciones": "Argibideak",
+"La ves moverse, pero solo la programa quien la ha reservado.": "Mugitzen ikusten duzu, baina erreserbatu duenak bakarrik programa dezake.",
+"Liberar": "Askatu",
+"Máquinas": "Makinak",
+"No hay ninguno.": "Ez dago bat ere.",
+"No se ha podido poner la distribución de la sala.": "Ezin izan da gelaren banaketa jarri.",
+"No se puede conectar con la sala": "Ezin da gelarekin konektatu",
+"Profesor": "Irakaslea",
+"Publicar mi distribución de la célula": "Argitaratu nire gelaxkaren banaketa",
+"Puente PLCSIM (puerto 8770)": "PLCSIM zubia (8770 ataka)",
+"Pulsa otra vez: se sustituye lo guardado en la sala": "Sakatu berriro: gelan gordetakoa ordezkatzen da",
+"Quitar": "Kendu",
+"Reintentando…": "Berriro saiatzen…",
+"Reserva esta máquina en la sala para programarla.": "Erreserbatu makina hau gelan programatzeko.",
+"Reserva una máquina para crear un acoplador con otra.": "Erreserbatu makina bat beste batekin akoplagailu bat sortzeko.",
+"Reservar": "Erreserbatu",
+"Sala del aula": "Ikasgelako gela",
+"Sala": "Gela",
+"👥 Sala": "👥 Gela",
+"Varios alumnos a la vez: entra en la sala del aula y reserva una máquina": "Ikasle batzuk aldi berean: sartu ikasgelako gelan eta erreserbatu makina bat",
+"Salir de la sala": "Irten gelatik",
+"Se ha perdido la conexión con la sala": "Gelarekiko konexioa galdu da",
+"Soltar": "Utzi",
+"Todos pasan a ver los equipos donde los tienes tú (vista general › Mover equipos).": "Denek ikusten dituzte ekipoak zuk dituzun lekuan (ikuspegi orokorra › Mugitu ekipoak).",
+"Traer mis programas a la sala": "Ekarri nire programak gelara",
+"Tu nombre": "Zure izena",
+"Tu trabajo": "Zure lana",
+"Usa Chrome o Edge y, si pregunta si la página puede acceder a dispositivos de la red local, pulsa Permitir. En la sala trabajas en un espacio aparte: tu trabajo de siempre no se toca.": "Erabili Chrome edo Edge eta, sare lokaleko gailuetara sartzeko baimena eskatzen badu, sakatu Baimendu. Gelan beste espazio batean lan egiten duzu: zure ohiko lana ez da ukitzen.",
+"Varios alumnos a la vez en la misma célula: cada uno reserva una máquina (un brazo UR3, el CR5 o una estación Festo), la programa con su TIA Portal y ve moverse las de los demás.": "Ikasle batzuk aldi berean gelaxka berean: bakoitzak makina bat erreserbatzen du (UR3 beso bat, CR5a edo Festo estazio bat), bere TIA Portalekin programatzen du eta besteenak mugitzen ikusten ditu.",
+"Ya hay un acoplador entre esas dos máquinas.": "Bada akoplagailu bat bi makina horien artean.",
+"a tu PLC": "zure PLCra",
+"anfitrión: su navegador simula las máquinas que no ha reservado nadie.": "ostalaria: bere nabigatzaileak inork erreserbatu ez dituen makinak simulatzen ditu.",
+"conectados": "konektatuta",
+"de tu PLC": "zure PLCtik",
+"desconectado": "deskonektatuta",
+"la simula tu navegador (anfitrión)": "zure nabigatzaileak simulatzen du (ostalaria)",
+"la simula tu navegador": "zure nabigatzaileak simulatzen du",
+"la tiene": "honek du:",
+"libre": "librea",
+"libre, sin reservar": "librea, erreserbatu gabe",
+"profesor": "irakaslea",
+"sin conexión": "konexiorik gabe",
+"solo ver": "ikusi bakarrik",
+"tuya": "zurea",
+"tuyas": "zureak",
+"tú": "zu",
+"En la sala, la distribución de la célula la pone el profesor.": "Gelan, gelaxkaren banaketa irakasleak jartzen du.",
+"UR3 · brazo {n}": "UR3 · {n}. besoa",
+"Festo · *": "Festo · *",
+"brazo {n}": "{n}. besoa"
 }
 });
 {
@@ -4380,6 +4545,8 @@ function ui(g,st){const T=FK.tool,r=K.rvShow(K.q2rv(K.m2q(T)));[T[3]*1000,T[7]*1
  renderIO();readings(performance.now());pnLive();panelLive();
  const pi=$('#playIc');const showPause=S.running&&!S.paused&&!S.step;pi.innerHTML=showPause?'<path d="M6 4h4v16H6zM14 4h4v16h-4z"/>':'<path d="M7 4l13 8-13 8z"/>';$('#stop').disabled=!S.running}
 function stepRobot(r,now){activate(r);const dt=Math.min(0.05,(now-r.last)/1000);r.last=now;
+ // sala (v35): este brazo lo simula el navegador de otro alumno; aquí solo se dibuja con el estado que llega
+ if(window.SALA&&SALA.on&&!SALA.mine('R'+(r.i+1))){FK=K.fk(S.q,tcpM());drawRobot();r.g=camGeom();r.st=camState(r.g);return}
  if(!(S.running&&S.paused)){if(waits.length){for(const w of waits)w.left-=dt;const done=waits.filter(w=>w.left<=0);waits=waits.filter(w=>w.left>0);done.forEach(w=>w.res())}
   if(S.running){for(const k in timers)if(timers[k].run){timers[k].t+=dt;V[k]=+timers[k].t.toFixed(2)}pollEvents();ifwTick()}}
  if(mo&&!(S.running&&S.paused)){const ns=mo.until?12:1,h=dt*(S.running&&!mo.real?spdF():1)/ns;try{for(let i=0;i<ns&&mo;i++){mo.t+=h;mo.step(mo.f(mo.t));if(mo.until&&mo.until()){const rs=mo.res;mo=null;rs('until')}}}catch(e){stopMotion(e.message)}if(mo&&mo.t>=mo.T){const rs=mo.res;mo=null;rs()}}
@@ -4403,7 +4570,7 @@ function selectRobot(r){if(!r||r===UIR)return;if(PEND)endTeach(false);if(W)close
  renderTree();renderInst();renderRSel();const sp=$('#spd');sp.value=Math.round(S.speed*100);spdLbl();updPw();
  if(lastIO==='ext')$('#iomenu [data-iom="ext"]').click()}
 function addRobot2(){if(ROBOTS.length>=2)return;const r=createRobot(R2BASE);withRobot(r,()=>setQ(READY,false));orb.r=Math.max(orb.r,2.1);orb.tg.set(0.33,0.05,-0.05);save();selectRobot(r);log('Segundo brazo añadido. Haz clic en un brazo o en su nombre arriba para configurarlo.')}
-async function removeRobot2(){const r=ROBOTS[1];if(!r)return;if(!await confirmBox('Quitar robot 2','Se borran el programa y la configuración del robot 2.','Quitar'))return;
+async function removeRobot2(force){const r=ROBOTS[1];if(!r)return;if(!force&&!await confirmBox('Quitar robot 2','Se borran el programa y la configuración del robot 2.','Quitar'))return;
  withRobot(r,()=>{stopRun();if(PN.ws){PN.ws.onclose=null;PN.ws.close()}if(S.held)release()});r.heldId=null;r.heldM=null;if(UIR===r)selectRobot(ROBOTS[0]);activate(ROBOTS[0]);
  rg.remove(r.v.RG);scene.remove(r.v.frL);scene.remove(r.v.fpM);ROBOTS.pop();WIRE.list=WIRE.list.filter(w=>!w.f.startsWith('R2.')&&!w.t.startsWith('R2.'));save();renderRSel();renderInst();log('Robot 2 quitado')}
 function pickRobot(e){const b=view.getBoundingClientRect(),rc2=new THREE.Raycaster();rc2.setFromCamera(new THREE.Vector2((e.clientX-b.left)/b.width*2-1,-(e.clientY-b.top)/b.height*2+1),cam);
@@ -4595,7 +4762,14 @@ if(!SH.parts.length&&!localStorage.getItem('ur3sim.v2'))SH.parts=DEF_PARTS.map((
 buildFields();scPlace();activate(UIR);setQ(S.q||READY,false);renderTree();renderInst();renderRSel();bg();applyCam();setRT('gfx');
 log('Listo. Pulsa ▶ en la barra inferior para ejecutar el ejemplo: Cam Locate coge las tres piezas y las deja en el palé.');
 $('#langSel').value=I18N.lang;$('#langSel').onchange=e=>I18N.set(e.target.value);$('#mB').addEventListener('change',e=>{if(e.target.id==='prefLang')I18N.set(e.target.value)});I18N.start();if(I18N.lang!=='es')I18N.set(I18N.lang);
-window.UR3SIM={get DL(){return DL},camWizard:id=>{const f=find(id);if(f)openWizard(f.n)},ui:()=>activate(UIR),viewAx:()=>viewAx(),get mo(){return mo},manual:f=>manual(f),log:(m,c)=>log(m,c),I18N,scene,rg,wg,cellM,setCell,get CELL(){return{...CELL}},get ROBOTS(){return ROBOTS},selectRobot:r=>selectRobot(r),noPick:[floorM,fGrid],baseM:r=>baseM(r||CUR),gripper:c=>gripper(c),heldM:id=>{const r=ROBOTS.find(r=>r.heldId===id);return r&&r.heldM?K.mul(cellM(),r.heldM):null},renderRSel,urLinks:()=>ROBOTS.flatMap(r=>(r===CUR?LINKS:r.v&&r.v.LINKS)||[]),save:()=>save(),run:(...a)=>run(...a),setPw:v=>setPw(v),moveJ:(...a)=>moveJ(...a),moveL:(...a)=>moveL(...a),K,check,get FK(){return FK},get root(){return root},mk,urpXml,gzipBytes,zipFiles,urscript,renderTree,get LOG(){return LOG},get V(){return V},get S(){return S},palSeq,urpImport,adopt,down,ikAny,setQ,READY};
+window.UR3SIM={get DL(){return DL},camWizard:id=>{const f=find(id);if(f)openWizard(f.n)},ui:()=>activate(UIR),viewAx:()=>viewAx(),get mo(){return mo},manual:f=>manual(f),log:(m,c)=>log(m,c),I18N,scene,rg,wg,cellM,setCell,get CELL(){return{...CELL}},get ROBOTS(){return ROBOTS},selectRobot:r=>selectRobot(r),noPick:[floorM,fGrid],baseM:r=>baseM(r||CUR),gripper:c=>gripper(c),heldM:id=>{const r=ROBOTS.find(r=>r.heldId===id);return r&&r.heldM?K.mul(cellM(),r.heldM):null},renderRSel,urLinks:()=>ROBOTS.flatMap(r=>(r===CUR?LINKS:r.v&&r.v.LINKS)||[]),save:()=>save(),run:(...a)=>run(...a),setPw:v=>setPw(v),moveJ:(...a)=>moveJ(...a),moveL:(...a)=>moveL(...a),K,check,get FK(){return FK},get root(){return root},mk,urpXml,gzipBytes,zipFiles,urscript,renderTree,get LOG(){return LOG},get V(){return V},get S(){return S},palSeq,urpImport,adopt,down,ikAny,setQ,READY,
+ // sala (v35): estado de cada brazo para los demás alumnos y su aplicación en las copias
+ get UIR(){return UIR},salaSnap:i=>{const r=ROBOTS[i];if(!r)return null;return withRobot(r,()=>({q:S.q.slice(),grip:S.grip,gw:S.gw,tcpZ:S.tcpZ,tilt:S.tilt,held:S.held?{id:S.held.id,mps:S.held.mps||0,rel:Array.from(S.held.rel)}:null,
+  power:S.power,pw:S.pw,running:S.running,paused:S.paused,estop:S.estop,DO:S.DO.slice(),CO:S.CO.slice(),TDO:S.TDO.slice(),DI:S.DI.slice(),base:{...r.base}}))},
+ salaApply:(i,o)=>{const r=ROBOTS[i];if(!r||!o||!Array.isArray(o.q)||o.q.length!==6)return;withRobot(r,()=>{for(const k of['grip','gw','tcpZ','power','pw','running','paused','estop','held'])if(k in o)S[k]=o[k];
+  for(const k of['DO','CO','TDO','DI'])if(Array.isArray(o[k]))S[k]=o[k];S.q=o.q.slice();if(typeof o.tilt==='number'&&o.tilt!==S.tilt)setTilt(o.tilt);FK=K.fk(S.q,tcpM())})},
+ get parts(){return SH.parts.map(p=>p&&p[RAW]?{...p[RAW]}:{...p})},setParts:l=>{if(!Array.isArray(l))return;SH.parts=l.map(p=>({...p}));syncMeshes()},
+ addRobot2:()=>addRobot2(),removeRobot2:()=>removeRobot2(true),placeBase:(i,b)=>{const r=ROBOTS[i];if(r){r.base={...b};placeBase(r)}}};
 requestAnimationFrame(frame);
 setTimeout(gsDlg,300);
 }
@@ -5162,6 +5336,8 @@ async function runProg(dbg){if(RUN.on){if(RUN.paused&&!RUN.dbg){if(ST.alarms.len
 /* ---------- bucle (lo llama el bucle de dibujo del simulador) ---------- */
 let last=performance.now(),urChk=0,urPrev=1,pPrev=null,qPrev=null,qdPrev=[0,0,0,0,0,0];
 function tick(now){const dt=Math.min(0.05,(now-last)/1000);last=now;
+ // sala (v35): el CR5 lo simula el navegador de otro alumno; aquí solo se dibuja
+ if(window.SALA&&SALA.on&&!SALA.mine('CR5')){draw();if(open)render3();return}
  if(now-urChk>100){urChk=now;const u=urClear(fk(ST.q));if(ST.en&&u<0&&urPrev>=0&&!busyQ()&&!jog)alarm('Colisión: un robot UR ha chocado con el CR5');urPrev=u}
  if(!qPaused()){for(const w of sleepW)w.left-=dt;for(let i=sleepW.length-1;i>=0;i--)if(sleepW[i].left<=0)sleepW.splice(i,1)[0].res()}
  safeTick();remTick();thermTick(dt);if(BACK)backTick(dt);else{execTick(dt);jogTick(dt)}if(busyQ()||jog)histTick();if(dt>0){const qd=qPrev?ST.q.map((v,i)=>(v-qPrev[i])/dt):[0,0,0,0,0,0];ST.qd=qd;ST.qdd=qd.map((v,i)=>(v-qdPrev[i])/dt);qdPrev=qd;qPrev=ST.q.slice();const pp=K.pos(fk(ST.q)[6]);ST.vtcp=pPrev?0.8*(ST.vtcp||0)+0.2*Math.hypot(pp[0]-pPrev[0],pp[1]-pPrev[1],pp[2]-pPrev[2])*1000/dt:0;pPrev=pp}
@@ -6086,7 +6262,10 @@ function openEnv(){if(open)return;open=true;root.hidden=false;CG.updateMatrixWor
 function close(){open=false;root.hidden=true;$('#crMenu').hidden=true;closeDlg()}
 function hit(e,cam,el){const b=el.getBoundingClientRect(),rc=new THREE.Raycaster();rc.setFromCamera(new THREE.Vector2((e.clientX-b.left)/b.width*2-1,-(e.clientY-b.top)/b.height*2+1),cam);return rc.intersectObjects(hitObjs(),true)[0]||null}
 draw();renderTop();renderJog();
-return{heldM,baseW,gripSet,tick,open:openEnv,close,hit,src,dst,val,clearIn,setIn,DSP,get isOpen(){return open},ST,RUN,fk,ik,m2p,p2m,curPose,runProg,stopAll,LUA,BL,show,COM,get QN(){return QU.length+ACT.length},setDrag,dyn,thr,TRAYS,dashRun,SAF,TH,acode,robotMode,openSet,get BACK(){return BACK},CG,BASE}})();
+const SNAPK=['q','en','estop','grip','gw','held','cubes','DO','TDO','DI','alarms'];
+function salaSnap(){const o={};for(const k of SNAPK)o[k]=ST[k];return JSON.parse(JSON.stringify(o))}
+function salaApply(o){if(!o||!Array.isArray(o.q)||o.q.length!==6)return;for(const k of SNAPK)if(k in o)ST[k]=o[k]}
+return{salaSnap,salaApply,heldM,baseW,gripSet,tick,open:openEnv,close,hit,src,dst,val,clearIn,setIn,DSP,get isOpen(){return open},ST,RUN,fk,ik,m2p,p2m,curPose,runProg,stopAll,LUA,BL,show,COM,get QN(){return QU.length+ACT.length},setDrag,dyn,thr,TRAYS,dashRun,SAF,TH,acode,robotMode,openSet,get BACK(){return BACK},CG,BASE}})();
 if(CR5&&window.UR3SIM){window.CR5=CR5;window.UR3SIM.CR5=CR5;if(window.UR3SIM.renderRSel)window.UR3SIM.renderRSel()}
 /* ================= GRAFCET (IEC 60848): motor de ejecución y editor gráfico (v24) ================= */
 // Cada estación MPS se programa con uno o varios grafcets que evolucionan en paralelo (G1, G2…).
@@ -6966,9 +7145,43 @@ TYPES.meas={name:'Medición',ref:'8038623',io:IO_MEAS,demo:demoMeas,ni:4,
  loadX:(s,o)=>{let u=SO.uMax;for(const e of(o.sl||[]).slice(0,6)){const[col,ins]=String(e).split(':');if(!COLS[col])continue;const w={id:wpN++,col,ins:INS[ins]?ins:null,loc:{k:'sl',s:s.id}};WP.push(w);s.sl.push({id:w.id,u});u-=2*WR}},
  card:'8 entradas, 7 salidas, 1 entrada analógica · 24 V DC · 6 bar',scl:'plcsim/Medicion_ejemplo.scl'};
 TYPES.meas.ioX=s=>`<h3>Entrada analógica</h3><table class="mp-io"><thead><tr><th class="v">Valor</th><th>PLC</th><th>Festo</th><th>Significado</th><th></th></tr></thead><tbody><tr><td class="v notr">${s.ain}</td><td><code class="notr">%IW${s.ib+2}</code></td><td class="notr"><code>AIn0</code></td><td>Sensor de distancia (salida analógica, 0–10 V = 0–27648)</td><td class="notr">${(s.ain/2764.8).toFixed(2)} V · ${Math.round(s.mh*1000)} mm</td></tr></tbody></table>`;
-function handOver(s,w){const p=TYPES[s.type].outPt(s);for(const o of ST)if(o!==s&&TYPES[o.type].accept(o,w,p))return;
+/* ---------------- sala (v35): varios alumnos, cada máquina la simula un navegador ---------------- */
+const SA=()=>window.SALA&&SALA.on?SALA:null;
+function mine(id){const S=SA();return!S||S.mine(id)}
+function own(id){const S=SA();return!S||S.owns(id)}// reservada por este alumno: solo esas van a su PLC
+// máquina a la que pertenece una pieza: la estación donde está, el robot que la lleva o '*' (suelta)
+function machOf(w){const L=w.loc;if(L.k==='held')return L.by==='C5'?'CR5':L.by;return L.s||'*'}
+const wd=w=>({id:w.id,col:w.col,ins:w.ins||null,loc:JSON.parse(JSON.stringify(w.loc))});
+function giveTo(w,op,hop){const S=SA(),m=machOf(w);if(!S||S.mine(m)||(hop||0)>3)return;w.gr=performance.now()+1500;S.send({t:'give',m,op:{...op,w:wd(w),hop:(hop||0)+1}})}
+function handOver(s,w){const p=TYPES[s.type].outPt(s);for(const o of ST)if(o!==s&&TYPES[o.type].accept(o,w,p)){giveTo(w,{k:'acc',p});return}
  // cae: al borde de la placa, o al suelo si no hay nada debajo
- const lp=[DI.bx0-0.025,DI.by,0],wp=l2w(s,lp);w.loc={k:'free',x:wp[0],y:wp[1],z:0,a:s.a};w.loc.z=supportZ(wp[0],wp[1],wp[2]+0.2,w)}
+ const lp=[DI.bx0-0.025,DI.by,0],wp=l2w(s,lp);w.loc={k:'free',x:wp[0],y:wp[1],z:0,a:s.a};w.loc.z=supportZ(wp[0],wp[1],wp[2]+0.2,w);giveTo(w,{k:'loc'})}
+// la sala manda una pieza que ha llegado a una máquina que simula este navegador
+function salaGive(o){if(!o||!o.w||typeof o.w.id!=='number')return;let w=WP.find(x=>x.id===o.w.id);
+ if(!w){w={id:o.w.id,col:COLS[o.w.col]?o.w.col:'r',ins:INS[o.w.ins]?o.w.ins:null,loc:{k:'free',x:0,y:0,z:-0.76}};WP.push(w)}else unlink(w);
+ w.gr=performance.now()+1500;const L=o.w.loc||{};
+ if(o.k==='acc'){const s=ST.find(x=>x.id===L.s);if(!(s&&Array.isArray(o.p)&&TYPES[s.type].accept(s,w,o.p))){const p=o.p||[L.x||0,L.y||0,L.z||0];dropAt(w,K.tr(p[0],p[1],p[2]))}}
+ else if(o.k==='drop'&&Array.isArray(o.M))dropAt(w,o.M);
+ else w.loc={...L};
+ giveTo(w,{k:'loc'},o.hop)}
+// quita la pieza de las listas internas de la estación donde estaba (antes de moverla)
+function unlink(w){const L=w.loc;if(L.k==='held'||!L.s)return;const s=ST.find(x=>x.id===L.s);if(!s)return;const id=w.id,f=a=>Array.isArray(a)?a.filter(b=>(b&&typeof b==='object'?b.id:b)!==id):a;
+ for(const k of['belt','b2','sl','stack'])if(s[k])s[k]=f(s[k]);if(Array.isArray(s.ch))s.ch=s.ch.map(f);for(const k of['fx','tab','grip'])if(s[k]===id)s[k]=null}
+// otro navegador ha cogido con su robot una pieza de una máquina que simula este
+function salaTake(o){const w=WP.find(x=>x.id===o.id);if(!w)return;if(w.loc.k!=='held'){const s=ST.find(x=>x.id===w.loc.s);if(s&&!TYPES[s.type].grabFrom(s,w))unlink(w)}w.loc={k:'held',by:String(o.by)};w.gr=performance.now()+1500}
+// estado de una estación para la sala (todo lo que cambia al simularla; ni la geometría ni el programa ni la configuración)
+const NOSNAP=new Set(['G','V','prog','cp','name','x','y','z','a','sup','mode','ib','qb','inst','id','n','type','force','Qm','Qplc','wIn','btnT','own','cylT','beltV','wpS']);
+function snapSt(s){const o={};for(const k in s){if(NOSNAP.has(k))continue;const v=s[k];if(typeof v==='function'||v&&v.isObject3D)continue;o[k]=v}return JSON.parse(JSON.stringify(o))}
+function applySt(s,o){if(!s||!o)return;for(const k in o)if(!NOSNAP.has(k))s[k]=o[k]}
+const piecesOf=m=>WP.filter(w=>machOf(w)===m).map(wd);
+// piezas de una máquina que simula otro navegador: se ponen como las tiene él (salvo las que acaban de pasar de una máquina a otra)
+function applyPieces(m,list){if(!Array.isArray(list))return;const now=performance.now(),ids=new Set();
+ for(const p of list){if(!p||typeof p.id!=='number')continue;ids.add(p.id);let w=WP.find(x=>x.id===p.id);
+  if(w&&(w.gr>now||mine(machOf(w))))continue;
+  if(!w){w={id:p.id,col:COLS[p.col]?p.col:'r',ins:null,loc:p.loc};WP.push(w)}w.col=COLS[p.col]?p.col:w.col;w.ins=INS[p.ins]?p.ins:null;w.loc=p.loc||{k:'free',x:0,y:0,z:-0.76}}
+ for(const w of WP.slice())if(machOf(w)===m&&!ids.has(w.id)&&!(w.gr>now))delWp(w)}
+// al entrar en la sala: fuera todas las piezas (llegan de quien simula cada máquina) y numeración propia para las nuevas
+function wipe(base,onlyBase){if(onlyBase){if(base>wpN)wpN=base;return}for(const w of WP.slice())delWp(w);for(const s of ST){for(const k of['belt','b2','sl','stack'])if(Array.isArray(s[k]))s[k]=[];if(Array.isArray(s.ch))s.ch=s.ch.map(()=>[]);for(const k of['fx','tab','grip'])if(k in s)s[k]=null}if(base)wpN=base}
 function acceptBelt(s,w,p){const l=w2l(s,p);if(Math.abs(l[1]-DI.by)<0.03&&Math.abs(l[2]-DI.bz)<0.04&&l[0]>DI.bx1-0.06&&l[0]<DI.bx1+0.05){if(s.belt.some(b=>b.x>DI.bx1-WR-0.002-2*WR))return false;
   const x=DI.bx1-WR-0.006;w.loc={k:'belt',s:s.id,x};s.belt.push({id:w.id,x});return true}return false}
 function poseBelt(s,w){const L=w.loc;if(L.k==='belt'){const b=s.belt.find(o=>o.id===w.id);return[b?b.x:L.x,DI.by,DI.bz]}return null}
@@ -7015,7 +7228,7 @@ function drawDist(s){const V=s.V;V.pu.position.y=DI.magY-WR+s.cyl*DI.stroke;setL
 /* ---------------- ciclo ---------------- */
 let last=0,BR=null;
 function tick(now){const t=now/1000;let dt=last?Math.min(0.1,t-last):0;last=t;
- for(const s of ST){const ty=TYPES[s.type],E=ENG.get(s.id);
+ for(const s of ST){const ty=TYPES[s.type],E=ENG.get(s.id);if(!mine(s.id)){if(!s.Qe){s.Q=Array(16).fill(0);s.Qe=Array(16).fill(0)}continue}// sala: la simula otro navegador
   // pulsos de los pulsadores del pupitre
   for(const k in s.btn)if(s.btn[k]&&s.btnT&&s.btnT[k]&&t>s.btnT[k]){s.btn[k]=0;s.btnT[k]=0}
   const n=Math.max(1,Math.ceil(dt/0.02)),h=dt/n;
@@ -7036,8 +7249,8 @@ function grab(by,Tw){if(Tw[10]>-0.95)return null;const p=[Tw[3],Tw[7],Tw[11]];le
  for(const w of WP){if(w.loc.k==='held'||w.loc.k==='fx')continue;const M=worldPose(w);if(!M)continue;const d=Math.hypot(M[3]-p[0],M[7]-p[1]),z=p[2]-M[11];
   if(d<0.012&&z>0.003&&z<WH+0.004&&(!best||d<best.d))best={w,d,M}}
  if(!best)return null;const w=best.w;
- if(w.loc.k!=='free'){const s=ST.find(o=>o.id===w.loc.s);if(!s||!TYPES[s.type].grabFrom(s,w))return null}
- const Mc=K.mul(best.M,K.tr(0,0,WH/2));w.loc={k:'held',by};return{id:'W'+w.id,w:2*WR,M:Mc}}
+ const from=machOf(w);if(w.loc.k!=='free'){const s=ST.find(o=>o.id===w.loc.s);if(!s||!TYPES[s.type].grabFrom(s,w))return null}
+ const Mc=K.mul(best.M,K.tr(0,0,WH/2));w.loc={k:'held',by};if(SA()&&!mine(from)){w.gr=performance.now()+1500;SA().send({t:'take',m:from,id:w.id,by})}return{id:'W'+w.id,w:2*WR,M:Mc}}
 // puntos de recogida y de entrega de cada estación para los robots: centro de la base de la pieza (sistema del mundo)
 function robotPts(s){const t=s.type,o=[],P=(k,n,l)=>o.push({k,n,p:l2w(s,[l[0],l[1],l[2]]),tilt:l[3]||0});
  const endX=DI.bx0+WR+0.003,startX=DI.bx1-WR-0.006;
@@ -7062,7 +7275,7 @@ function robotHelp(s){const pts=robotPts(s);if(!pts.length)return'';const mm=v=>
  return`<h3>Puntos para los robots</h3><p>Coordenadas del TCP para coger o dejar una pieza en cada punto de esta estación, en milímetros (X, Y, Z) en la base de cada robot, con la herramienta apuntando hacia abajo (UR: RX 180°, RY 0°; CR5: Rx 180°, Ry 0°). ✓ = el robot llega con la distribución actual; ✗ = fuera de su alcance (mueve los equipos en la vista general).</p>
  <table class="mp-rp"><tr><th></th><th>Punto</th>${rob.map(o=>`<th>${o.n}</th>`).join('')}</tr>${rows}</table>
  <p class="mut">Para coger: baja en vertical hasta el punto (la pinza debe quedar centrada en la pieza ±12 mm) y cierra la pinza (UR: nodo de pinza del programa; CR5: ToolDO(1, ON) o el bloque de pinza). Para dejar: abre la pinza encima del punto; la pieza entra en la cinta, en el almacén o en la rampa. Si la sueltas en otro sitio, cae sobre lo que haya debajo. Los robots no chocan con las estaciones.</p>`}
-function release(id,Mc){const w=WP.find(x=>'W'+x.id===id);if(!w)return '';return dropAt(w,K.mul(Mc,K.tr(0,0,-WH/2)))}
+function release(id,Mc){const w=WP.find(x=>'W'+x.id===id);if(!w)return '';const M=K.mul(Mc,K.tr(0,0,-WH/2)),r=dropAt(w,M);giveTo(w,{k:'drop',M});return r}
 function lost(id){const w=WP.find(x=>'W'+x.id===id);if(w&&w.loc.k==='held')delWp(w)}
 /* ---------------- cableado con los robots (Instalación > Cableado de E/S) ---------------- */
 function src(){const o=[];for(const s of ST){const io=TYPES[s.type].io;io.Q.forEach((x,i)=>{if(x)o.push([`MPS${s.n}.Q${ref(i)}`,`${s.name} · Q${ref(i)} ${x[0]}`])});io.I.forEach((x,i)=>{if(x)o.push([`MPS${s.n}.I${ref(i)}`,`${s.name} · I${ref(i)} ${x[0]}`])})}return o}
@@ -7074,15 +7287,16 @@ function setIn(id){const p=parseId(id);if(p&&p.k==='I')p.s.wIn[p.i]=1}
 /* ---------------- puente PLCSIM (Puente PLCSIM, puerto 8770) ---------------- */
 const BRG={on:false,ws:null,ok:false,txt:'Desconectado',cpu:'',port:8770,lastTx:'',tRe:0,tTx:0};
 function bridgeConnect(){if(BRG.ws)return;let ws;try{ws=new WebSocket('ws://127.0.0.1:'+BRG.port)}catch(e){BRG.txt='Error: '+e.message;return}BRG.ws=ws;BRG.txt='Conectando con el Puente PLCSIM…';
- ws.onopen=()=>{BRG.txt='Conectado con el puente';ws.send(JSON.stringify({t:'hola',kind:'mps',ver:1,st:ST.map(s=>({id:s.id,name:s.name,inst:s.inst,ib:s.ib,qb:s.qb,ni:TYPES[s.type].ni||2,nq:2}))}));BRG.lastTx=''};
+ ws.onopen=()=>{BRG.txt='Conectado con el puente';ws.send(JSON.stringify(helloMsg()));BRG.lastTx=''};
  ws.onmessage=e=>{let m;try{m=JSON.parse(e.data)}catch{return}if(m.t==='info'){BRG.ok=!!m.ok;BRG.txt=m.txt||'';BRG.cpu=m.cpu||''}
-  if(m.t==='in'&&m.st)for(const id in m.st){const s=ST.find(o=>o.id===id),b=m.st[id];if(!s||!Array.isArray(b))continue;for(let i=0;i<16;i++)s.Qplc[i]=(b[i>>3]>>(i&7))&1}
+  if(m.t==='in'&&m.st)for(const id in m.st){const s=ST.find(o=>o.id===id),b=m.st[id];if(!s&&Array.isArray(b)&&SA()&&SA().pnIn){SA().pnIn(id,b);continue}if(!s||!Array.isArray(b)||!own(s.id))continue;for(let i=0;i<16;i++)s.Qplc[i]=(b[i>>3]>>(i&7))&1}
   if(m.t==='err'){BRG.txt=m.txt;BRG.ok=false}};
  ws.onclose=()=>{BRG.ws=null;BRG.ok=false;if(BRG.on)BRG.txt=T('Sin puente en')+' ws://127.0.0.1:'+BRG.port+'. '+T('Abre el Puente PLCSIM y marca «Estaciones MPS».');for(const s of ST)s.Qplc.fill(0)};ws.onerror=()=>{}}
 function bridgeTick(t){if(!BRG.on){if(BRG.ws){BRG.ws.onclose=null;BRG.ws.close();BRG.ws=null;BRG.ok=false;BRG.txt='Desconectado';for(const s of ST)s.Qplc.fill(0)}return}
  if(!BRG.ws){if(t>BRG.tRe){BRG.tRe=t+3;bridgeConnect()}return}if(BRG.ws.readyState!==1)return;
- const st={};for(const s of ST){const ty=TYPES[s.type],b=Array(ty.ni||2).fill(0);for(let i=0;i<16;i++)if(s.I[i])b[i>>3]|=1<<(i&7);if(ty.inX)ty.inX(s,b);st[s.id]=b}const j=JSON.stringify(st);if(j!==BRG.lastTx||t>BRG.tTx+0.2){BRG.lastTx=j;BRG.tTx=t;BRG.ws.send(JSON.stringify({t:'out',st}))}}
-function bridgeHello(){if(BRG.ws&&BRG.ws.readyState===1)BRG.ws.send(JSON.stringify({t:'hola',kind:'mps',ver:1,st:ST.map(s=>({id:s.id,name:s.name,inst:s.inst,ib:s.ib,qb:s.qb,ni:TYPES[s.type].ni||2,nq:2}))}))}
+ const st={};if(SA()&&SA().pnIO)for(const x of SA().pnIO())st[x.id]=x.out();for(const s of ST){if(!own(s.id))continue;const ty=TYPES[s.type],b=Array(ty.ni||2).fill(0);for(let i=0;i<16;i++)if(s.I[i])b[i>>3]|=1<<(i&7);if(ty.inX)ty.inX(s,b);st[s.id]=b}const j=JSON.stringify(st);if(j!==BRG.lastTx||t>BRG.tTx+0.2){BRG.lastTx=j;BRG.tTx=t;BRG.ws.send(JSON.stringify({t:'out',st}))}}
+function helloMsg(){const X=SA()&&SA().pnIO?SA().pnIO():[];return{t:'hola',kind:'mps',ver:1,st:[...ST.filter(s=>own(s.id)).map(s=>({id:s.id,name:s.name,inst:s.inst,ib:s.ib,qb:s.qb,ni:TYPES[s.type].ni||2,nq:2})),...X.map(x=>({id:x.id,name:x.name,inst:x.inst||'',ib:x.ib,qb:x.qb,ni:x.n,nq:x.n}))]}}
+function bridgeHello(){if(BRG.ws&&BRG.ws.readyState===1)BRG.ws.send(JSON.stringify(helloMsg()))}
 /* ---------------- guardar / cargar ---------------- */
 let svT=0;
 function save(){clearTimeout(svT);svT=setTimeout(()=>{try{localStorage.setItem(LS,JSON.stringify({v:6,br:BRG.on,sel:SEL,st:ST.map(s=>({type:s.type,name:s.name,x:s.x,y:s.y,z:s.z,a:s.a,sup:s.sup,mode:s.mode,ib:s.ib,qb:s.qb,inst:s.inst,prog:s.prog,cylT:s.cylT,beltV:s.beltV,key:s.key,nextReady:s.nextReady,own:s.own||undefined,...TYPES[s.type].saveX(s)})),
@@ -7332,7 +7546,7 @@ root.addEventListener('keydown',e=>{if(e.key==='Enter'&&e.target.id==='mpPw'){co
 document.addEventListener('keydown',e=>{if(UI.open&&e.key==='Escape'&&!e.target.closest('input,textarea,select'))close()});
 load();renderAll();
 function openSt(id){const i=ST.findIndex(s=>s.id===id);if(i>=0)SEL=i;openEnv()}
-return{robotPts,pwHash,DEF,tick,hit,open:openEnv,openSt,rebuild,close,grab,release,lost,src,dst,val,clearIn,setIn,ST,WP,ENG,TYPES,BRG,press,get isOpen(){return UI.open},save,DI,newStation,supportZ}})();
+return{machOf,snapSt,applySt,piecesOf,applyPieces,wipe,salaGive,salaTake,bridgeHello,get SELST(){return ST[SEL]},robotPts,pwHash,DEF,tick,hit,open:openEnv,openSt,rebuild,close,grab,release,lost,src,dst,val,clearIn,setIn,ST,WP,ENG,TYPES,BRG,press,get isOpen(){return UI.open},save,DI,newStation,supportZ}})();
 if(MPS&&window.UR3SIM){window.MPS=MPS;window.UR3SIM.MPS=MPS;if(window.UR3SIM.renderRSel)window.UR3SIM.renderRSel()}
 /* ================= vista general (v25): todos los equipos en 3D, abrir su entorno, arrastrar y ajuste fino ================= */
 // Coordenadas: las del mundo (suelo de la nave), con el mismo origen y ejes que la base del robot 1 en su sitio original.
@@ -7415,6 +7629,7 @@ root.innerHTML=`<style>${CSS}</style><header class="ov-top"><h1>Célula de robó
 <button id="ovMove" aria-pressed="false" title="Arrastra los equipos para colocarlos y ajústalos con precisión en el panel">✥ Mover equipos</button>
 <label>Paso <select id="ovSnap" aria-label="Paso del arrastre y del ajuste">${SNAPS.map((s,i)=>`<option value="${i}">${s[2]}</option>`).join('')}</select></label>
 <button id="ovFit" title="Encuadrar todos los equipos">Ver todo</button><button id="ovTop" title="Vista desde arriba, útil para alinear">Planta</button>
+<button id="ovSala" title="Varios alumnos a la vez: entra en la sala del aula y reserva una máquina">👥 Sala</button>
 <span class="sp"></span><button id="ovReset" title="Devuelve todos los equipos a su posición original">Restablecer distribución</button>
 <select id="ovLang" class="notr" aria-label="Idioma">${[['es','Castellano'],['en','English'],['eu','Euskara']].map(([k,l])=>`<option value="${k}">${l}</option>`).join('')}</select></header>
 <div class="ov-body"><canvas id="ovC"></canvas><div class="ov-lb" id="ovLb"></div><div class="ov-hint" id="ovHint"></div><aside class="ov-p" id="ovP" hidden></aside></div>`;
@@ -7466,7 +7681,7 @@ function renderPanel(){const P=$('#ovP'),u=sel&&uById(sel);if(!u||!ST.move){P.hi
  tr18()}
 function syncPanel(){const u=sel&&uById(sel);if(!u||$('#ovP').hidden)return;const p=getPose(u),v={x:p.x*1000,y:p.y*1000,z:(p.z-FLOOR)*1000,a:p.a*r2d};
  for(const i of $('#ovP').querySelectorAll('[data-pk]'))if(document.activeElement!==i)i.value=fmt(v[i.dataset.pk])}
-function commit(u){fixSupport(u);save();if(u.kind==='mps'||u.kind==='ur')window.MPS&&MPS.save();boxDirty=true;renderPanel()}
+function commit(u){fixSupport(u);save();if(window.SALA&&SALA.on&&SALA.teacher)SALA.pubSoon();if(u.kind==='mps'||u.kind==='ur')window.MPS&&MPS.save();boxDirty=true;renderPanel()}
 function nudge(k,d){const u=uById(sel);if(!u)return;const p=getPose(u);if(k==='a')setPose(u,{a:p.a+d*d2r});else if(k==='z')setPose(u,{z:p.z+d/1000});else setPose(u,{[k]:p[k]+d/1000});commit(u)}
 $('#ovP').addEventListener('click',e=>{const b=e.target.closest('button');if(!b||b.disabled)return;const u=uById(sel);if(!u)return;
  if(b.dataset.nd){nudge(b.dataset.nd,+b.dataset.v);return}const a=b.dataset.ov;
@@ -7475,12 +7690,13 @@ $('#ovP').addEventListener('change',e=>{const i=e.target.closest('[data-pk]');if
  if(k==='a')setPose(u,{a:v*d2r});else if(k==='z')setPose(u,{z:v/1000+FLOOR});else setPose(u,{[k]:v/1000});commit(u)});
 /* ---------- etiquetas ---------- */
 function anchor(u){const b=boxes().get(u.id);if(!b||b.isEmpty())return null;const c=b.getCenter(new THREE.Vector3());c.y=b.max.y+0.06;return c}
-function renderLabels(){const L=$('#ovLb');L.innerHTML=units().map(u=>`<div class="ov-l${u.id===sel&&ST.move?' sel':''}" data-u="${esc(u.id)}" title="${ST.move?'Selecciona para colocarlo':'Abrir su entorno de programación'}"><b>${esc(u.name)}</b>${u.sub?`<small>${esc(u.sub)}</small>`:`<small>${u.kind==='ur'?'PolyScope':'DobotStudio'}</small>`}</div>`).join('');tr18()}
+function renderLabels(){const L=$('#ovLb');L.innerHTML=units().map(u=>`<div class="ov-l${u.id===sel&&ST.move?' sel':''}" data-u="${esc(u.id)}" title="${ST.move?'Selecciona para colocarlo':'Abrir su entorno de programación'}"><b>${esc(u.name)}</b>${u.sub?`<small>${esc(u.sub)}</small>`:`<small>${u.kind==='ur'?'PolyScope':'DobotStudio'}</small>`}${window.SALA&&SALA.on?SALA.badge(u.kind==='mps'?[u.s.id]:u.kind==='cr5'?['CR5']:U.ROBOTS.map(r=>'R'+(r.i+1))):''}</div>`).join('');tr18()}
 function placeLabels(){const w=cv.clientWidth,h=cv.clientHeight;for(const el of $('#ovLb').children){const u=uById(el.dataset.u),a=u&&anchor(u);if(!a){el.classList.add('hid');continue}
  const v=a.project(cam);if(v.z>1||Math.abs(v.x)>1.1||Math.abs(v.y)>1.1){el.classList.add('hid');continue}el.classList.remove('hid');el.style.left=((v.x+1)/2*w)+'px';el.style.top=((1-v.y)/2*h)+'px'}}
 $('#ovLb').addEventListener('click',e=>{const el=e.target.closest('[data-u]');if(!el)return;const u=uById(el.dataset.u);if(!u)return;if(ST.move)select(u.id);else openUnit(u)});
 /* ---------- abrir el entorno de cada equipo ---------- */
-function openUnit(u,obj){close();
+function unitMach(u,obj){if(u.kind==='cr5')return'CR5';if(u.kind==='mps')return u.s.id;let r=null;for(let o=obj;o&&!r;o=o.parent)r=U.ROBOTS.find(x=>x.v&&x.v.RG===o)||null;return'R'+((r?r.i:0)+1)}
+function openUnit(u,obj){if(window.SALA&&SALA.on&&!SALA.canOpen(unitMach(u,obj))){SALA.blocked(unitMach(u,obj));return}close();
  if(u.kind==='ur'){let r=null;for(let o=obj;o&&!r;o=o.parent)r=U.ROBOTS.find(x=>x.v&&x.v.RG===o)||null;if(r)U.selectRobot(r)}
  else if(u.kind==='cr5')CR5.open();else MPS.openSt(u.s.id)}
 /* ---------- ratón: órbita, clic y arrastre ---------- */
@@ -7514,12 +7730,13 @@ document.addEventListener('keydown',e=>{if(root.hidden||!ST.move||!sel||e.target
  const K={ArrowRight:['x',s],ArrowLeft:['x',-s],ArrowUp:['y',s],ArrowDown:['y',-s],PageUp:['z',s],PageDown:['z',-s],q:['a',a],Q:['a',a],e:['a',-a],E:['a',-a]}[e.key];
  if(K){e.preventDefault();nudge(K[0],K[1])}else if(e.key==='Escape')select(null)});
 /* ---------- barra superior ---------- */
-function setMove(v){ST.move=v;$('#ovMove').setAttribute('aria-pressed',v);fine.visible=v;if(!v)sel=null;hint();renderPanel();renderLabels();cv.style.cursor='default'}
+function setMove(v){if(v&&window.SALA&&SALA.on&&!SALA.teacher){SALA.toast('En la sala, la distribución de la célula la pone el profesor.');return}ST.move=v;$('#ovMove').setAttribute('aria-pressed',v);fine.visible=v;if(!v)sel=null;hint();renderPanel();renderLabels();cv.style.cursor='default'}
 $('#ovMove').onclick=()=>setMove(!ST.move);
+$('#ovSala').onclick=()=>window.SALA&&SALA.panel();
 $('#ovSnap').value=ST.snap;$('#ovSnap').onchange=e=>{ST.snap=+e.target.value;save();renderPanel()};
 $('#ovFit').onclick=()=>fit(false);$('#ovTop').onclick=()=>fit(true);
-$('#ovReset').onclick=e=>{const b=e.currentTarget;if(!b.dataset.ok){b.dataset.ok=1;b.textContent=T('Pulsa otra vez para confirmar');setTimeout(()=>{delete b.dataset.ok;b.textContent=T('Restablecer distribución')},4000);return}
- delete b.dataset.ok;b.textContent=T('Restablecer distribución');for(const u of units()){const d=defPose(u);if(d){setPose(u,d);fixSupport(u)}}save();window.MPS&&MPS.save();boxDirty=true;renderPanel();renderLabels();fit(false)};
+$('#ovReset').onclick=e=>{const b=e.currentTarget;if(window.SALA&&SALA.on&&!SALA.teacher){SALA.toast('En la sala, la distribución de la célula la pone el profesor.');return}if(!b.dataset.ok){b.dataset.ok=1;b.textContent=T('Pulsa otra vez para confirmar');setTimeout(()=>{delete b.dataset.ok;b.textContent=T('Restablecer distribución')},4000);return}
+ delete b.dataset.ok;b.textContent=T('Restablecer distribución');for(const u of units()){const d=defPose(u);if(d){setPose(u,d);fixSupport(u)}}save();if(window.SALA&&SALA.on&&SALA.teacher)SALA.pubSoon();window.MPS&&MPS.save();boxDirty=true;renderPanel();renderLabels();fit(false)};
 $('#ovLang').onchange=e=>{I18N.set(e.target.value)};
 window.addEventListener('ur3lang',()=>{$('#ovLang').value=I18N.lang;hint();renderLabels();renderPanel()});
 function hint(){$('#ovHint').textContent=T(ST.move?'Arrastra un equipo para moverlo. Selecciónalo para el ajuste fino: números, flechas del teclado (Mayús ×10), RePág/AvPág para la altura y Q/E para girar. Doble clic para programarlo.':'Haz clic en un equipo para abrir su entorno de programación. Arrastra para girar la vista, botón derecho o Mayús para desplazarla y la rueda para acercar.')}
@@ -7537,7 +7754,8 @@ function open(){if(window.CR5&&CR5.isOpen)CR5.close();if(window.MPS&&MPS.isOpen)
 function close(){isOpen=false;root.hidden=true;selAx.visible=selBox.visible=false;if(U.renderRSel)U.renderRSel()}
 // al empezar se ve la vista general
 applyCam();open();requestAnimationFrame(()=>requestAnimationFrame(()=>fit(false)));
-return{open,close,get isOpen(){return isOpen},units,getPose,setPose,fit,select,setMove}})();
+return{open,close,get isOpen(){return isOpen},units,getPose,setPose,fit,select,setMove,unitMach,relabel:()=>{if(isOpen)renderLabels()},
+ get cr5(){return{...ST.cr5}},setCr5:o=>{Object.assign(ST.cr5,o);applyCr();save();boxDirty=true},save}})();
 if(LAYOUT){window.LAYOUT=LAYOUT;window.UR3SIM.LAYOUT=LAYOUT;if(window.UR3SIM.renderRSel)window.UR3SIM.renderRSel()}
 /* ================= Control por mirada (alumnos con movilidad reducida) ================= */
 // La webcam sigue la cara con MediaPipe Face Landmarker (se descarga del CDN la primera vez; la imagen se procesa solo en
@@ -7794,4 +8012,203 @@ const GAZE=(()=>{
   else{showBoard(false);if(G.cal)endCal(false);$g('gzP').hidden=true;stopCam()}}
  build();camBtns();addEventListener('ur3lang',()=>{if(G.board)renderBoard()});
  return{toggle,showBoard,get state(){return G},get cfg(){return C},_fire:fire,_result:onResult}})();
+/* ================= sala (v35): varios alumnos a la vez en la misma célula ================= */
+// El profesor abre la Sala del simulador (sala/SalaSimulador.exe) en un PC del aula. Cada alumno entra con ?sala=IP:PUERTO,
+// reserva una o varias máquinas (brazos UR3, CR5, estaciones Festo MPS) y la sala las bloquea para los demás.
+// Cada máquina la simula el navegador de quien la tiene reservada (con su TIA Portal/PLCSIM por el Puente PLCSIM);
+// los demás reciben su estado ~20 veces por segundo y la dibujan. Las que no tiene nadie las simula el anfitrión
+// (el profesor, o si no hay profesor el primero que entró). Las piezas pasan de una máquina a otra con mensajes
+// give/take a quien simula la máquina de destino. Acopladores PN/PN virtuales: los bytes %QB del PLC de una máquina
+// llegan a los %IB del PLC de la otra (por el puerto 8770 del Puente PLCSIM, como una estación más).
+const SALA=(()=>{
+const U=window.UR3SIM;if(!U||!U.scene)return null;
+const $=s=>document.querySelector(s),T=s=>typeof I18N!=='undefined'?I18N.tr(s):s;
+const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const RAW=window.SALA_RAW||{get:k=>{try{return localStorage.getItem(k)}catch{return null}},set:(k,v)=>{try{localStorage.setItem(k,v)}catch{}}};
+const ADDR=window.SALA_ADDR||'';
+const ss=(k,v)=>{try{if(v===undefined)return sessionStorage.getItem(k);sessionStorage.setItem(k,v)}catch{return null}};
+let token=ss('ur3sim.sala.token');if(!token){token='t'+Math.random().toString(36).slice(2,10)+Date.now().toString(36);ss('ur3sim.sala.token',token)}
+const ST={on:!!ADDR,ws:null,ok:false,me:0,host:0,teacher:false,maq:{},clients:[],links:[],world:null,ready:false,txt:'',tRe:0,tries:0,
+ last:{},lastT:{},plcQ:{},peer:{},pnLast:{},pnT:{},mineKey:'',name:RAW.get('ur3sim.sala.nombre')||'',key:ss('ur3sim.sala.clave')||''};
+let pncfg={};try{pncfg=JSON.parse(RAW.get('ur3sim.sala.pn')||'{}')||{}}catch{}
+const savePn=()=>RAW.set('ur3sim.sala.pn',JSON.stringify(pncfg));
+
+/* ---------- quién simula qué ---------- */
+function mine(m){if(!ST.on)return true;if(!ST.ready)return false;const o=ST.maq[m];return!!o&&o.sim===ST.me}
+function owns(m){if(!ST.on)return true;const o=ST.maq[m];return!!o&&o.owner===ST.me}
+function canOpen(m){return!ST.on||(ST.ok&&ST.ready&&(ST.teacher||owns(m)))}
+const mname=m=>ST.maq[m]?T(ST.maq[m].name):m;
+function who(m){const o=ST.maq[m];if(!o)return'';if(o.owner===ST.me)return T('tuya');if(o.owner)return o.oname+(o.away?' ('+T('desconectado')+')':'');if(o.away)return o.oname;return T('libre')}
+function blocked(m){const o=ST.maq[m];if(!ST.ok||!ST.ready)toast(T('Conectando con la sala…'));else if(o&&o.owner&&o.owner!==ST.me)toast(T('Esta máquina la tiene')+' '+o.oname+'. '+T('La ves moverse, pero solo la programa quien la ha reservado.'));
+ else{toast(T('Reserva esta máquina en la sala para programarla.'));panel()}}
+function badge(ids){if(!ST.on)return'';return'<small class="sala-b notr">'+ids.filter(m=>ST.maq[m]).map(m=>{const o=ST.maq[m],c=o.owner===ST.me?'me':o.owner?'oc':'li';
+ return`<span class="${c}">${ids.length>1?esc(T(mname(m).replace(/^UR3 · /,'')))+': ':''}${o.owner===ST.me?'✔ ':o.owner?'🔒 ':''}${esc(who(m))}</span>`}).join(' ')+'</small>'}
+
+/* ---------- distribución de la célula (la publica el profesor) ---------- */
+const MP=()=>window.MPS,LY=()=>window.LAYOUT;
+function machines(){const o=[];U.ROBOTS.forEach((r,i)=>o.push(['R'+(i+1),U.ROBOTS.length>1?'UR3 · brazo '+(i+1):'UR3','ur']));if(window.CR5&&CR5.CG)o.push(['CR5','Dobot CR5','cr5']);
+ if(MP())for(const s of MP().ST)o.push([s.id,'Festo · '+s.name,'mps']);return o}
+function makeWorld(){return{v:1,cell:{...U.CELL},robots:U.ROBOTS.map(r=>({...r.base})),cr5:LY()?LY().cr5:null,
+ st:MP()?MP().ST.map(s=>({type:s.type,name:s.name,x:s.x,y:s.y,z:s.z,a:s.a,sup:s.sup,ib:s.ib,qb:s.qb})):[],m:machines()}}
+const near=(a,b,k)=>a&&b&&k.every(x=>Math.abs((a[x]||0)-(b[x]||0))<1e-4);
+function applyWorld(w){if(!w)return true;const M=MP();
+ // otras estaciones (tipo u orden): se reescribe lo guardado de la sala y se recarga la página una vez
+ const types=(w.st||[]).map(s=>s.type).join(),have=M?M.ST.map(s=>s.type).join():'';
+ if(M&&types!==have){const n=+(ss('ur3sim.sala.rl')||0);if(n>2){toast(T('No se ha podido poner la distribución de la sala.'));return false}ss('ur3sim.sala.rl',String(n+1));
+  let old=null;try{old=JSON.parse(localStorage.getItem('ur3sim.mps')||'null')}catch{}old=old&&Array.isArray(old.st)?old:{v:6,st:[]};
+  const st=w.st.map((d,i)=>{const o=old.st[i],b=o&&o.type===d.type?{...o}:{type:d.type,mode:'graf',ib:d.ib||0,qb:d.qb||0};delete b.wp;delete b.ch;delete b.sl;return{...b,name:d.name,x:d.x,y:d.y,z:d.z,a:d.a,sup:d.sup}});
+  try{localStorage.setItem('ur3sim.mps',JSON.stringify({...old,v:old.v||6,st,free:[]}));localStorage.setItem('ur3sim.layout',JSON.stringify({v:2,ur:w.cell,cr5:w.cr5,snap:3}))}catch{}
+  location.reload();return false}
+ ss('ur3sim.sala.rl','0');
+ if(w.cell&&!near(w.cell,U.CELL,['x','y','z','a']))U.setCell(w.cell);
+ const R=w.robots||[];if(R.length>U.ROBOTS.length&&U.addRobot2)U.addRobot2();if(R.length<U.ROBOTS.length&&R.length>=1&&U.removeRobot2)U.removeRobot2();
+ R.forEach((b,i)=>{const r=U.ROBOTS[i];if(r&&!near(b,r.base,['x','y','a']))U.placeBase(i,b)});
+ if(w.cr5&&LY()&&!near(w.cr5,LY().cr5,['x','y','z','a']))LY().setCr5(w.cr5);
+ if(M)(w.st||[]).forEach((d,i)=>{const s=M.ST[i];if(!s)return;s.name=d.name;if(s.sup!==d.sup){Object.assign(s,{x:d.x,y:d.y,z:d.z,a:d.a,sup:d.sup});M.rebuild(s)}
+  else if(!near(d,s,['x','y','z','a'])){Object.assign(s,{x:d.x,y:d.y,z:d.z,a:d.a});if(s.G){s.G.position.set(s.x,s.y,s.z);s.G.rotation.z=s.a}}});
+ if(M)M.save();if(LY()){LY().save();LY().relabel()}return true}
+function publish(quiet){send({t:'mundo',world:makeWorld()});if(!quiet)toast(T('Distribución publicada: todos los alumnos ven la célula como la tienes tú.'))}
+let pubT=0;function pubSoon(){clearTimeout(pubT);pubT=setTimeout(()=>publish(true),400)}
+
+/* ---------- estado de cada máquina ---------- */
+function snap(m){const M=MP();if(m==='*')return{wp:M?M.piecesOf('*'):[]};
+ if(/^R\d$/.test(m)){const i=+m.slice(1)-1;return{r:U.salaSnap(i),parts:i===0?U.parts:undefined,wp:M?M.piecesOf(m):[]}}
+ if(m==='CR5')return window.CR5?{c:CR5.salaSnap(),wp:M?M.piecesOf(m):[]}:null;
+ const s=M&&M.ST.find(x=>x.id===m);return s?{st:M.snapSt(s),wp:M.piecesOf(m)}:null}
+function apply(m,o){if(!o||mine(m))return;const M=MP();
+ if(/^R\d$/.test(m)){const i=+m.slice(1)-1;U.salaApply(i,o.r);if(i===0&&o.parts)U.setParts(o.parts)}
+ else if(m==='CR5'){if(window.CR5)CR5.salaApply(o.c)}
+ else if(m!=='*'&&M){const s=M.ST.find(x=>x.id===m);if(s)M.applySt(s,o.st)}
+ if(M)M.applyPieces(m,o.wp)}
+
+/* ---------- acopladores PN/PN virtuales ---------- */
+// cada extremo que simula este navegador es una «estación» más del puerto 8770 del Puente PLCSIM:
+// entradas %IB = bytes que manda el otro extremo, salidas %QB = bytes que se le mandan
+function sides(){const o=[];for(const l of ST.links)for(const sd of['a','b'])if(owns(l[sd])||(mine(l[sd])&&!ST.maq[l[sd]].owner))o.push({l,sd,id:l.id+sd});return o}
+function cfg(id){if(!pncfg[id]){const used=Object.values(pncfg);let b=300;while(used.some(c=>c.ib===b||c.qb===b))b+=Math.max(8,ST.links.reduce((m,l)=>Math.max(m,l.n),8));pncfg[id]={ib:b,qb:b};savePn()}return pncfg[id]}
+function pnIO(){if(!ST.on||!ST.ok)return[];return sides().map(({l,sd,id})=>{const c=cfg(id),other=l[sd==='a'?'b':'a'];return{id,name:'PN/PN '+mname(l[sd])+' ⇄ '+mname(other),ib:c.ib,qb:c.qb,n:l.n,
+ out:()=>{const b=(ST.peer[id]||[]).slice(0,l.n);while(b.length<l.n)b.push(0);return b}}})}
+function pnIn(id,b){ST.plcQ[id]=b.map(x=>x&255)}
+function pnTick(now){for(const{l,sd,id}of sides()){const b=(ST.plcQ[id]||[]).slice(0,l.n),j=b.join();if(j!==ST.pnLast[id]||now>(ST.pnT[id]||0)+250){ST.pnLast[id]=j;ST.pnT[id]=now;send({t:'pn',id:l.id,side:sd,b})}}}
+function needBridge(){const M=MP();if(!M)return;if(sides().length&&!M.BRG.on){M.BRG.on=true;M.save()}M.bridgeHello()}
+
+/* ---------- conexión ---------- */
+function send(m){if(ST.ws&&ST.ws.readyState===1)ST.ws.send(typeof m==='string'?m:JSON.stringify(m))}
+function url(){return/^wss?:\/\//.test(ADDR)?ADDR:'ws://'+ADDR}
+function connect(){if(ST.ws||!ST.on)return;let ws;try{ws=new WebSocket(url())}catch(e){ST.txt=T('Dirección de la sala no válida')+': '+e.message;refresh();return}
+ ST.ws=ws;ST.txt=T('Conectando con la sala…');refresh();
+ ws.onopen=()=>{ST.tries=0;send({t:'hola',name:ST.name||'',token,key:ST.key||undefined,ver:1})};
+ ws.onmessage=e=>{let m;try{m=JSON.parse(e.data)}catch{return}onMsg(m)};
+ ws.onclose=()=>{ST.ws=null;const was=ST.ok;ST.ok=false;ST.tries++;ST.txt=(was?T('Se ha perdido la conexión con la sala'):T('No se puede conectar con la sala'))+' ('+url()+'). '+T('Reintentando…');refresh()};ws.onerror=()=>{}}
+function onMsg(m){
+ if(m.t==='bien'){ST.ok=true;ST.me=m.me;ST.teacher=!!m.teacher;ST.txt=T('Conectado');if(m.badkey){ST.key='';ss('ur3sim.sala.clave','');toast(T('Clave del profesor incorrecta'))}
+  if(!m.world){ST.world=null;publish(true)}else{ST.world=m.world;if(!applyWorld(m.world))return}
+  const M=MP();if(M)M.wipe(m.base,ST.ready);// la primera vez: fuera las piezas de este navegador; las demás veces solo la numeración
+  if(!ST.ready&&U.ROBOTS)for(const r of U.ROBOTS)U.salaApply(r.i,{...U.salaSnap(r.i),held:null});
+  ST.ready=true;for(const k in m.snaps||{})apply(k,m.snaps[k]);refresh();return}
+ if(m.t==='estado'){ST.maq=m.maq||{};ST.clients=m.clients||[];ST.links=m.links||[];ST.host=m.host;const me=ST.clients.find(c=>c.cid===ST.me);if(me)ST.teacher=!!me.teacher;
+  const key=Object.keys(ST.maq).filter(k=>ST.maq[k].sim===ST.me).sort().join()+'|'+Object.keys(ST.maq).filter(k=>ST.maq[k].owner===ST.me).sort().join()+'|'+ST.links.map(l=>l.id).join();
+  if(key!==ST.mineKey){ST.mineKey=key;needBridge()}if(LY())LY().relabel();refresh();return}
+ if(m.t==='mundo'){ST.world=m.world;if(m.by!==ST.me)applyWorld(m.world);return}
+ if(m.t==='est'){apply(m.m,m.s);return}
+ if(m.t==='give'){if(mine(m.m)&&MP())MP().salaGive(m.op);return}
+ if(m.t==='take'){if(mine(m.m)&&MP())MP().salaTake(m);return}
+ if(m.t==='pn'){ST.peer[m.id+m.side]=Array.isArray(m.b)?m.b:[];return}
+ if(m.t==='profe'){if(m.ok){ST.teacher=true;ss('ur3sim.sala.clave',ST.key);toast(T('Ahora eres el profesor de la sala.'))}else{ST.key='';toast(T('Clave del profesor incorrecta'))}refresh();return}
+ if(m.t==='aviso'){if(m.k==='ocupada')toast(T('Esta máquina la tiene')+' '+(m.who||'')+'.');else if(m.k==='liberada')toast(T('El profesor ha liberado')+' '+mname(m.m)+'.');else if(m.k==='acop_ya')toast(T('Ya hay un acoplador entre esas dos máquinas.'));return}}
+let tick=0;
+function loop(){const now=performance.now();if(!ST.on)return;
+ if(!ST.ws&&now>ST.tRe){ST.tRe=now+Math.min(10000,1500*(1+ST.tries));connect()}
+ if(ST.ok&&ST.ready){for(const m in ST.maq){if(!mine(m))continue;const o=snap(m);if(!o)continue;const j=JSON.stringify(o);
+   if(j!==ST.last[m]||now>(ST.lastT[m]||0)+1000){ST.last[m]=j;ST.lastT[m]=now;send('{"t":"est","m":'+JSON.stringify(m)+',"s":'+j+'}')}}
+  pnTick(now)}
+ if(++tick%6===0){banner();if(P&&!P.hidden)live()}}
+
+/* ---------- interfaz ---------- */
+const CSS=`#salaP{position:fixed;top:0;right:0;bottom:0;width:min(440px,100vw);z-index:300;background:var(--pan,#fff);color:var(--ink,#1d2430);border-left:1px solid var(--line,#ccd3da);box-shadow:-6px 0 24px #0003;display:flex;flex-direction:column;font-size:14px}
+#salaP header{display:flex;align-items:center;gap:8px;padding:10px 14px;border-bottom:1px solid var(--line,#ccd3da)}#salaP header h2{margin:0;font-size:17px;flex:1}
+#salaP .bd{overflow:auto;padding:10px 14px 30px}#salaP h3{font-size:14px;margin:16px 0 6px}#salaP p{margin:6px 0;line-height:1.4}#salaP small,#salaP .mut{color:var(--mut,#5b6573)}
+#salaP table{width:100%;border-collapse:collapse}#salaP td{padding:5px 4px;border-bottom:1px solid var(--line,#e3e7eb);vertical-align:middle}#salaP td.r{text-align:right;white-space:nowrap}
+#salaP button{font:inherit;padding:4px 10px;border-radius:6px;border:1px solid var(--line,#ccd3da);background:var(--bg,#f4f6f8);color:inherit;cursor:pointer}#salaP button.pri{background:#0b63a6;border-color:#0b63a6;color:#fff}
+#salaP input,#salaP select{font:inherit;padding:4px 6px;border-radius:6px;border:1px solid var(--line,#ccd3da);background:var(--bg,#fff);color:inherit}#salaP input.n{width:64px}
+#salaP .row{display:flex;gap:6px;align-items:center;flex-wrap:wrap;margin:6px 0}#salaP .st{padding:6px 8px;border-radius:6px;background:var(--bg,#f4f6f8)}#salaP .st.ok{background:#e3f4e8;color:#14532d}#salaP .st.err{background:#fde8e8;color:#7f1d1d}
+#salaP .me{color:#14532d;font-weight:600}#salaP .oc{color:#8a4b00}#salaP code{font-size:12px}#salaP .pn{border:1px solid var(--line,#e3e7eb);border-radius:8px;padding:6px 8px;margin:6px 0}
+#salaChip{position:fixed;right:10px;bottom:10px;z-index:290;background:#0b63a6;color:#fff;border:0;border-radius:18px;padding:6px 12px;font:13px system-ui,sans-serif;cursor:pointer;box-shadow:0 2px 8px #0004}#salaChip.err{background:#b42318}
+#salaBan{position:fixed;left:50%;top:6px;transform:translateX(-50%);z-index:280;background:#8a4b00;color:#fff;border-radius:6px;padding:5px 12px;font:13px system-ui,sans-serif;pointer-events:none;box-shadow:0 2px 8px #0004}
+#salaToast{position:fixed;left:50%;bottom:56px;transform:translateX(-50%);z-index:310;background:#1d2430;color:#fff;border-radius:8px;padding:9px 14px;font:14px system-ui,sans-serif;max-width:min(560px,92vw);box-shadow:0 4px 16px #0005}
+.sala-b{display:block;margin-top:2px}.sala-b .me{color:#14532d;font-weight:600}.sala-b .oc{color:#8a4b00}.sala-b .li{color:#5b6573}`;
+const sty=document.createElement('style');sty.textContent=CSS;document.head.appendChild(sty);
+let P=null,tT=0;
+function toast(t){let el=$('#salaToast');if(!el){el=document.createElement('div');el.id='salaToast';document.body.appendChild(el)}el.textContent=T(t);el.hidden=false;clearTimeout(tT);tT=setTimeout(()=>el.hidden=true,5000)}
+function chip(){let c=$('#salaChip');if(!ST.on){if(c)c.remove();return}if(!c){c=document.createElement('button');c.id='salaChip';c.onclick=()=>panel();document.body.appendChild(c)}
+ const mineL=Object.keys(ST.maq).filter(k=>ST.maq[k].owner===ST.me).map(mname);c.classList.toggle('err',!ST.ok);
+ c.textContent='👥 '+T('Sala')+' · '+(ST.ok?ST.clients.length+' '+T('conectados')+(mineL.length?' · '+T('tuyas')+': '+mineL.join(', '):''):T('sin conexión'))}
+// aviso arriba cuando se mira una máquina que simula otro navegador
+function banner(){let b=$('#salaBan');let m=null;
+ if(ST.on&&ST.ready){if(window.CR5&&CR5.isOpen)m='CR5';else if(MP()&&MP().isOpen){const s=MP().SELST;m=s&&s.id}else if(!(LY()&&LY().isOpen)&&U.UIR)m='R'+(U.UIR.i+1)}
+ const show=m&&ST.maq[m]&&!owns(m);if(!show){if(b)b.hidden=true;return}
+ if(!b){b=document.createElement('div');b.id='salaBan';document.body.appendChild(b)}b.hidden=false;const o=ST.maq[m];
+ b.textContent='👁 '+mname(m)+': '+(o.owner?T('la tiene')+' '+o.oname:T('libre, sin reservar'))+' · '+(mine(m)?T('la simula tu navegador (anfitrión)'):T('solo ver'))}
+function panel(){if(!P){P=document.createElement('div');P.id='salaP';P.hidden=true;document.body.appendChild(P);
+  P.addEventListener('click',onClick);P.addEventListener('change',onChange)}P.hidden=false;render()}
+function refresh(){chip();if(P&&!P.hidden)render()}
+function sel(id,opts,v){return`<select id="${id}">${opts.map(([k,l])=>`<option value="${esc(k)}"${k===v?' selected':''}>${esc(l)}</option>`).join('')}</select>`}
+function render(){if(!P)return;const list=Object.keys(ST.maq).filter(k=>k!=='*');let h=`<header><h2>👥 ${T('Sala del aula')}</h2><button data-a="x" aria-label="${T('Cerrar')}">✕</button></header><div class="bd">`;
+ if(!ST.on){const last=RAW.get('ur3sim.sala.dir')||'';
+  h+=`<p>${T('Varios alumnos a la vez en la misma célula: cada uno reserva una máquina (un brazo UR3, el CR5 o una estación Festo), la programa con su TIA Portal y ve moverse las de los demás.')}</p>
+  <p class="mut">${T('El profesor abre la Sala del simulador (SalaSimulador.exe) en un PC del aula y os da su dirección, por ejemplo')} <code class="notr">192.168.1.10:8800</code>.</p>
+  <div class="row"><label>${T('Dirección de la sala')}<br><input id="saDir" value="${esc(last)}" placeholder="192.168.1.10:8800" size="24" class="notr"></label></div>
+  <div class="row"><label>${T('Tu nombre')}<br><input id="saNom" value="${esc(ST.name)}" maxlength="40" size="24" class="notr"></label></div>
+  <div class="row"><button class="pri" data-a="in">${T('Entrar en la sala')}</button></div>
+  <p class="mut">${T('Usa Chrome o Edge y, si pregunta si la página puede acceder a dispositivos de la red local, pulsa Permitir. En la sala trabajas en un espacio aparte: tu trabajo de siempre no se toca.')}</p>
+  <p><a href="https://github.com/asiersoto-wq/simulador-ur3/releases/download/sala-latest/SalaSimulador.exe" target="_blank" rel="noopener">${T('Descargar la Sala del simulador (para el profesor)')}</a> · <a href="https://github.com/asiersoto-wq/simulador-ur3/blob/main/sala/README.md" target="_blank" rel="noopener">${T('Instrucciones')}</a></p>`}
+ else{h+=`<div class="st ${ST.ok?'ok':'err'}">${esc(ST.ok?T('Conectado a la sala')+' '+ADDR+(ST.teacher?' · '+T('profesor'):''):ST.txt)}</div>
+  <div class="row"><label>${T('Tu nombre')} <input id="saNom2" value="${esc(ST.name)}" maxlength="40" size="18" class="notr"></label></div>
+  <h3>${T('Máquinas')}</h3><table><tbody>${list.map(k=>{const o=ST.maq[k],m=o.owner===ST.me,oc=o.owner&&!m;
+   return`<tr><td><b>${esc(T(o.name))}</b><br><small class="${m?'me':oc?'oc':''}">${esc(who(k))}${mine(k)&&!m?' · '+T('la simula tu navegador'):''}</small></td><td class="r">${
+    m?`<button data-a="open" data-m="${esc(k)}">${T('Abrir')}</button> <button data-a="drop" data-m="${esc(k)}">${T('Soltar')}</button>`:
+    oc?(ST.teacher?`<button data-a="free" data-m="${esc(k)}">${T('Liberar')}</button>`:'🔒'):`<button class="pri" data-a="take" data-m="${esc(k)}">${T('Reservar')}</button>`}</td></tr>`}).join('')}</tbody></table>
+  <h3>${T('Acopladores PN/PN')}</h3>
+  <p class="mut">${T('Como un acoplador PN/PN de Siemens entre dos PLC: las salidas %QB de un lado llegan a las entradas %IB del otro y al revés. Cada alumno usa sus direcciones. Hace falta el Puente PLCSIM con «Estaciones MPS» marcado.')}</p>
+  ${ST.links.map(l=>{const sd=['a','b'].filter(s=>owns(l[s])||(mine(l[s])&&!ST.maq[l[s]].owner));
+   return`<div class="pn"><div class="row"><b class="notr">${esc(l.id)}</b> ${esc(mname(l.a))} ⇄ ${esc(mname(l.b))} · ${l.n} bytes <span style="flex:1"></span>${sd.length||ST.teacher?`<button data-a="pndel" data-id="${esc(l.id)}">${T('Quitar')}</button>`:''}</div>
+   ${sd.map(s=>{const id=l.id+s,c=cfg(id);return`<div class="row">${esc(mname(l[s]))}: %IB <input class="n" type="number" min="0" max="65000" data-pn="${esc(id)}" data-k="ib" value="${c.ib}"> %QB <input class="n" type="number" min="0" max="65000" data-pn="${esc(id)}" data-k="qb" value="${c.qb}"></div>
+    <div class="row mut notr" data-live="${esc(id)}"></div>`}).join('')}</div>`}).join('')||`<p class="mut">${T('No hay ninguno.')}</p>`}
+  ${(()=>{const mineM=list.filter(k=>ST.teacher||owns(k));if(!mineM.length)return`<p class="mut">${T('Reserva una máquina para crear un acoplador con otra.')}</p>`;
+   return`<div class="row">${sel('pnA',mineM.map(k=>[k,mname(k)]))} ⇄ ${sel('pnB',list.map(k=>[k,mname(k)]),list.find(k=>!mineM.includes(k)))} <input id="pnN" class="n" type="number" min="1" max="64" value="8"> bytes <button data-a="pnadd">${T('Crear')}</button></div>`})()}
+  <div class="row mut" id="saBrg"></div>
+  <h3>${T('Alumnos')}</h3><p class="notr">${ST.clients.map(c=>esc(c.name)+(c.teacher?' ('+T('profesor')+')':'')+(c.cid===ST.host?' ★':'')+(c.cid===ST.me?' ← '+T('tú'):'')).join(' · ')}</p>
+  <p class="mut">★ ${T('anfitrión: su navegador simula las máquinas que no ha reservado nadie.')}</p>
+  <h3>${T('Profesor')}</h3>${ST.teacher?`<div class="row"><button data-a="pub">${T('Publicar mi distribución de la célula')}</button></div><p class="mut">${T('Todos pasan a ver los equipos donde los tienes tú (vista general › Mover equipos).')}</p>`:
+   `<div class="row"><input id="saKey" type="password" placeholder="${T('Clave del profesor')}" size="14"> <button data-a="key">${T('Entrar como profesor')}</button></div>`}
+  <h3>${T('Tu trabajo')}</h3><div class="row"><button data-a="bring">${T('Traer mis programas a la sala')}</button> <button data-a="out">${T('Salir de la sala')}</button></div>
+  <p class="mut">${T('Copia a la sala lo que tienes guardado en este navegador fuera de ella (programas del UR3, del CR5 y de las estaciones). Después se vuelve a poner la distribución de la sala.')}</p>`}
+ P.innerHTML=h+'</div>';live()}
+function live(){if(!P)return;for(const el of P.querySelectorAll('[data-live]')){const id=el.dataset.live,hx=a=>(a||[]).map(x=>(x&255).toString(16).padStart(2,'0')).join(' ')||'—';
+  el.textContent=T('a tu PLC')+' (%IB): '+hx(ST.peer[id])+'  ·  '+T('de tu PLC')+' (%QB): '+hx(ST.plcQ[id])}
+ const b=$('#saBrg');if(b){const M=MP();b.textContent=sides().length&&M?T('Puente PLCSIM (puerto 8770)')+': '+T(M.BRG.txt||''):''}}
+function onChange(e){const t=e.target;if(t.dataset.pn){const c=cfg(t.dataset.pn);c[t.dataset.k]=Math.max(0,Math.min(65000,+t.value||0));savePn();if(MP())MP().bridgeHello()}
+ if(t.id==='saNom2'){ST.name=t.value.trim();RAW.set('ur3sim.sala.nombre',ST.name);send({t:'nombre',name:ST.name})}}
+function onClick(e){const b=e.target.closest('[data-a]');if(!b)return;const a=b.dataset.a,m=b.dataset.m;
+ if(a==='x'){P.hidden=true;return}
+ if(a==='in'){const d=$('#saDir').value.trim().replace(/^https?:\/\//,'').replace(/\/.*$/,''),n=$('#saNom').value.trim();if(!d){toast(T('Escribe la dirección que te ha dado el profesor.'));return}
+  if(!n){toast(T('Escribe tu nombre para que los demás sepan quién tiene cada máquina.'));return}RAW.set('ur3sim.sala.dir',d);RAW.set('ur3sim.sala.nombre',n);
+  const q=new URLSearchParams(location.search);q.set('sala',d);location.search=q.toString();return}
+ if(a==='take'){send({t:'coger',m});return}
+ if(a==='drop'){send({t:'soltar',m});return}
+ if(a==='free'){send({t:'liberar',m});return}
+ if(a==='open'){P.hidden=true;const L=LY();if(!L)return;const u=L.units().find(u=>L.unitMach(u,null)===m||(u.kind==='ur'&&/^R/.test(m)));if(!u)return;
+  if(u.kind==='ur'){L.close();const r=U.ROBOTS[+m.slice(1)-1];if(r)U.selectRobot(r)}else if(u.kind==='cr5'){L.close();CR5.open()}else{L.close();MP().openSt(m)}return}
+ if(a==='pnadd'){const A=$('#pnA').value,B=$('#pnB').value,n=+$('#pnN').value||8;if(A===B){toast(T('Elige dos máquinas distintas.'));return}send({t:'acop',op:'add',a:A,b:B,n});return}
+ if(a==='pndel'){send({t:'acop',op:'del',id:b.dataset.id});return}
+ if(a==='key'){ST.key=$('#saKey').value.trim();if(ST.key)send({t:'profe',key:ST.key});return}
+ if(a==='pub'){publish();return}
+ if(a==='out'){const q=new URLSearchParams(location.search);q.delete('sala');location.search=q.toString();return}
+ if(a==='bring'){if(!b.dataset.ok){b.dataset.ok=1;b.textContent=T('Pulsa otra vez: se sustituye lo guardado en la sala');setTimeout(()=>{delete b.dataset.ok;b.textContent=T('Traer mis programas a la sala')},4000);return}
+  try{for(let i=0;i<localStorage.length;i++){const k=localStorage.key(i);if(k&&k.startsWith('ur3sim.')&&k!=='ur3sim.lang'&&!k.startsWith('ur3sim.sala.'))RAW.set('sala:'+k,RAW.get(k))}}catch{}ss('ur3sim.sala.rl','0');location.reload()}}
+window.addEventListener('ur3lang',()=>refresh());
+if(ST.on){setInterval(loop,50);chip();connect()}
+return{get on(){return ST.on},get ready(){return ST.ready},get teacher(){return ST.teacher},get me(){return ST.me},get maq(){return ST.maq},get links(){return ST.links},
+ pubSoon,mine,owns,canOpen,blocked,badge,toast,panel,send,pnIO,pnIn,snap,apply,makeWorld,applyWorld,ST}})();
+if(SALA)window.SALA=SALA;
 </script></body></html>

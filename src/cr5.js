@@ -391,6 +391,8 @@ async function runProg(dbg){if(RUN.on){if(RUN.paused&&!RUN.dbg){if(ST.alarms.len
 /* ---------- bucle (lo llama el bucle de dibujo del simulador) ---------- */
 let last=performance.now(),urChk=0,urPrev=1,pPrev=null,qPrev=null,qdPrev=[0,0,0,0,0,0];
 function tick(now){const dt=Math.min(0.05,(now-last)/1000);last=now;
+ // sala (v35): el CR5 lo simula el navegador de otro alumno; aquí solo se dibuja
+ if(window.SALA&&SALA.on&&!SALA.mine('CR5')){draw();if(open)render3();return}
  if(now-urChk>100){urChk=now;const u=urClear(fk(ST.q));if(ST.en&&u<0&&urPrev>=0&&!busyQ()&&!jog)alarm('Colisión: un robot UR ha chocado con el CR5');urPrev=u}
  if(!qPaused()){for(const w of sleepW)w.left-=dt;for(let i=sleepW.length-1;i>=0;i--)if(sleepW[i].left<=0)sleepW.splice(i,1)[0].res()}
  safeTick();remTick();thermTick(dt);if(BACK)backTick(dt);else{execTick(dt);jogTick(dt)}if(busyQ()||jog)histTick();if(dt>0){const qd=qPrev?ST.q.map((v,i)=>(v-qPrev[i])/dt):[0,0,0,0,0,0];ST.qd=qd;ST.qdd=qd.map((v,i)=>(v-qdPrev[i])/dt);qdPrev=qd;qPrev=ST.q.slice();const pp=K.pos(fk(ST.q)[6]);ST.vtcp=pPrev?0.8*(ST.vtcp||0)+0.2*Math.hypot(pp[0]-pPrev[0],pp[1]-pPrev[1],pp[2]-pPrev[2])*1000/dt:0;pPrev=pp}
@@ -1315,5 +1317,8 @@ function openEnv(){if(open)return;open=true;root.hidden=false;CG.updateMatrixWor
 function close(){open=false;root.hidden=true;$('#crMenu').hidden=true;closeDlg()}
 function hit(e,cam,el){const b=el.getBoundingClientRect(),rc=new THREE.Raycaster();rc.setFromCamera(new THREE.Vector2((e.clientX-b.left)/b.width*2-1,-(e.clientY-b.top)/b.height*2+1),cam);return rc.intersectObjects(hitObjs(),true)[0]||null}
 draw();renderTop();renderJog();
-return{heldM,baseW,gripSet,tick,open:openEnv,close,hit,src,dst,val,clearIn,setIn,DSP,get isOpen(){return open},ST,RUN,fk,ik,m2p,p2m,curPose,runProg,stopAll,LUA,BL,show,COM,get QN(){return QU.length+ACT.length},setDrag,dyn,thr,TRAYS,dashRun,SAF,TH,acode,robotMode,openSet,get BACK(){return BACK},CG,BASE}})();
+const SNAPK=['q','en','estop','grip','gw','held','cubes','DO','TDO','DI','alarms'];
+function salaSnap(){const o={};for(const k of SNAPK)o[k]=ST[k];return JSON.parse(JSON.stringify(o))}
+function salaApply(o){if(!o||!Array.isArray(o.q)||o.q.length!==6)return;for(const k of SNAPK)if(k in o)ST[k]=o[k]}
+return{salaSnap,salaApply,heldM,baseW,gripSet,tick,open:openEnv,close,hit,src,dst,val,clearIn,setIn,DSP,get isOpen(){return open},ST,RUN,fk,ik,m2p,p2m,curPose,runProg,stopAll,LUA,BL,show,COM,get QN(){return QU.length+ACT.length},setDrag,dyn,thr,TRAYS,dashRun,SAF,TH,acode,robotMode,openSet,get BACK(){return BACK},CG,BASE}})();
 if(CR5&&window.UR3SIM){window.CR5=CR5;window.UR3SIM.CR5=CR5;if(window.UR3SIM.renderRSel)window.UR3SIM.renderRSel()}
