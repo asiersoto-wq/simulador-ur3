@@ -2495,6 +2495,162 @@ I18N.load({
 "brazo {n}": "{n}. besoa"
 }
 });
+/* v36: IO-Link en las estaciones MPS (src/iolink.js) */
+I18N.load({
+"en":{
+"IO-Link":"IO-Link",
+"IO-Link (IEC 61131-9) conecta sensores y actuadores inteligentes punto a punto con un cable M12 normal de 3 hilos a un":"IO-Link (IEC 61131-9) connects smart sensors and actuators point-to-point, with a standard M12 cable (3 wires), to an",
+"maestro IO-Link":"IO-Link master",
+". El maestro va al PLC por PROFINET: cada puerto da":". The master is connected to the PLC over PROFINET: each port provides",
+"datos de proceso":"process data",
+"(valor medido, salidas de conmutación, colores de una luz…) y se puede parametrizar desde el PLC. Un puerto también puede trabajar como entrada o salida digital normal (modo SIO).":"(measured value, switching outputs, colours of a light…) and can be parameterised from the PLC. A port can also work as a standard digital input or output (SIO mode).",
+"Maestro IO-Link":"IO-Link master",
+"Montado en esta estación":"Fitted on this station",
+"Puertos":"Ports",
+"4 (X1–X4, clase A)":"4 (X1–X4, class A)",
+"8 (X1–X8, clase A)":"8 (X1–X8, class A)",
+"Dirección de entradas":"Input address",
+"Dirección de salidas":"Output address",
+"Montar el ejemplo (columna, capacitivo, inductivo y RGB)":"Fit the example (stack light, capacitive, inductive and RGB)",
+"Añadir el GRAFCET de prueba (G9)":"Add the test GRAFCET (G9)",
+"Quitar los forzados":"Remove forcing",
+"Puerto":"Port","Dispositivo":"Device","Modo":"Mode","Nombre":"Name","Montaje y parámetros":"Mounting and parameters","Estado":"Status","PLC":"PLC",
+"(libre)":"(free)","Sensor capacitivo":"Capacitive sensor","Sensor inductivo":"Inductive sensor","Columna luminosa":"Stack light","Indicador RGB":"RGB indicator",
+"Piloto 24 V (sin IO-Link)":"24 V pilot light (no IO-Link)",
+"DI (SIO)":"DI (SIO)","DQ":"DQ","Desactivado":"Disabled",
+"M18 · Sn 8 mm · IO-Link 1.1 COM2 · 2 bytes de valor + 2 SSC":"M18 · Sn 8 mm · IO-Link 1.1 COM2 · 2-byte value + 2 SSC",
+"M12 · Sn 4 mm · IO-Link 1.1 COM2 · solo metales":"M12 · Sn 4 mm · IO-Link 1.1 COM2 · metals only",
+"5 segmentos + zumbador · 1 byte de salida":"5 segments + buzzer · 1 output byte",
+"Cúpula RGB (7 colores) · 1 byte de salida":"RGB dome (7 colours) · 1 output byte",
+"Lámpara normal en el pin 4 del puerto (salida digital)":"Standard lamp on pin 4 of the port (digital output)",
+"Posición (mm)":"Position (mm)","Posición X (mm)":"X position (mm)","Lado":"Side","Distancia (mm)":"Distance (mm)","SP1 / SP2":"SP1 / SP2","Histéresis":"Hysteresis","Lógica":"Logic","Conmutación":"Switching","Color":"Colour",
+"NA":"NO","NC":"NC",
+"Posición en la cinta, en mm desde el principio de la cinta":"Position along the conveyor, in mm from the start of the conveyor",
+"+Y: lado sin almacén":"+Y: side without magazine",
+"Distancia entre la cara activa y la pieza":"Distance between the sensing face and the workpiece",
+"Puntos de conmutación de SSC1 y SSC2 (valor 0–1000)":"Switch points of SSC1 and SSC2 (value 0–1000)",
+"NA: normalmente abierto · NC: normalmente cerrado":"NO: normally open · NC: normally closed",
+"SP1 = 70 % del valor actual (pon una pieza delante)":"SP1 = 70 % of the current value (put a workpiece in front)",
+"Punto de conmutación de la salida digital (SIO)":"Switch point of the digital output (SIO)",
+"Posición en el borde +Y de la placa, en mm en el eje X de la estación":"Position on the +Y edge of the plate, in mm along the station X axis",
+"Forzar a 1 (prueba)":"Force to 1 (test)",
+"Rojo":"Red","Amarillo":"Amber","Verde":"Green","Azul":"Blue","Blanco":"White","Zumbador":"Buzzer","Intermitente":"Flashing",
+"rojo":"red","amarillo":"amber","verde":"green","azul":"blue","blanco":"white","zumbador":"buzzer","intermitente":"flashing",
+"valor":"value","entrada":"input","salida":"output","número 0–1000":"number 0–1000",
+"Los sensores se montan junto a la cinta principal y miden las piezas que pasan delante. El capacitivo detecta todas las piezas (las metálicas dan más valor que las de plástico; el inserto suma un poco); el inductivo solo las metálicas (plateadas). Las luces van en el borde +Y de la placa. Pulsa un segmento en «Estado» para forzarlo a 1 y probar la luz.":"The sensors are mounted beside the main conveyor and measure the workpieces passing in front of them. The capacitive sensor detects every workpiece (metal ones give a higher value than plastic ones; an insert adds a little); the inductive one only metal (silver) ones. The lights go on the +Y edge of the plate. Click a segment under «Status» to force it to 1 and test the light.",
+"Símbolos para el GRAFCET":"Symbols for GRAFCET",
+"Símbolo":"Symbol","Tipo":"Type","Significado":"Meaning",
+"Columna luminosa (X1): *":"Stack light (X{n}): *",
+"Indicador RGB (X1): *":"RGB indicator (X{n}): *",
+"Sensor capacitivo (X1): salida de conmutación SSC1":"Capacitive sensor (X{n}): switching output SSC1",
+"Sensor capacitivo (X1): salida de conmutación SSC2":"Capacitive sensor (X{n}): switching output SSC2",
+"Sensor capacitivo (X1): valor de proceso 0–1000":"Capacitive sensor (X{n}): process value 0–1000",
+"Sensor capacitivo (X1): entrada digital (SIO)":"Capacitive sensor (X{n}): digital input (SIO)",
+"Sensor inductivo (X1): salida de conmutación SSC1":"Inductive sensor (X{n}): switching output SSC1",
+"Sensor inductivo (X1): salida de conmutación SSC2":"Inductive sensor (X{n}): switching output SSC2",
+"Sensor inductivo (X1): valor de proceso 0–1000":"Inductive sensor (X{n}): process value 0–1000",
+"Sensor inductivo (X1): entrada digital (SIO)":"Inductive sensor (X{n}): digital input (SIO)",
+"Piloto 24 V (sin IO-Link) (X1) (*)":"24 V pilot light (no IO-Link) (X{n}) (*)",
+"Elige un dispositivo en algún puerto.":"Choose a device on a port.",
+"Ejemplos: receptividad":"Examples: transition condition",
+"(pieza de plástico),":"(plastic workpiece),",
+"; acción":"; action",
+"Datos de proceso en el PLC (TIA Portal)":"Process data in the PLC (TIA Portal)",
+"Con «Control: PLC» y el Puente PLCSIM, el maestro es un módulo más: el puente escribe sus entradas en":"With «Control: PLC» and the PLCSIM Bridge, the master is one more module: the bridge writes its inputs to",
+"… y lee sus salidas de":"… and reads its outputs from",
+"… (instancia de PLCSIM de la estación). En TIA Portal no hace falta configurar nada: úsalas como en la columna PLC.":"… (the station's PLCSIM instance). Nothing has to be configured in TIA Portal: use them as shown in the PLC column.",
+"Byte":"Byte","Entradas":"Inputs","Salidas":"Outputs",
+"PQI: bit k = el puerto X(k+1) tiene datos IO-Link válidos":"PQI: bit k = port X(k+1) has valid IO-Link data",
+"DQ: pin 4 de los puertos en modo DQ (bit k = X(k+1))":"DQ: pin 4 of the ports in DQ mode (bit k = X(k+1))",
+"DI: pin 4 de los puertos en modo DI (bit k = X(k+1))":"DI: pin 4 of the ports in DI mode (bit k = X(k+1))",
+"Sensor: valor de proceso (INT 0–1000, se lee con %IW)":"Sensor: process value (INT 0–1000, read with %IW)",
+"Luz: byte de segmentos (bit 0 rojo… bit 6 intermitente)":"Light: segment byte (bit 0 red… bit 6 flashing)",
+"Sensor: bit 0 SSC1, bit 1 SSC2":"Sensor: bit 0 SSC1, bit 1 SSC2",
+"Ejemplo en SCL:":"SCL example:",
+"del repositorio. En una instalación real el maestro (por ejemplo, un maestro IO-Link PROFINET de 4 u 8 puertos) se añade con su archivo GSDML, cada puerto se configura con su longitud de datos y los parámetros (SP1, SP2, lógica…) se escriben por ISDU o con la herramienta del fabricante a partir del IODD. Aquí los parámetros se ponen en esta tabla. Simplificación: los sensores solo ven las piezas de la cinta principal.":"in the repository. In a real installation the master (for example a 4- or 8-port PROFINET IO-Link master) is added with its GSDML file, each port is configured with its data length and the parameters (SP1, SP2, logic…) are written via ISDU or with the manufacturer's tool from the IODD. Here the parameters are set in this table. Simplification: the sensors only see the workpieces on the main conveyor.",
+"Marca la casilla para montar un maestro IO-Link en la estación. No cambia nada de sus E/S normales: el maestro tiene sus propias direcciones.":"Tick the box to fit an IO-Link master on the station. Its normal I/O does not change: the master has its own addresses.",
+"Solo letras sin acentos, números y _":"Only letters without accents, digits and _",
+"Ese nombre ya existe en la estación":"That name already exists on the station",
+"No se ha añadido: ya hay un G9 / X90, o faltan dispositivos IO-Link.":"Not added: there is already a G9 / X90, or IO-Link devices are missing.",
+"Se ha añadido G9 (etapa X90). El GRAFCET de ejemplo está oculto, así que no lo verás en la pestaña GRAFCET, pero se ejecuta: enciende las luces según los sensores.":"G9 (step X90) has been added. The example GRAFCET is hidden, so you will not see it in the GRAFCET tab, but it runs: it switches the lights according to the sensors."
+},
+"eu":{
+"IO-Link":"IO-Link",
+"IO-Link (IEC 61131-9) conecta sensores y actuadores inteligentes punto a punto con un cable M12 normal de 3 hilos a un":"IO-Link-ek (IEC 61131-9) sentsore eta eragingailu adimendunak puntuz puntu konektatzen ditu, M12 kable arrunt batekin (3 hari),",
+"maestro IO-Link":"IO-Link maisu",
+". El maestro va al PLC por PROFINET: cada puerto da":"batera. Maisua PROFINET bidez doa PLCra: ataka bakoitzak",
+"datos de proceso":"prozesu-datuak",
+"(valor medido, salidas de conmutación, colores de una luz…) y se puede parametrizar desde el PLC. Un puerto también puede trabajar como entrada o salida digital normal (modo SIO).":"ematen ditu (neurtutako balioa, kommutazio-irteerak, argi baten koloreak…) eta PLCtik parametriza daiteke. Ataka batek sarrera edo irteera digital arrunt gisa ere lan egin dezake (SIO modua).",
+"Maestro IO-Link":"IO-Link maisua",
+"Montado en esta estación":"Estazio honetan muntatuta",
+"Puertos":"Atakak",
+"4 (X1–X4, clase A)":"4 (X1–X4, A klasea)",
+"8 (X1–X8, clase A)":"8 (X1–X8, A klasea)",
+"Dirección de entradas":"Sarreren helbidea",
+"Dirección de salidas":"Irteeren helbidea",
+"Montar el ejemplo (columna, capacitivo, inductivo y RGB)":"Muntatu adibidea (argi-zutabea, kapazitiboa, induktiboa eta RGB)",
+"Añadir el GRAFCET de prueba (G9)":"Gehitu proba-GRAFCETa (G9)",
+"Quitar los forzados":"Kendu behartzeak",
+"Puerto":"Ataka","Dispositivo":"Gailua","Modo":"Modua","Nombre":"Izena","Montaje y parámetros":"Muntaketa eta parametroak","Estado":"Egoera","PLC":"PLC",
+"(libre)":"(librea)","Sensor capacitivo":"Sentsore kapazitiboa","Sensor inductivo":"Sentsore induktiboa","Columna luminosa":"Argi-zutabea","Indicador RGB":"RGB adierazlea",
+"Piloto 24 V (sin IO-Link)":"24 V-ko pilotua (IO-Link gabe)",
+"DI (SIO)":"DI (SIO)","DQ":"DQ","Desactivado":"Desaktibatuta",
+"M18 · Sn 8 mm · IO-Link 1.1 COM2 · 2 bytes de valor + 2 SSC":"M18 · Sn 8 mm · IO-Link 1.1 COM2 · 2 byteko balioa + 2 SSC",
+"M12 · Sn 4 mm · IO-Link 1.1 COM2 · solo metales":"M12 · Sn 4 mm · IO-Link 1.1 COM2 · metalak bakarrik",
+"5 segmentos + zumbador · 1 byte de salida":"5 segmentu + txirrina · irteerako byte 1",
+"Cúpula RGB (7 colores) · 1 byte de salida":"RGB kupula (7 kolore) · irteerako byte 1",
+"Lámpara normal en el pin 4 del puerto (salida digital)":"Lanpara arrunta atakaren 4. pinean (irteera digitala)",
+"Posición (mm)":"Posizioa (mm)","Posición X (mm)":"X posizioa (mm)","Lado":"Aldea","Distancia (mm)":"Distantzia (mm)","SP1 / SP2":"SP1 / SP2","Histéresis":"Histeresia","Lógica":"Logika","Conmutación":"Kommutazioa","Color":"Kolorea",
+"NA":"NA","NC":"NC",
+"Posición en la cinta, en mm desde el principio de la cinta":"Posizioa zintan, mm-tan zintaren hasieratik",
+"+Y: lado sin almacén":"+Y: biltegirik gabeko aldea",
+"Distancia entre la cara activa y la pieza":"Aurpegi aktiboaren eta piezaren arteko distantzia",
+"Puntos de conmutación de SSC1 y SSC2 (valor 0–1000)":"SSC1 eta SSC2ren kommutazio-puntuak (balioa 0–1000)",
+"NA: normalmente abierto · NC: normalmente cerrado":"NA: normalean irekia · NC: normalean itxia",
+"SP1 = 70 % del valor actual (pon una pieza delante)":"SP1 = uneko balioaren % 70 (jarri pieza bat aurrean)",
+"Punto de conmutación de la salida digital (SIO)":"Irteera digitalaren kommutazio-puntua (SIO)",
+"Posición en el borde +Y de la placa, en mm en el eje X de la estación":"Posizioa plakaren +Y ertzean, mm-tan estazioaren X ardatzean",
+"Forzar a 1 (prueba)":"Behartu 1era (proba)",
+"Rojo":"Gorria","Amarillo":"Horia","Verde":"Berdea","Azul":"Urdina","Blanco":"Zuria","Zumbador":"Txirrina","Intermitente":"Keinuka",
+"rojo":"gorria","amarillo":"horia","verde":"berdea","azul":"urdina","blanco":"zuria","zumbador":"txirrina","intermitente":"keinuka",
+"valor":"balioa","entrada":"sarrera","salida":"irteera","número 0–1000":"zenbakia 0–1000",
+"Los sensores se montan junto a la cinta principal y miden las piezas que pasan delante. El capacitivo detecta todas las piezas (las metálicas dan más valor que las de plástico; el inserto suma un poco); el inductivo solo las metálicas (plateadas). Las luces van en el borde +Y de la placa. Pulsa un segmento en «Estado» para forzarlo a 1 y probar la luz.":"Sentsoreak zinta nagusiaren ondoan muntatzen dira eta aurretik pasatzen diren piezak neurtzen dituzte. Kapazitiboak pieza guztiak detektatzen ditu (metalikoek plastikozkoek baino balio handiagoa ematen dute; txertaketak apur bat gehitzen du); induktiboak metalikoak (zilarrezkoak) bakarrik. Argiak plakaren +Y ertzean doaz. Sakatu segmentu bat «Egoera» zutabean 1era behartzeko eta argia probatzeko.",
+"Símbolos para el GRAFCET":"GRAFCETerako ikurrak",
+"Símbolo":"Ikurra","Tipo":"Mota","Significado":"Esanahia",
+"Columna luminosa (X1): *":"Argi-zutabea (X{n}): *",
+"Indicador RGB (X1): *":"RGB adierazlea (X{n}): *",
+"Sensor capacitivo (X1): salida de conmutación SSC1":"Sentsore kapazitiboa (X{n}): SSC1 kommutazio-irteera",
+"Sensor capacitivo (X1): salida de conmutación SSC2":"Sentsore kapazitiboa (X{n}): SSC2 kommutazio-irteera",
+"Sensor capacitivo (X1): valor de proceso 0–1000":"Sentsore kapazitiboa (X{n}): prozesu-balioa 0–1000",
+"Sensor capacitivo (X1): entrada digital (SIO)":"Sentsore kapazitiboa (X{n}): sarrera digitala (SIO)",
+"Sensor inductivo (X1): salida de conmutación SSC1":"Sentsore induktiboa (X{n}): SSC1 kommutazio-irteera",
+"Sensor inductivo (X1): salida de conmutación SSC2":"Sentsore induktiboa (X{n}): SSC2 kommutazio-irteera",
+"Sensor inductivo (X1): valor de proceso 0–1000":"Sentsore induktiboa (X{n}): prozesu-balioa 0–1000",
+"Sensor inductivo (X1): entrada digital (SIO)":"Sentsore induktiboa (X{n}): sarrera digitala (SIO)",
+"Piloto 24 V (sin IO-Link) (X1) (*)":"24 V-ko pilotua (IO-Link gabe) (X{n}) (*)",
+"Elige un dispositivo en algún puerto.":"Aukeratu gailu bat atakaren batean.",
+"Ejemplos: receptividad":"Adibideak: harmena",
+"(pieza de plástico),":"(plastikozko pieza),",
+"; acción":"; ekintza",
+"Datos de proceso en el PLC (TIA Portal)":"Prozesu-datuak PLCan (TIA Portal)",
+"Con «Control: PLC» y el Puente PLCSIM, el maestro es un módulo más: el puente escribe sus entradas en":"«Kontrola: PLC» eta PLCSIM zubiarekin, maisua beste modulu bat da: zubiak bere sarrerak hemen idazten ditu:",
+"… y lee sus salidas de":"… eta bere irteerak hemendik irakurtzen ditu:",
+"… (instancia de PLCSIM de la estación). En TIA Portal no hace falta configurar nada: úsalas como en la columna PLC.":"… (estazioaren PLCSIM instantzia). TIA Portalen ez da ezer konfiguratu behar: erabili PLC zutabean bezala.",
+"Byte":"Bytea","Entradas":"Sarrerak","Salidas":"Irteerak",
+"PQI: bit k = el puerto X(k+1) tiene datos IO-Link válidos":"PQI: k bita = X(k+1) atakak IO-Link datu baliodunak ditu",
+"DQ: pin 4 de los puertos en modo DQ (bit k = X(k+1))":"DQ: DQ moduko atakaren 4. pina (k bita = X(k+1))",
+"DI: pin 4 de los puertos en modo DI (bit k = X(k+1))":"DI: DI moduko atakaren 4. pina (k bita = X(k+1))",
+"Sensor: valor de proceso (INT 0–1000, se lee con %IW)":"Sentsorea: prozesu-balioa (INT 0–1000, %IW-rekin irakurtzen da)",
+"Luz: byte de segmentos (bit 0 rojo… bit 6 intermitente)":"Argia: segmentuen bytea (0 bita gorria… 6 bita keinuka)",
+"Sensor: bit 0 SSC1, bit 1 SSC2":"Sentsorea: 0 bita SSC1, 1 bita SSC2",
+"Ejemplo en SCL:":"SCL adibidea:",
+"del repositorio. En una instalación real el maestro (por ejemplo, un maestro IO-Link PROFINET de 4 u 8 puertos) se añade con su archivo GSDML, cada puerto se configura con su longitud de datos y los parámetros (SP1, SP2, lógica…) se escriben por ISDU o con la herramienta del fabricante a partir del IODD. Aquí los parámetros se ponen en esta tabla. Simplificación: los sensores solo ven las piezas de la cinta principal.":"biltegian. Instalazio erreal batean maisua (adibidez, 4 edo 8 atakako PROFINET IO-Link maisu bat) bere GSDML fitxategiarekin gehitzen da, ataka bakoitza bere datu-luzerarekin konfiguratzen da eta parametroak (SP1, SP2, logika…) ISDU bidez edo fabrikatzailearen tresnarekin idazten dira IODDtik abiatuta. Hemen parametroak taula honetan jartzen dira. Sinplifikazioa: sentsoreek zinta nagusiko piezak bakarrik ikusten dituzte.",
+"Marca la casilla para montar un maestro IO-Link en la estación. No cambia nada de sus E/S normales: el maestro tiene sus propias direcciones.":"Markatu laukia estazioan IO-Link maisu bat muntatzeko. Bere S/I arruntak ez dira aldatzen: maisuak bere helbideak ditu.",
+"Solo letras sin acentos, números y _":"Azenturik gabeko letrak, zenbakiak eta _ bakarrik",
+"Ese nombre ya existe en la estación":"Izen hori badago estazioan",
+"No se ha añadido: ya hay un G9 / X90, o faltan dispositivos IO-Link.":"Ez da gehitu: badago G9 / X90 bat, edo IO-Link gailuak falta dira.",
+"Se ha añadido G9 (etapa X90). El GRAFCET de ejemplo está oculto, así que no lo verás en la pestaña GRAFCET, pero se ejecuta: enciende las luces según los sensores.":"G9 (X90 etapa) gehitu da. Adibideko GRAFCETa ezkutatuta dago, beraz ez duzu GRAFCET fitxan ikusiko, baina exekutatzen da: argiak sentsoreen arabera pizten ditu."
+}});
 {
 const $=s=>document.querySelector(s),$$=s=>[...document.querySelectorAll(s)];
 const PI=Math.PI,d2r=PI/180,r2d=180/PI;
@@ -6364,7 +6520,7 @@ function Engine(){const E={cp:null,act:new Set(),tAct:new Map(),M:Array(64).fill
  E.start=()=>{E.reset();E.run=true};E.stop=()=>{E.run=false;E.Q.fill(0);E.act=new Set();E.fired.clear();E.ok.clear();E.forced.clear()};
  // I: array de 16 booleanos (I0.0…I1.7); now: tiempo en s
  E.scan=(I,now)=>{if(!E.run||!E.cp||E.cp.errs.length)return E.Q;E.t=now;const cp=E.cp;
-  const ctx={it:0,get:r=>{switch(r[0]){case'I':return I[qi(r)]?1:0;case'Q':return E.Q[qi(r)]?1:0;case'M':return E.M[+r.slice(1)];case'C':return E.C[+r.slice(1)];case'X':{const x=cp.num.get(+r.slice(1));return x&&E.act.has(x.s.id)?1:0}}return 0},
+  const ctx={it:0,get:r=>{switch(r[0]){case'I':return I[qi(r)]?1:0;case'Q':return E.Q[qi(r)]?1:0;case'M':return E.M[+r.slice(1)];case'C':return E.C[+r.slice(1)];case'X':{const x=cp.num.get(+r.slice(1));return x&&E.act.has(x.s.id)?1:0}case'W':return I.w&&I.w[+r.slice(1)]||0}return 0},// W<k>: valor IO-Link del puerto k+1 (v36)
    tim:(n,d)=>{const x=cp.num.get(n);return!!x&&E.act.has(x.s.id)&&now-(E.tAct.get(x.s.id)??now)>=d-1e-9}};
   const stored=(id,when)=>{const s=cp.steps.get(id);for(const a of s.acts)if(a.k==='set'&&a.when===when){const v=ev(a.v,ctx);if(a.r[0]==='Q')E.Qs[qi(a.r)]=v?1:0;else if(a.r[0]==='M')E.M[+a.r.slice(1)]=v?1:0;else E.C[+a.r.slice(1)]=Math.round(+v)|0}};
   if(E.initial){E.initial=false;for(const id of E.act)stored(id,'a')}
@@ -6539,6 +6695,191 @@ function Editor(host,opts){if(!cssDone){const st=document.createElement('style')
  ED.select=(ci)=>{ED.ci=ci;ED.sel=null;render()};
  render();return ED}
 return{parseBool,parseNum,parseAct,compile,Engine,Editor,newChart,norm,uid,GErr}})();
+/* ================= IO-Link en las estaciones MPS (v36) ================= */
+// Cada estación puede llevar un maestro IO-Link (clase A, 4 u 8 puertos) con dispositivos:
+//  · sensores capacitivos e inductivos (IO-Link con valor de proceso y dos puntos de conmutación, o modo SIO = entrada digital),
+//  · columna luminosa e indicador RGB IO-Link (segmentos por bits), y pilotos de 24 V normales en un puerto como salida digital.
+// El maestro es un módulo PROFINET más para el PLC (el puente PLCSIM copia sus bytes como los de la estación):
+//  entradas  byte 0 = PQI (bit k: el puerto k+1 tiene datos IO-Link válidos) · byte 1 = DI (pin 4 de los puertos en modo DI)
+//            bytes 2+4k…5+4k = datos de proceso del puerto k+1: valor INT (0–1000, big endian = %IW) y byte 2+4k+2: bit 0 SSC1, bit 1 SSC2
+//  salidas   byte 0 = DQ (pin 4 de los puertos en modo DQ) · byte 1 libre · bytes 2+4k… = datos de proceso de salida (luces: bits)
+// En los GRAFCET de la página cada dispositivo tiene sus símbolos (Cap2, Cap2_SSC2, Cap2_Valor, Torre1_Verde…).
+// Internamente el puerto k usa las entradas I(2+k).x, las salidas Q(2+k).x y la palabra W<k> del motor GRAFCET.
+// La distribución de los datos de proceso es la del simulador (inspirada en sensores y luces IO-Link comerciales); en una
+// instalación real se mira en el IODD/manual de cada dispositivo.
+const IOL=(()=>{
+let C=null;// contexto que pasa mps.js (DI, WR, WP, bx, cy, MAT…)
+const T=s=>window.I18N?I18N.tr(s):s;
+const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const cl=(v,a=0,b=1)=>Math.max(a,Math.min(b,v));
+const MODES={iol:'IO-Link',di:'DI (SIO)',do:'DQ',off:'Desactivado'};
+const LCOL={r:['Rojo',0xe02020],a:['Amarillo',0xffb000],g:['Verde',0x20c040],b:['Azul',0x2060ff],w:['Blanco',0xf4f4f0]};
+const DEV={
+ none:{n:'(libre)',k:'none',modes:['off','iol','di','do']},
+ cap:{n:'Sensor capacitivo',k:'sensor',pfx:'Cap',modes:['iol','di'],sn:8,rs:0.009,r:0.009,len:0.05,ref:'M18 · Sn 8 mm · IO-Link 1.1 COM2 · 2 bytes de valor + 2 SSC',
+  mat:{r:0.55,n:0.6,p:1},ins:0.08,sp1:300,sp2:700},
+ ind:{n:'Sensor inductivo',k:'sensor',pfx:'Ind',modes:['iol','di'],sn:4,rs:0.006,r:0.006,len:0.045,ref:'M12 · Sn 4 mm · IO-Link 1.1 COM2 · solo metales',
+  mat:{r:0,n:0,p:1},ins:0,sp1:400,sp2:800},
+ tower:{n:'Columna luminosa',k:'light',pfx:'Torre',modes:['iol'],ref:'5 segmentos + zumbador · 1 byte de salida',
+  bits:[['Rojo',0,'r'],['Amarillo',1,'a'],['Verde',2,'g'],['Azul',3,'b'],['Blanco',4,'w'],['Zumbador',5],['Intermitente',6]]},
+ rgb:{n:'Indicador RGB',k:'light',pfx:'Luz',modes:['iol'],ref:'Cúpula RGB (7 colores) · 1 byte de salida',
+  bits:[['Rojo',0],['Verde',1],['Azul',2],['Intermitente',6]]},
+ lamp:{n:'Piloto 24 V (sin IO-Link)',k:'lamp',pfx:'Piloto',modes:['do'],ref:'Lámpara normal en el pin 4 del puerto (salida digital)'}};
+const isSens=p=>DEV[p.dev].k==='sensor',isLight=p=>DEV[p.dev].k==='light'||DEV[p.dev].k==='lamp';
+const nameOf=(p,k)=>p.name||(DEV[p.dev].pfx||'P')+(k+1);
+function defPort(k){return{dev:'none',mode:'off',name:'',x:0,side:1,gap:2,sp1:300,sp2:700,hy:20,nc:0,col:'g',tst:0,st:{v:0,s1:0,s2:0,r1:0,r2:0,out:0}}}
+function normPort(o,k){const p=Object.assign(defPort(k),o||{});if(!DEV[p.dev])p.dev='none';if(!DEV[p.dev].modes.includes(p.mode))p.mode=DEV[p.dev].modes[0];
+ for(const f of['x','gap','sp1','sp2','hy'])p[f]=+p[f]||0;p.side=p.side<0?-1:1;p.nc=p.nc?1:0;if(!LCOL[p.col])p.col='g';p.tst=(+p.tst||0)&255;
+ if(!/^[A-Za-z_][A-Za-z0-9_]{0,15}$/.test(p.name||''))p.name='';p.st={v:0,s1:0,s2:0,r1:0,r2:0,out:0};return p}
+function attach(s,o){const n=s.n||1;const d={on:false,np:4,ib:400+40*(n-1),qb:400+40*(n-1),p:[],qplc:[]};const c=Object.assign(d,o||{});
+ c.np=c.np===8?8:4;c.on=!!c.on;c.ib=Math.max(0,Math.min(32000,parseInt(c.ib)||0));c.qb=Math.max(0,Math.min(32000,parseInt(c.qb)||0));
+ const P=[];for(let k=0;k<8;k++)P.push(normPort((c.p||[])[k],k));c.p=P;c.qplc=[];s.iol=c;return c}
+function save(s){const c=s.iol;if(!c)return undefined;const used=c.p.some(p=>p.dev!=='none');if(!c.on&&!used)return undefined;
+ return{on:c.on,np:c.np,ib:c.ib,qb:c.qb,p:c.p.map(p=>p.dev==='none'?null:{dev:p.dev,mode:p.mode,name:p.name||undefined,x:p.x,side:p.side,gap:p.gap,sp1:p.sp1,sp2:p.sp2,hy:p.hy,nc:p.nc||undefined,col:p.col})}}
+const ports=s=>s.iol&&s.iol.on?s.iol.p.slice(0,s.iol.np):[];
+/* ---------------- símbolos para el GRAFCET ---------------- */
+function sym(s){const o=[];ports(s).forEach((p,k)=>{const nm=nameOf(p,k),d=DEV[p.dev],B=2+k,P=' (X'+(k+1)+')';if(p.mode==='off'||p.dev==='none')return;
+  if(d.k==='sensor'){o.push([nm,'I'+B+'.0',d.n+P+': '+(p.mode==='iol'?'salida de conmutación SSC1':'entrada digital (SIO)')]);
+   if(p.mode==='iol'){o.push([nm+'_SSC2','I'+B+'.1',d.n+P+': salida de conmutación SSC2']);o.push([nm+'_Valor','W'+k,d.n+P+': valor de proceso 0–1000'])}}
+  if(d.k==='light')for(const b of d.bits)o.push([nm+'_'+b[0],'Q'+B+'.'+b[1],d.n+P+': '+b[0].toLowerCase()]);
+  if(d.k==='lamp')o.push([nm,'Q'+B+'.0',d.n+P+' ('+LCOL[p.col][0].toLowerCase()+')'])});return o}
+/* ---------------- simulación ---------------- */
+function sense(s,p){const d=DEV[p.dev],lx=C.DI.bx1-p.x/1000;let best=0;
+ for(const b of s.belt||[]){const w=C.WP.find(o=>o.id===b.id);if(!w)continue;const cov=cl((C.WR+d.rs-Math.abs(b.x-lx))/(2*d.rs));if(cov<=0)continue;
+  let m=d.mat[w.col]||0;if(w.ins&&d.ins&&m>0)m=Math.min(1,m+d.ins);best=Math.max(best,m*cov)}
+ const prox=cl(1-p.gap/(2*d.sn));let v=Math.round(1000*best*prox);if(v>0)v=cl(v+Math.round((Math.random()-0.5)*4),0,1000);return v}
+function tick(s){for(const p of ports(s)){if(!isSens(p)||p.mode==='off')continue;const st=p.st,v=sense(s,p);st.v=v;
+  st.r1=v>=p.sp1?1:v<p.sp1-p.hy?0:st.r1;st.r2=v>=p.sp2?1:v<p.sp2-p.hy?0:st.r2;st.s1=st.r1^p.nc;st.s2=st.r2^p.nc}}
+// entradas del GRAFCET: I(2+k).0/.1 y W<k>
+function fillIn(s,I){I.w=[];ports(s).forEach((p,k)=>{if(!isSens(p))return;const b=(2+k)*8;if(p.mode==='iol'){I[b]=p.st.s1;I[b+1]=p.st.s2;I.w[k]=p.st.v}else if(p.mode==='di')I[b]=p.st.s1});return I}
+// salidas: del GRAFCET (Q(2+k).x), del PLC (bytes del maestro) o nada (manual); más las de prueba
+function outs(s,Q){const c=s.iol;ports(s).forEach((p,k)=>{if(!isLight(p))return;let v=0;
+  if(s.mode==='graf'&&Q){for(let b=0;b<8;b++)if(Q[(2+k)*8+b])v|=1<<b}
+  else if(s.mode==='plc'){if(p.mode==='iol')v=c.qplc[2+4*k]|0;else if(p.mode==='do')v=(c.qplc[0]>>k)&1}
+  if(p.mode==='off')v=0;p.st.out=(v|p.tst)&255})}
+/* ---------------- PLC (puente) ---------------- */
+const NI=c=>2+4*c.np;
+function inBytes(s){const c=s.iol,b=Array(NI(c)).fill(0);ports(s).forEach((p,k)=>{
+  if(p.mode==='iol'&&p.dev!=='none')b[0]|=1<<k;
+  if(isSens(p)&&p.mode==='iol'){const v=p.st.v|0;b[2+4*k]=v>>8&255;b[3+4*k]=v&255;b[4+4*k]=p.st.s1|p.st.s2<<1}
+  if(isSens(p)&&p.mode==='di'&&p.st.s1)b[1]|=1<<k});return b}
+const plcId=s=>s.id+'.IOL';
+function hello(s){const c=s.iol;return c&&c.on?{id:plcId(s),name:(s.name+' · IO-Link').slice(0,40),inst:s.inst,ib:c.ib,qb:c.qb,ni:NI(c),nq:NI(c)}:null}
+function plcIn(ST,id,b){const s=ST.find(o=>plcId(o)===id);if(!s||!s.iol)return false;s.iol.qplc=b.map(x=>x&255);return true}
+function plcClear(ST){for(const s of ST)if(s.iol)s.iol.qplc=[]}
+/* ---------------- 3D ---------------- */
+const mBody=()=>C.MAT(0x30353a,{roughness:0.5}),mSteelN=()=>C.MAT(0xc9cdd1,{metalness:0.8,roughness:0.3});
+function sig(s){const c=s.iol;return c?JSON.stringify([c.on,c.np,c.p.map(p=>[p.dev,p.mode,p.x,p.side,p.gap,p.col])]):''}
+function build(s){const V=s.V,G=s.G;if(V.iol){G.remove(V.iol);V.iol=null}V.iolSig=sig(s);V.iolP=[];const c=s.iol;if(!c||!c.on)return;
+ const R=new THREE.Group();G.add(R);V.iol=R;const{bx,cy,DI,WR}=C;
+ // maestro IO-Link: caja estrecha en la placa (lado −X, +Y) con un conector M12 y un LED por puerto
+ const mx=-0.14,my=0.19,len=0.022*c.np+0.02;bx(R,0.032,len,0.034,mBody(),mx,my,0.017);bx(R,0.033,len*0.9,0.004,C.MAT(0x0f5e8f),mx,my,0.035);
+ V.iolM=[];for(let k=0;k<c.np;k++){const y=my-len/2+0.02+k*0.022;cy(R,0.004,0.008,mSteelN(),mx+0.02,y,0.022,'x');V.iolM.push(C.led(R,mx+0.017,y,0.036,0x30e050))}
+ const zc=DI.bz+0.0125;
+ ports(s).forEach((p,k)=>{const d=DEV[p.dev],o={};V.iolP[k]=o;if(p.dev==='none')return;
+  if(d.k==='sensor'){const lx=DI.bx1-p.x/1000,face=DI.by+p.side*(WR+p.gap/1000),yc=face+p.side*d.len/2;
+   const body=cy(R,d.r,d.len,p.dev==='ind'?mSteelN():C.MAT(0x6b7680,{roughness:0.45}),lx,yc,zc,'y');
+   cy(R,d.r*0.95,0.003,C.MAT(p.dev==='ind'?0x2a6fd0:0xd06a2a,{roughness:0.5}),lx,face+p.side*0.0015,zc,'y');// cara activa
+   for(const t of[0.3,0.55])cy(R,d.r*1.35,0.004,mBody(),lx,face+p.side*d.len*t,zc,'y');// tuercas
+   bx(R,0.016,0.012,zc-0.004,C.MAT(0x8d949a,{metalness:0.5,roughness:0.4}),lx,face+p.side*d.len*0.42,(zc-0.004)/2);// escuadra
+   o.led=C.led(R,lx,face+p.side*(d.len+0.001),zc+d.r*0.6,0xffc400);body.userData.iol=k}
+  else{const lx=cl(p.x/1000,-0.16,0.16),ly=0.31;
+   if(d.k==='lamp'){bx(R,0.03,0.03,0.03,mBody(),lx,ly,0.015);const m=C.MAT(LCOL[p.col][1],{transparent:true,opacity:0.85});const l=cy(R,0.011,0.016,m,lx,ly,0.038,'z');o.segs=[{m,bit:0,c:LCOL[p.col][1]}]}
+   if(p.dev==='rgb'){cy(R,0.024,0.02,mBody(),lx,ly,0.01,'z');const m=C.MAT(0xf4f4f4,{transparent:true,opacity:0.8});const dm=new THREE.Mesh(new THREE.SphereGeometry(0.022,20,12,0,2*Math.PI,0,Math.PI/2),m);dm.rotation.x=Math.PI/2;dm.position.set(lx,ly,0.02);R.add(dm);o.rgb=m}
+   if(p.dev==='tower'){cy(R,0.014,0.01,mBody(),lx,ly,0.005,'z');cy(R,0.006,0.10,C.MAT(0xa0a6ab,{metalness:0.5}),lx,ly,0.06,'z');o.segs=[];
+    const cols=d.bits.filter(b=>b[2]);cols.slice().reverse().forEach((b,i)=>{const col=LCOL[b[2]][1];const m=C.MAT(col,{transparent:true,opacity:0.55,roughness:0.3});cy(R,0.017,0.021,m,lx,ly,0.1205+i*0.022,'z');o.segs.push({m,bit:b[1],c:col})});
+    const top=0.11+cols.length*0.022;o.bz=cy(R,0.017,0.014,mBody(),lx,ly,top+0.007,'z')}}});
+ R.traverse(x=>{x.userData.mpsSt=s.id})}
+const dim=(c,f)=>{const r=(c>>16&255)*f,g=(c>>8&255)*f,b=(c&255)*f;return(r<<16)|(g<<8)|b};
+function draw(s,t){const V=s.V;if(!V||!s.G)return;if(V.iolSig!==sig(s)||(V.iol&&V.iol.parent!==s.G))build(s);if(!V.iol)return;
+ const blinkOn=(t*2|0)%2===0;
+ ports(s).forEach((p,k)=>{const o=V.iolP[k]||{},st=p.st;const ml=V.iolM&&V.iolM[k];
+  if(ml)C.setLed(ml,p.mode==='iol'&&p.dev!=='none'?(1):p.mode==='di'?st.s1:p.mode==='do'?st.out&1:0);
+  if(o.led)C.setLed(o.led,p.mode==='iol'?st.s1:p.mode==='di'?st.s1:0);
+  const out=st.out,bl=out&64,on=bit=>(out>>bit&1)&&(!bl||blinkOn);
+  if(o.segs)for(const g of o.segs){const v=on(g.bit);g.m.emissive.setHex(v?g.c:0);g.m.emissiveIntensity=v?1.4:0;g.m.color.setHex(v?g.c:dim(g.c,0.45));g.m.opacity=v?0.95:0.55}
+  if(o.rgb){const c=(on(0)?0xff0000:0)|(on(1)?0x00ff00:0)|(on(2)?0x0000ff:0);o.rgb.emissive.setHex(c);o.rgb.emissiveIntensity=c?1.3:0;o.rgb.color.setHex(c?c:0xf4f4f4)}
+  if(o.bz){const b=(out>>5&1)&&(!bl||blinkOn);o.bz.scale.set(1,b?1.25+0.15*Math.sin(t*40):1,1)}})}
+/* ---------------- interfaz (pestaña IO-Link del entorno de la estación) ---------------- */
+function addr(s,p,k){const c=s.iol,B=2+4*k;
+ if(p.dev==='none'||p.mode==='off')return'—';
+ if(isSens(p))return p.mode==='iol'?`%IW${c.ib+B} ${T('valor')}<br>%I${c.ib+B+2}.0 SSC1<br>%I${c.ib+B+2}.1 SSC2`:`%I${c.ib+1}.${k}`;
+ if(p.mode==='do')return`%Q${c.qb}.${k}`;return`%QB${c.qb+B}`}
+function bitsTxt(p){const d=DEV[p.dev];if(d.k==='light')return d.bits.map(b=>`.${b[1]} ${T(b[0])}`).join(' · ');return''}
+function live(s,k){const p=s.iol.p[k],st=p.st,d=DEV[p.dev];if(p.dev==='none'||p.mode==='off')return'<span class="mut">—</span>';
+ if(isSens(p)){const w=Math.round(st.v/10);return`<span class="iol-bar"><i style="width:${w}%"></i></span> <b class="notr">${p.mode==='iol'?st.v:''}</b> <span class="b${st.s1?' on':''}">SSC1</span>${p.mode==='iol'?` <span class="b${st.s2?' on':''}">SSC2</span>`:''}`}
+ const bits=d.k==='lamp'?[[LCOL[p.col][0],0,p.col]]:d.bits;
+ return bits.map(b=>{const v=st.out>>b[1]&1,f=p.tst>>b[1]&1,c=b[2]?'#'+LCOL[b[2]][1].toString(16).padStart(6,'0'):p.dev==='rgb'?['#e02020','#20c040','#2060ff'][b[1]]||'#888':'#888';
+  return`<button class="iol-chip${v?' on':''}${f?' f':''}" data-iolf="${k}.${b[1]}" title="Forzar a 1 (prueba)" style="--c:${c}">${T(b[0])}</button>`}).join('')}
+function page(s){const c=s.iol,P=ports(s);
+ const row=(p,k)=>{const d=DEV[p.dev],opt=(v,l,cur)=>`<option value="${v}"${v===cur?' selected':''}>${l}</option>`;
+  const devSel=`<select data-iol="dev" data-k="${k}">${Object.keys(DEV).map(x=>opt(x,DEV[x].n,p.dev)).join('')}</select>`;
+  const modeSel=p.dev==='none'?'':`<select data-iol="mode" data-k="${k}">${d.modes.map(m=>opt(m,MODES[m],p.mode)).join('')}</select>`;
+  const num=(f,v,mn,mx,st,w)=>`<input type="number" data-iol="${f}" data-k="${k}" value="${v}" min="${mn}" max="${mx}" step="${st||1}" style="width:${w||70}px">`;
+  const L=(t,h,ti)=>`<label${ti?` title="${esc(T(ti))}"`:''}>${T(t)}</label><span>${h}</span>`;let par='';
+  if(isSens(p))par=L('Posición (mm)',num('x',p.x,0,350,5),'Posición en la cinta, en mm desde el principio de la cinta')+L('Lado',`<select data-iol="side" data-k="${k}">${opt(1,'+Y',p.side)}${opt(-1,'−Y',p.side)}</select>`,'+Y: lado sin almacén')
+   +L('Distancia (mm)',num('gap',p.gap,0,2*d.sn,0.5),'Distancia entre la cara activa y la pieza')
+   +(p.mode==='iol'?L('SP1 / SP2',num('sp1',p.sp1,0,1000,10,62)+' '+num('sp2',p.sp2,0,1000,10,62),'Puntos de conmutación de SSC1 y SSC2 (valor 0–1000)')+L('Histéresis',num('hy',p.hy,0,200,5))
+     +L('Lógica',`<select data-iol="nc" data-k="${k}">${opt(0,'NA',p.nc)}${opt(1,'NC',p.nc)}</select> <button class="mp-btn" data-iolt="${k}" title="SP1 = 70 % del valor actual (pon una pieza delante)">Teach SP1</button>`,'NA: normalmente abierto · NC: normalmente cerrado')
+    :L('Conmutación',num('sp1',p.sp1,0,1000,10)+` <select data-iol="nc" data-k="${k}">${opt(0,'NA',p.nc)}${opt(1,'NC',p.nc)}</select>`,'Punto de conmutación de la salida digital (SIO)'));
+  else if(p.dev!=='none')par=L('Posición X (mm)',num('x',p.x,-160,160,5),'Posición en el borde +Y de la placa, en mm en el eje X de la estación')+(p.dev==='lamp'?L('Color',`<select data-iol="col" data-k="${k}">${Object.keys(LCOL).map(x=>opt(x,T(LCOL[x][0]),p.col)).join('')}</select>`):'');
+  return`<tr><td><b class="notr">X${k+1}</b></td><td>${devSel}<div class="mut" style="font-size:12px">${d.ref?T(d.ref):''}</div></td><td>${modeSel}</td>
+   <td>${p.dev==='none'?'':`<input type="text" data-iol="name" data-k="${k}" value="${esc(p.name)}" placeholder="${esc(nameOf(p,k))}" maxlength="16" style="width:110px" class="notr">`}</td>
+   <td><div class="iol-par">${par}</div></td><td data-iolv="${k}">${live(s,k)}</td><td class="notr" style="font-size:12.5px"><code>${addr(s,p,k)}</code>${p.mode==='iol'&&isLight(p)?`<div class="mut">${bitsTxt(p)}</div>`:''}</td></tr>`};
+ const syms=sym(s);
+ return`<style>#mpIol select{width:auto;min-height:30px;max-width:190px}#mpIol input[type=number],#mpIol input[type=text]{display:inline-block;min-height:30px;padding:2px 4px}#mpIol .mp-io td{vertical-align:top}.iol-par{display:grid;grid-template-columns:max-content max-content;gap:3px 8px;align-items:center;font-size:13px}.iol-par .mp-btn{min-height:30px;padding:0 6px;font-size:12px}.iol-bar{display:inline-block;width:80px;height:10px;border:1px solid var(--line);border-radius:3px;vertical-align:middle;overflow:hidden}.iol-bar i{display:block;height:100%;background:#0f5e8f}
+ .iol-chip{min-height:26px;margin:1px;padding:0 7px;border-radius:13px;border:2px solid var(--c);background:var(--pan);color:var(--ink);cursor:pointer;font-size:12px}.iol-chip.on{background:var(--c);color:#fff;text-shadow:0 0 2px #000}.iol-chip.f{outline:2px dashed #b65c00}
+ #mpIol .b{display:inline-block;min-width:24px;padding:1px 4px;border-radius:4px;background:var(--soft);border:1px solid var(--line);font-size:12px;font-weight:700}#mpIol .b.on{background:#1f9d4a;color:#fff;border-color:#1f9d4a}</style>
+ <div id="mpIol"><p>IO-Link (IEC 61131-9) conecta sensores y actuadores inteligentes punto a punto con un cable M12 normal de 3 hilos a un <b>maestro IO-Link</b>. El maestro va al PLC por PROFINET: cada puerto da <b>datos de proceso</b> (valor medido, salidas de conmutación, colores de una luz…) y se puede parametrizar desde el PLC. Un puerto también puede trabajar como entrada o salida digital normal (modo SIO).</p>
+ <div class="mp-f"><span>Maestro IO-Link</span><span><label><input type="checkbox" data-iol="on"${c.on?' checked':''}> Montado en esta estación</label></span>
+ ${c.on?`<span>Puertos</span><select data-iol="np">${[4,8].map(n=>`<option value="${n}"${c.np===n?' selected':''}>${n} (X1–X${n}, clase A)</option>`).join('')}</select>
+ <span>Dirección de entradas</span><span><input type="number" data-iol="ib" min="0" max="32000" value="${c.ib}" style="width:110px"> <span class="notr">%IB${c.ib}…%IB${c.ib+NI(c)-1}</span></span>
+ <span>Dirección de salidas</span><span><input type="number" data-iol="qb" min="0" max="32000" value="${c.qb}" style="width:110px"> <span class="notr">%QB${c.qb}…%QB${c.qb+NI(c)-1}</span></span>`:''}</div>
+ ${c.on?`<p><button class="mp-btn pri" data-iolx="demo">Montar el ejemplo (columna, capacitivo, inductivo y RGB)</button> <button class="mp-btn" data-iolx="graf">Añadir el GRAFCET de prueba (G9)</button> <button class="mp-btn" data-iolx="clr">Quitar los forzados</button></p>
+ <table class="mp-io"><thead><tr><th>Puerto</th><th>Dispositivo</th><th>Modo</th><th>Nombre</th><th>Montaje y parámetros</th><th>Estado</th><th>PLC</th></tr></thead><tbody>${P.map(row).join('')}</tbody></table>
+ <p class="mut">Los sensores se montan junto a la cinta principal y miden las piezas que pasan delante. El capacitivo detecta todas las piezas (las metálicas dan más valor que las de plástico; el inserto suma un poco); el inductivo solo las metálicas (plateadas). Las luces van en el borde +Y de la placa. Pulsa un segmento en «Estado» para forzarlo a 1 y probar la luz.</p>
+ <h3>Símbolos para el GRAFCET</h3>${syms.length?`<table class="mp-io"><thead><tr><th>Símbolo</th><th>Tipo</th><th>Significado</th></tr></thead><tbody>${syms.map(x=>`<tr><td><code class="notr">${esc(x[0])}</code></td><td>${x[1][0]==='W'?T('número 0–1000'):x[1][0]==='I'?T('entrada'):T('salida')}</td><td>${esc(T(x[2]))}</td></tr>`).join('')}</tbody></table>
+ <p class="mut">Ejemplos: receptividad <code class="notr">Cap2 &amp; !Ind3</code> (pieza de plástico), <code class="notr">Cap2_Valor &gt; 800</code>; acción <code class="notr">Torre1_Verde ? Cap2</code>, <code class="notr">S Torre1_Rojo</code>.</p>`:'<p class="mut">Elige un dispositivo en algún puerto.</p>'}
+ <h3>Datos de proceso en el PLC (TIA Portal)</h3>
+ <p>Con «Control: PLC» y el Puente PLCSIM, el maestro es un módulo más: el puente escribe sus entradas en <span class="notr"><b>%IB${c.ib}</b></span>… y lee sus salidas de <span class="notr"><b>%QB${c.qb}</b></span>… (instancia de PLCSIM de la estación). En TIA Portal no hace falta configurar nada: úsalas como en la columna PLC.</p>
+ <table class="mp-io"><thead><tr><th>Byte</th><th>Entradas</th><th>Salidas</th></tr></thead><tbody>
+ <tr><td class="notr">+0</td><td>PQI: bit k = el puerto X(k+1) tiene datos IO-Link válidos</td><td>DQ: pin 4 de los puertos en modo DQ (bit k = X(k+1))</td></tr>
+ <tr><td class="notr">+1</td><td>DI: pin 4 de los puertos en modo DI (bit k = X(k+1))</td><td>—</td></tr>
+ <tr><td class="notr">+2+4k, +3+4k</td><td>Sensor: valor de proceso (INT 0–1000, se lee con %IW)</td><td>Luz: byte de segmentos (bit 0 rojo… bit 6 intermitente)</td></tr>
+ <tr><td class="notr">+4+4k</td><td>Sensor: bit 0 SSC1, bit 1 SSC2</td><td>—</td></tr><tr><td class="notr">+5+4k</td><td>—</td><td>—</td></tr></tbody></table>
+ <p class="mut">Ejemplo en SCL: <code>plcsim/IOLink_ejemplo.scl</code> del repositorio. En una instalación real el maestro (por ejemplo, un maestro IO-Link PROFINET de 4 u 8 puertos) se añade con su archivo GSDML, cada puerto se configura con su longitud de datos y los parámetros (SP1, SP2, lógica…) se escriben por ISDU o con la herramienta del fabricante a partir del IODD. Aquí los parámetros se ponen en esta tabla. Simplificación: los sensores solo ven las piezas de la cinta principal.</p>`:'<p class="mut">Marca la casilla para montar un maestro IO-Link en la estación. No cambia nada de sus E/S normales: el maestro tiene sus propias direcciones.</p>'}</div>`}
+/* ---------------- acciones de la interfaz ---------------- */
+function demo(s){const c=s.iol;c.on=true;const P=c.p;
+ P[0]=normPort({dev:'tower',mode:'iol',x:120},0);P[1]=normPort({dev:'cap',mode:'iol',x:90,side:1,gap:2,sp1:300,sp2:700},1);
+ P[2]=normPort({dev:'ind',mode:'iol',x:230,side:1,gap:1.5,sp1:400,sp2:800},2);P[3]=normPort({dev:'rgb',mode:'iol',x:-120},3)}
+function grafDemo(s){const used=new Set(s.prog.charts.flatMap(c=>c.steps.map(x=>x.n)));if(s.prog.charts.some(c=>c.name==='G9')||used.has(90))return false;
+ const P=ports(s),nm=t=>{const k=P.findIndex(p=>p.dev===t&&p.mode==='iol');return k<0?null:nameOf(P[k],k)};
+ const tw=nm('tower'),ca=nm('cap'),in_=nm('ind'),rg=nm('rgb');const L=[];
+ if(tw){L.push(tw+'_Rojo ? !Seta',tw+'_Intermitente ? !Seta');if(ca)L.push(tw+'_Verde ? '+ca+(in_?' & !'+in_:''));if(in_)L.push(tw+'_Amarillo ? '+in_)}
+ if(rg){if(in_)L.push(rg+'_Azul ? '+in_);if(ca)L.push(rg+'_Rojo ? '+ca+(in_?' & !'+in_:''),rg+'_Verde ? !'+ca+(in_?' & !'+in_:''))}
+ if(!L.length)return false;
+ s.prog.charts.push({name:'G9',cmt:'Prueba IO-Link',steps:[{id:'s'+Math.random().toString(36).slice(2,9),n:90,init:true,x:200,y:60,acts:L.join('\n'),cmt:'Luces según los sensores IO-Link'}],trans:[]});return true}
+function bindUI(root,U){// U: {st:()=>estación seleccionada, changed(s,struct), renderTab()}
+ const P=(e,a)=>e.target.closest('[data-'+a+']');
+ root.addEventListener('change',e=>{const el=P(e,'iol');if(!el)return;const s=U.st();if(!s||!s.iol)return;const f=el.dataset.iol,k=+el.dataset.k,c=s.iol,v=el.value;let struct=false;
+  if(f==='on'){c.on=el.checked;struct=true}else if(f==='np'){c.np=+v===8?8:4;struct=true}
+  else if(f==='ib'||f==='qb'){c[f]=Math.max(0,Math.min(32000,parseInt(v)||0));struct=true}
+  else{const p=c.p[k];if(!p)return;
+   if(f==='dev'){c.p[k]=normPort({dev:v,x:isSens({dev:v})?60+40*k:-120+80*(k%4),sp1:DEV[v].sp1||300,sp2:DEV[v].sp2||700,name:''},k);struct=true}
+   else if(f==='mode'){p.mode=DEV[p.dev].modes.includes(v)?v:p.mode;struct=true}
+   else if(f==='name'){const n=v.trim();if(n&&!/^[A-Za-z_][A-Za-z0-9_]{0,15}$/.test(n)){el.value=p.name;el.setCustomValidity(T('Solo letras sin acentos, números y _'));el.reportValidity();return}
+    const taken=U.taken(s,k);if(n&&taken.has(n.toLowerCase())){el.setCustomValidity(T('Ese nombre ya existe en la estación'));el.reportValidity();el.value=p.name;return}el.setCustomValidity('');p.name=n;struct=true}
+   else if(f==='side'||f==='nc')p[f]=+v;else if(f==='col')p.col=LCOL[v]?v:p.col;
+   else if(['x','gap','sp1','sp2','hy'].includes(f)){let n=parseFloat(v);if(!isFinite(n))n=0;const L={x:isSens(p)?[0,350]:[-160,160],gap:[0,2*(DEV[p.dev].sn||8)],sp1:[0,1000],sp2:[0,1000],hy:[0,200]}[f];p[f]=cl(n,L[0],L[1])}}
+  U.changed(s,struct)});
+ root.addEventListener('click',e=>{const s=U.st();if(!s||!s.iol)return;let b=P(e,'iolf');
+  if(b){const[k,bit]=b.dataset.iolf.split('.').map(Number);const p=s.iol.p[k];if(p){p.tst^=1<<bit;U.live()}return}
+  b=P(e,'iolt');if(b){const p=s.iol.p[+b.dataset.iolt];if(p){p.sp1=Math.max(10,Math.round(p.st.v*0.7/5)*5);U.changed(s,false,true)}return}
+  b=P(e,'iolx');if(b){const a=b.dataset.iolx;if(a==='demo'){demo(s);U.changed(s,true)}if(a==='graf'){if(grafDemo(s)){U.changed(s,true,false,true);if(U.hidden(s))U.msg(T('Se ha añadido G9 (etapa X90). El GRAFCET de ejemplo está oculto, así que no lo verás en la pestaña GRAFCET, pero se ejecuta: enciende las luces según los sensores.'),1)}else U.msg(T('No se ha añadido: ya hay un G9 / X90, o faltan dispositivos IO-Link.'))}
+   if(a==='clr'){for(const p of s.iol.p)p.tst=0;U.live()}}})}
+function liveUpd(s,root){if(!s.iol||!s.iol.on)return;root.querySelectorAll('[data-iolv]').forEach(el=>{const h=live(s,+el.dataset.iolv);if(el._h!==h){el._h=h;el.innerHTML=h}})}
+function ctx(c){C=c}
+return{ctx,attach,save,sym,tick,fillIn,outs,inBytes,hello,plcIn,plcClear,plcId,draw,page,bindUI,live:liveUpd,DEV,ports}})();
 /* ================= Estaciones MPS (gemelo digital) — v24: estación de distribución/cinta 8034566 ================= */
 // Datos del manual de Festo Didactic 8034662 (MPS-D, estación de distribución/cinta), sus módulos y componentes:
 //  · Almacén apilador: tubo para 7 piezas como máximo, barrera de luz «almacén vacío», cilindro de doble efecto (DSNU) con
@@ -6677,10 +7018,10 @@ const LS='ur3sim.mps';
 const ST=[];let SEL=0;const ENG=new Map();
 function newStation(type,o={}){const n=ST.length+1;const s={id:'M'+n,n,type,name:o.name||('Estación '+n),x:o.x??0.15,y:o.y??-0.40,z:o.z??0.03,a:o.a??-PI/2,sup:o.sup||'mesa',mode:o.mode||'graf',ib:o.ib??0,qb:o.qb??0,inst:o.inst||'',prog:o.prog||TYPES[type].demo(),
   I:Array(16).fill(0),Q:Array(16).fill(0),Qm:Array(16).fill(0),Qplc:Array(16).fill(0),force:{},wIn:Array(16).fill(0),run:false,cylT:o.cylT,beltV:o.beltV};
- TYPES[type].init(s);ST.push(s);TYPES[type].build(s);const E=GRAF.Engine();ENG.set(s.id,E);recompile(s);return s}
+ TYPES[type].init(s);IOL.attach(s,o.iol);ST.push(s);TYPES[type].build(s);const E=GRAF.Engine();ENG.set(s.id,E);recompile(s);return s}
 function recompile(s){const sym=symMap(s);const cp=GRAF.compile(s.prog,sym);const E=ENG.get(s.id);const wasRun=E.run;E.load(cp);if(wasRun&&!cp.errs.length){/* sigue con la nueva versión */E.reset()}else if(cp.errs.length)E.stop();s.cp=cp;if(UI.ed&&ST[SEL]===s)UI.ed.setErrs(cp.errs);return cp}
-function symMap(s){const io=TYPES[s.type].io,m={};io.I.forEach((x,i)=>{if(x)m[x[0].toLowerCase()]='I'+ref(i)});io.Q.forEach((x,i)=>{if(x)m[x[0].toLowerCase()]='Q'+ref(i)});return m}
-function symList(s){const io=TYPES[s.type].io,o=[];io.I.forEach((x,i)=>{if(x)o.push([x[0],'I'+ref(i),T(x[1])])});io.Q.forEach((x,i)=>{if(x)o.push([x[0],'Q'+ref(i),T(x[1])])});return o}
+function symMap(s){const io=TYPES[s.type].io,m={};io.I.forEach((x,i)=>{if(x)m[x[0].toLowerCase()]='I'+ref(i)});io.Q.forEach((x,i)=>{if(x)m[x[0].toLowerCase()]='Q'+ref(i)});for(const x of IOL.sym(s))m[x[0].toLowerCase()]=x[1];return m}
+function symList(s){const io=TYPES[s.type].io,o=[];io.I.forEach((x,i)=>{if(x)o.push([x[0],'I'+ref(i),T(x[1])])});io.Q.forEach((x,i)=>{if(x)o.push([x[0],'Q'+ref(i),T(x[1])])});for(const x of IOL.sym(s))o.push([x[0],x[1][0]==='W'?'IO-Link':x[1],T(x[2])]);return o}
 /* ---------------- 3D de la estación de distribución ---------------- */
 function beltTex(){const c=document.createElement('canvas');c.width=64;c.height=16;const g=c.getContext('2d');g.fillStyle='#1c1d1f';g.fillRect(0,0,64,16);g.fillStyle='#2b2d30';for(let i=0;i<64;i+=8)g.fillRect(i,0,3,16);
  const t=new THREE.CanvasTexture(c);t.wrapS=t.wrapT=THREE.RepeatWrapping;t.repeat.set(12,1);return t}
@@ -7223,7 +7564,7 @@ function draw(){for(const w of WP){const g=meshOf(w),M=worldPose(w);syncIns(w,g)
  for(const s of ST){const V=s.V;if(!V)continue;TYPES[s.type].draw(s);V.sep.rotation.z=(1-s.sep)*PI/3;V.tex.offset.x=-s.bpos/(DI.bx1-DI.bx0)*12;
   setLed(V.s0,s.I[0]);setLed(V.s1,s.I[1]);setLed(V.s2,!s.I[2]);V.beam.visible=!!s.I[2];setLed(V.sepL,s.sep>0.5);
   setLed(V.mcL,s.Qe[0]&&!s.Qe[1]);setLed(V.mcR,s.Qe[1]&&!s.Qe[0]);setLed(V.bStart.l,s.Qe[8]);setLed(V.bReset.l,s.Qe[9]);setLed(V.lQ1,s.Qe[10]);setLed(V.lQ2,s.Qe[11]);setLed(V.bStop.l,0);
-  V.bStart.m.position.z=s.btn.start?0.054:0.058;V.bStop.m.position.z=s.btn.stop?0.054:0.058;V.bReset.m.position.z=s.btn.reset?0.054:0.058;V.key.rotation.z=s.key?PI/2:0;V.es.position.z=s.estop?0.061:0.067}}
+  IOL.draw(s,performance.now()/1000);V.bStart.m.position.z=s.btn.start?0.054:0.058;V.bStop.m.position.z=s.btn.stop?0.054:0.058;V.bReset.m.position.z=s.btn.reset?0.054:0.058;V.key.rotation.z=s.key?PI/2:0;V.es.position.z=s.estop?0.061:0.067}}
 function drawDist(s){const V=s.V;V.pu.position.y=DI.magY-WR+s.cyl*DI.stroke;setLed(V.rd0,s.I[4]);setLed(V.rd1,s.I[5]);setLed(V.emp,!s.I[6]);setLed(V.vL,s.Qe[4])}
 /* ---------------- ciclo ---------------- */
 let last=0,BR=null;
@@ -7235,8 +7576,9 @@ function tick(now){const t=now/1000;let dt=last?Math.min(0.1,t-last):0;last=t;
   for(let k=0;k<n;k++){const I=ty.sensors(s);for(const i of ty.wirable)if(s.wIn[i])I[i]=1;
    const hi=ty.hs.i,ha=hsAuto(s);if(!s.wIn[hi]){if(ha!=null)I[hi]=ha;else if(s.nextReady)I[hi]=1}
    for(const i in s.force)I[i]=s.force[i];s.I=I;
-   let Q;if(s.mode==='graf'){Q=E.run?E.scan(I,t-dt+h*(k+1)).slice():Array(16).fill(0)}else if(s.mode==='plc')Q=s.Qplc.slice();else Q=s.Qm.slice();
-   s.Q=Q;const Qe=Q.map((v,i)=>s.estop&&i<8?0:v?1:0);s.Qe=Qe;ty.tick(s,h,Qe)}
+   IOL.tick(s);// sensores IO-Link (v36)
+   let Q;if(s.mode==='graf'){Q=E.run?E.scan(IOL.fillIn(s,I.slice()),t-dt+h*(k+1)).slice():Array(16).fill(0)}else if(s.mode==='plc')Q=s.Qplc.slice();else Q=s.Qm.slice();
+   IOL.outs(s,Q);Q=Q.slice(0,16);s.Q=Q;const Qe=Q.map((v,i)=>s.estop&&i<8?0:v?1:0);s.Qe=Qe;ty.tick(s,h,Qe)}
   if(!dt){s.I=ty.sensors(s);s.Q=s.Q||Array(16).fill(0);s.Qe=s.Qe||Array(16).fill(0)}}
  draw();bridgeTick(t);if(UI.open)uiTick(t)}
 function nextOf(s){return nextAt(s,TYPES[s.type].outPt(s))}// la estación cuya entrada de cinta está junto a la salida de la cinta de s
@@ -7289,17 +7631,17 @@ const BRG={on:false,ws:null,ok:false,txt:'Desconectado',cpu:'',port:8770,lastTx:
 function bridgeConnect(){if(BRG.ws)return;let ws;try{ws=new WebSocket('ws://127.0.0.1:'+BRG.port)}catch(e){BRG.txt='Error: '+e.message;return}BRG.ws=ws;BRG.txt='Conectando con el Puente PLCSIM…';
  ws.onopen=()=>{BRG.txt='Conectado con el puente';ws.send(JSON.stringify(helloMsg()));BRG.lastTx=''};
  ws.onmessage=e=>{let m;try{m=JSON.parse(e.data)}catch{return}if(m.t==='info'){BRG.ok=!!m.ok;BRG.txt=m.txt||'';BRG.cpu=m.cpu||''}
-  if(m.t==='in'&&m.st)for(const id in m.st){const s=ST.find(o=>o.id===id),b=m.st[id];if(!s&&Array.isArray(b)&&SA()&&SA().pnIn){SA().pnIn(id,b);continue}if(!s||!Array.isArray(b)||!own(s.id))continue;for(let i=0;i<16;i++)s.Qplc[i]=(b[i>>3]>>(i&7))&1}
+  if(m.t==='in'&&m.st)for(const id in m.st){const s=ST.find(o=>o.id===id),b=m.st[id];if(!s&&Array.isArray(b)&&IOL.plcIn(ST,id,b))continue;if(!s&&Array.isArray(b)&&SA()&&SA().pnIn){SA().pnIn(id,b);continue}if(!s||!Array.isArray(b)||!own(s.id))continue;for(let i=0;i<16;i++)s.Qplc[i]=(b[i>>3]>>(i&7))&1}
   if(m.t==='err'){BRG.txt=m.txt;BRG.ok=false}};
- ws.onclose=()=>{BRG.ws=null;BRG.ok=false;if(BRG.on)BRG.txt=T('Sin puente en')+' ws://127.0.0.1:'+BRG.port+'. '+T('Abre el Puente PLCSIM y marca «Estaciones MPS».');for(const s of ST)s.Qplc.fill(0)};ws.onerror=()=>{}}
-function bridgeTick(t){if(!BRG.on){if(BRG.ws){BRG.ws.onclose=null;BRG.ws.close();BRG.ws=null;BRG.ok=false;BRG.txt='Desconectado';for(const s of ST)s.Qplc.fill(0)}return}
+ ws.onclose=()=>{BRG.ws=null;BRG.ok=false;if(BRG.on)BRG.txt=T('Sin puente en')+' ws://127.0.0.1:'+BRG.port+'. '+T('Abre el Puente PLCSIM y marca «Estaciones MPS».');for(const s of ST)s.Qplc.fill(0);IOL.plcClear(ST)};ws.onerror=()=>{}}
+function bridgeTick(t){if(!BRG.on){if(BRG.ws){BRG.ws.onclose=null;BRG.ws.close();BRG.ws=null;BRG.ok=false;BRG.txt='Desconectado';for(const s of ST)s.Qplc.fill(0);IOL.plcClear(ST)}return}
  if(!BRG.ws){if(t>BRG.tRe){BRG.tRe=t+3;bridgeConnect()}return}if(BRG.ws.readyState!==1)return;
- const st={};if(SA()&&SA().pnIO)for(const x of SA().pnIO())st[x.id]=x.out();for(const s of ST){if(!own(s.id))continue;const ty=TYPES[s.type],b=Array(ty.ni||2).fill(0);for(let i=0;i<16;i++)if(s.I[i])b[i>>3]|=1<<(i&7);if(ty.inX)ty.inX(s,b);st[s.id]=b}const j=JSON.stringify(st);if(j!==BRG.lastTx||t>BRG.tTx+0.2){BRG.lastTx=j;BRG.tTx=t;BRG.ws.send(JSON.stringify({t:'out',st}))}}
-function helloMsg(){const X=SA()&&SA().pnIO?SA().pnIO():[];return{t:'hola',kind:'mps',ver:1,st:[...ST.filter(s=>own(s.id)).map(s=>({id:s.id,name:s.name,inst:s.inst,ib:s.ib,qb:s.qb,ni:TYPES[s.type].ni||2,nq:2})),...X.map(x=>({id:x.id,name:x.name,inst:x.inst||'',ib:x.ib,qb:x.qb,ni:x.n,nq:x.n}))]}}
+ const st={};if(SA()&&SA().pnIO)for(const x of SA().pnIO())st[x.id]=x.out();for(const s of ST){if(!own(s.id))continue;const ty=TYPES[s.type],b=Array(ty.ni||2).fill(0);for(let i=0;i<16;i++)if(s.I[i])b[i>>3]|=1<<(i&7);if(ty.inX)ty.inX(s,b);st[s.id]=b;if(IOL.hello(s))st[IOL.plcId(s)]=IOL.inBytes(s)}const j=JSON.stringify(st);if(j!==BRG.lastTx||t>BRG.tTx+0.2){BRG.lastTx=j;BRG.tTx=t;BRG.ws.send(JSON.stringify({t:'out',st}))}}
+function helloMsg(){const X=SA()&&SA().pnIO?SA().pnIO():[];return{t:'hola',kind:'mps',ver:1,st:[...ST.filter(s=>own(s.id)).map(s=>({id:s.id,name:s.name,inst:s.inst,ib:s.ib,qb:s.qb,ni:TYPES[s.type].ni||2,nq:2})),...ST.filter(s=>own(s.id)).map(IOL.hello).filter(Boolean),...X.map(x=>({id:x.id,name:x.name,inst:x.inst||'',ib:x.ib,qb:x.qb,ni:x.n,nq:x.n}))]}}
 function bridgeHello(){if(BRG.ws&&BRG.ws.readyState===1)BRG.ws.send(JSON.stringify(helloMsg()))}
 /* ---------------- guardar / cargar ---------------- */
 let svT=0;
-function save(){clearTimeout(svT);svT=setTimeout(()=>{try{localStorage.setItem(LS,JSON.stringify({v:6,br:BRG.on,sel:SEL,st:ST.map(s=>({type:s.type,name:s.name,x:s.x,y:s.y,z:s.z,a:s.a,sup:s.sup,mode:s.mode,ib:s.ib,qb:s.qb,inst:s.inst,prog:s.prog,cylT:s.cylT,beltV:s.beltV,key:s.key,nextReady:s.nextReady,own:s.own||undefined,...TYPES[s.type].saveX(s)})),
+function save(){clearTimeout(svT);svT=setTimeout(()=>{try{localStorage.setItem(LS,JSON.stringify({v:6,br:BRG.on,sel:SEL,st:ST.map(s=>({type:s.type,name:s.name,x:s.x,y:s.y,z:s.z,a:s.a,sup:s.sup,mode:s.mode,ib:s.ib,qb:s.qb,inst:s.inst,prog:s.prog,cylT:s.cylT,beltV:s.beltV,key:s.key,nextReady:s.nextReady,own:s.own||undefined,iol:IOL.save(s),...TYPES[s.type].saveX(s)})),
   free:WP.filter(w=>w.loc.k==='free').map(w=>({c:w.col,ins:w.ins||undefined,...w.loc}))}))}catch{}},300)}
 function loadMag(s,cols){for(const c of cols){if(s.stack.length+(s.fx?1:0)>=7)break;const w={id:wpN++,col:c,loc:{k:'mag',s:s.id}};WP.push(w);s.stack.push(w.id)}}
 // v1 → v2: la cinta pasó a cruzar la placa (como en la estación real); se gira la estación para que conserve su huella
@@ -7406,8 +7748,8 @@ root.innerHTML=`<style>${CSS}</style><header class="mp-top"><button id="mpBack" 
  <label class="mp-st"><input type="checkbox" id="mpAir" checked> Aire 6 bar</label></header>
  <div class="mp-body"><div class="mp-left"><div class="mp-v3"><canvas id="mpView" aria-label="Vista 3D de la estación"></canvas><div class="vb"><button data-mv="iso">3D</button><button data-mv="top">Planta</button><button data-mv="front">Frente</button><button data-mv="cell">Célula</button></div><div class="hint">Clic en una pieza: retirarla a mano · clic en el pupitre: pulsar</div></div>
   <div class="mp-con" id="mpCon"></div><div class="mp-mag" id="mpMag"></div></div>
-  <div class="mp-right"><nav class="mp-tabs" role="tablist"><button data-tab="graf">GRAFCET</button><button data-tab="io">Entradas y salidas</button><button data-tab="plc">PLC / PROFINET</button><button data-tab="cfg">Estación</button><button data-tab="help">Ayuda</button></nav>
-   <div class="mp-pg" data-pg="graf"></div><div class="mp-pg pad" data-pg="io" hidden></div><div class="mp-pg pad" data-pg="plc" hidden></div><div class="mp-pg pad" data-pg="cfg" hidden></div><div class="mp-pg pad" data-pg="help" hidden></div></div></div>`;
+  <div class="mp-right"><nav class="mp-tabs" role="tablist"><button data-tab="graf">GRAFCET</button><button data-tab="io">Entradas y salidas</button><button data-tab="iol">IO-Link</button><button data-tab="plc">PLC / PROFINET</button><button data-tab="cfg">Estación</button><button data-tab="help">Ayuda</button></nav>
+   <div class="mp-pg" data-pg="graf"></div><div class="mp-pg pad" data-pg="io" hidden></div><div class="mp-pg pad" data-pg="iol" hidden></div><div class="mp-pg pad" data-pg="plc" hidden></div><div class="mp-pg pad" data-pg="cfg" hidden></div><div class="mp-pg pad" data-pg="help" hidden></div></div></div>`;
 document.body.appendChild(root);
 const view3=$('#mpView'),R3=new THREE.WebGLRenderer({canvas:view3,antialias:true});R3.setPixelRatio(Math.min(devicePixelRatio,2));R3.shadowMap.enabled=true;R3.outputEncoding=THREE.sRGBEncoding;R3.setClearColor(0xeef2f5);
 const cam3=new THREE.PerspectiveCamera(35,1,0.01,30);const orb={th:-0.9,ph:0.75,r:1.25,tg:new THREE.Vector3()};
@@ -7456,7 +7798,7 @@ function show(tab){UI.tab=tab;root.querySelectorAll('.mp-tabs [data-tab]').forEa
 root.querySelector('.mp-tabs').onclick=e=>{const b=e.target.closest('[data-tab]');if(b)show(b.dataset.tab)};
 function renderTab(){const s=ST[SEL];if(!s)return;const pg=root.querySelector(`[data-pg="${UI.tab}"]`);
  if(UI.tab==='graf'){if(hidden(s)){if(UI.ed||UI.lk!==s){UI.ed=null;UI.lk=s;pg.innerHTML=lockPage(s)}return}UI.lk=null;if(!UI.ed||UI.edS!==s){pg.innerHTML='';UI.ed=GRAF.Editor(pg,{prog:()=>s.prog,engine:()=>s.mode==='graf'?ENG.get(s.id):null,symList:()=>symList(s),readonly:()=>false,onChange:()=>{recompile(s);save()}});UI.edS=s;UI.ed.setErrs(s.cp.errs)}else UI.ed.render();return}
- if(UI.tab==='io')pg.innerHTML=ioPage(s);if(UI.tab==='plc')pg.innerHTML=plcPage(s);if(UI.tab==='cfg')pg.innerHTML=cfgPage(s);if(UI.tab==='help')pg.innerHTML=helpOf(s)+robotHelp(s)}
+ if(UI.tab==='io')pg.innerHTML=ioPage(s);if(UI.tab==='plc')pg.innerHTML=plcPage(s);if(UI.tab==='cfg')pg.innerHTML=cfgPage(s);if(UI.tab==='iol'){pg.innerHTML=IOL.page(s);IOL.live(s,pg)}if(UI.tab==='help')pg.innerHTML=helpOf(s)+robotHelp(s)}
 function ioRows(s,k){const io=TYPES[s.type].io[k],base=k==='I'?s.ib:s.qb;return io.map((x,i)=>{const v=k==='I'?s.I[i]:s.Qe[i],forced=k==='I'&&s.force[i]!=null,wired=k==='I'&&s.wIn[i];
   const sl=i<8?SYSLINK[k][i]:'';const ctl=k==='I'?`<button data-fz="${i}" title="Forzar la entrada: automático → 1 → 0">${forced?'F='+s.force[i]:'Forzar'}</button>`:s.mode==='man'?`<button data-qm="${i}">${s.Qm[i]?'Poner a 0':'Poner a 1'}</button>`:'';
   return`<tr><td class="v"><span class="b${v?' on':''}">${v?1:0}</span></td><td><code class="notr">%${k}${base+(i>>3)}.${i&7}</code></td><td class="notr"><code>${k}${ref(i)}</code></td><td class="notr">${x?esc(x[0]):''}</td><td>${x?esc(x[1]):'<span class="mut">libre</span>'}${wired?' <span class="f">(cableada)</span>':''}${forced?' <span class="f">(forzada)</span>':''}</td><td class="mut notr">${sl}</td><td>${ctl}</td></tr>`}).join('')}
@@ -7536,7 +7878,7 @@ function stTxt(s){const E=ENG.get(s.id);if(s.mode==='graf'){if(s.cp&&s.cp.errs.l
 function uiTick(t){const s=ST[SEL];if(!s)return;if(view3.clientWidth){const w=view3.clientWidth,h=view3.clientHeight;if(view3.width!==Math.round(w*R3.getPixelRatio())||view3.height!==Math.round(h*R3.getPixelRatio())){R3.setSize(w,h,false);cam3.aspect=w/h;cam3.updateProjectionMatrix()}R3.render(U.scene,cam3)}
  if(t-UI.t<0.15)return;UI.t=t;$('#mpSt').textContent=stTxt(s);const E=ENG.get(s.id);$('#mpRun').hidden=s.mode!=='graf';$('#mpStop').hidden=s.mode!=='graf';
  const sig=s.mode+'|'+(E.run?[...E.act].join(',')+'|'+[...E.ok].join(','):'-');if(UI.tab==='graf'&&UI.ed&&sig!==UI.sig){UI.sig=sig;UI.ed.live()}
- const sig2=s.I.join('')+(s.ain||'')+s.Qe.join('')+JSON.stringify(s.force)+BRG.txt+BRG.ok+s.mode;if((UI.tab==='io'||UI.tab==='plc')&&sig2!==UI.sig2&&!root.querySelector('[data-pg] input:focus')){UI.sig2=sig2;renderTab()}
+ if(UI.tab==='iol')IOL.live(s,root);const sig2=s.I.join('')+(s.ain||'')+s.Qe.join('')+JSON.stringify(s.force)+BRG.txt+BRG.ok+s.mode;if((UI.tab==='io'||UI.tab==='plc')&&sig2!==UI.sig2&&!root.querySelector('[data-pg] input:focus')){UI.sig2=sig2;renderTab()}
  const pb=(k,on)=>{const b=root.querySelector(`[data-pb="${k}"]`);if(b)b.classList.toggle('on',!!on)};pb('start',s.Qe[8]);pb('reset',s.Qe[9]);
  const q1=$('#mpQ1'),q2=$('#mpQ2');if(q1)q1.classList.toggle('on',!!s.Qe[10]);if(q2)q2.classList.toggle('on',!!s.Qe[11]);const k=$('#mpKey');if(k)k.textContent=s.key?'AUTO':'MAN';const es=$('#mpEs');if(es)es.classList.toggle('on',!!s.estop);
  const mg=$('#mpMag [data-cnt]');if(mg&&(s.type==='dist'||s.type==='pp')){const t=s.type==='pp'?nIns(s)+'/'+(PP.cap+1):(s.stack.length+(s.fx?1:0))+'/7';if(mg.textContent!==t)mg.textContent=t}}
@@ -7544,6 +7886,12 @@ function openEnv(){UI.open=true;root.hidden=false;renderAll();orb.cell=false;app
 function close(){UI.open=false;root.hidden=true}
 root.addEventListener('keydown',e=>{if(e.key==='Enter'&&e.target.id==='mpPw'){const b=root.querySelector('[data-lk=open]');if(b)b.click()}});
 document.addEventListener('keydown',e=>{if(UI.open&&e.key==='Escape'&&!e.target.closest('input,textarea,select'))close()});
+// IO-Link (v36): contexto para src/iolink.js y eventos de su pestaña
+IOL.ctx({DI,WR,WP,bx,cy,led,setLed,MAT});
+IOL.bindUI(root,{st:()=>ST[SEL],live:()=>{const s=ST[SEL];if(s)IOL.live(s,root)},
+ taken:(s,k)=>{const o=new Set();const io=TYPES[s.type].io;for(const x of[...io.I,...io.Q])if(x)o.add(x[0].toLowerCase());IOL.ports(s).forEach((p,j)=>{if(j!==k&&p.dev!=='none')for(const y of IOL.sym({iol:{on:true,np:8,p:s.iol.p.map((q,i)=>i===j?q:{dev:'none',mode:'off'})}}))o.add(y[0].toLowerCase())});return o},
+ hidden,msg:(m,ok)=>{const p=root.querySelector('[data-pg="iol"]');if(!p)return;const d=document.createElement('p');d.style.color=ok?'#17663a':'var(--bad)';d.style.fontWeight='600';d.textContent=m;p.prepend(d)},
+ changed:(s,struct,re,prog)=>{if(struct){recompile(s);bridgeHello();if(prog)UI.ed=null}save();if(struct||re)renderTab()}});
 load();renderAll();
 function openSt(id){const i=ST.findIndex(s=>s.id===id);if(i>=0)SEL=i;openEnv()}
 return{machOf,snapSt,applySt,piecesOf,applyPieces,wipe,salaGive,salaTake,bridgeHello,get SELST(){return ST[SEL]},robotPts,pwHash,DEF,tick,hit,open:openEnv,openSt,rebuild,close,grab,release,lost,src,dst,val,clearIn,setIn,ST,WP,ENG,TYPES,BRG,press,get isOpen(){return UI.open},save,DI,newStation,supportZ}})();

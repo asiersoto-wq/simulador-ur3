@@ -365,7 +365,8 @@ async def serve(a, log=print, on_change=None, stop=None, bridge=None):
 # ---------------------------------------------------------------- estaciones MPS (puerto 8770)
 class MpsDemo:
     """PLC de prueba para las estaciones: el piloto de MARCHA (Q1.0) parpadea y la cinta (Q0.0)
-    avanza mientras se pulsa MARCHA (I1.0). Sirve para comprobar la conexión sin TIA Portal."""
+    avanza mientras se pulsa MARCHA (I1.0). En los maestros IO-Link, las luces se ponen verdes si algún
+    sensor da SSC1 (si no, ámbar intermitente). Sirve para comprobar la conexión sin TIA Portal."""
     def __init__(self, a): self.i = {}
     def open(self, inst=None): return 'PLC de prueba (modo demo)'
     def state(self, inst=None): return 'RUN'
@@ -375,6 +376,11 @@ class MpsDemo:
         q = bytearray(n)
         if n > 1: q[1] = int(time.time() * 2) & 1
         q[0] = 1 if len(i) > 1 and i[1] & 1 else 0
+        if n >= 18 and (n - 2) % 4 == 0 and len(i) == n:
+            # maestro IO-Link del simulador (v36): las luces en verde si algún sensor da SSC1; si no, ámbar intermitente
+            on = any(i[4 + 4 * k] & 1 for k in range((n - 2) // 4))
+            q[0] = 0
+            for k in range((n - 2) // 4): q[2 + 4 * k] = 4 if on else (2 | 64)
         return bytes(q)
     def close(self): pass
 
@@ -481,7 +487,7 @@ class MpsBridge:
                 if not isinstance(m, dict): continue
                 if m.get('t') == 'hola' and m.get('kind') == 'mps' and isinstance(m.get('st'), list):
                     st = []
-                    for s in m['st'][:16]:
+                    for s in m['st'][:32]:
                         try:
                             st.append({'id': str(s['id'])[:16], 'name': str(s.get('name', ''))[:40], 'inst': str(s.get('inst') or '')[:64],
                                        'ib': max(0, min(65535, int(s['ib']))), 'qb': max(0, min(65535, int(s['qb']))),

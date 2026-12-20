@@ -95,7 +95,7 @@ function Engine(){const E={cp:null,act:new Set(),tAct:new Map(),M:Array(64).fill
  E.start=()=>{E.reset();E.run=true};E.stop=()=>{E.run=false;E.Q.fill(0);E.act=new Set();E.fired.clear();E.ok.clear();E.forced.clear()};
  // I: array de 16 booleanos (I0.0…I1.7); now: tiempo en s
  E.scan=(I,now)=>{if(!E.run||!E.cp||E.cp.errs.length)return E.Q;E.t=now;const cp=E.cp;
-  const ctx={it:0,get:r=>{switch(r[0]){case'I':return I[qi(r)]?1:0;case'Q':return E.Q[qi(r)]?1:0;case'M':return E.M[+r.slice(1)];case'C':return E.C[+r.slice(1)];case'X':{const x=cp.num.get(+r.slice(1));return x&&E.act.has(x.s.id)?1:0}}return 0},
+  const ctx={it:0,get:r=>{switch(r[0]){case'I':return I[qi(r)]?1:0;case'Q':return E.Q[qi(r)]?1:0;case'M':return E.M[+r.slice(1)];case'C':return E.C[+r.slice(1)];case'X':{const x=cp.num.get(+r.slice(1));return x&&E.act.has(x.s.id)?1:0}case'W':return I.w&&I.w[+r.slice(1)]||0}return 0},// W<k>: valor IO-Link del puerto k+1 (v36)
    tim:(n,d)=>{const x=cp.num.get(n);return!!x&&E.act.has(x.s.id)&&now-(E.tAct.get(x.s.id)??now)>=d-1e-9}};
   const stored=(id,when)=>{const s=cp.steps.get(id);for(const a of s.acts)if(a.k==='set'&&a.when===when){const v=ev(a.v,ctx);if(a.r[0]==='Q')E.Qs[qi(a.r)]=v?1:0;else if(a.r[0]==='M')E.M[+a.r.slice(1)]=v?1:0;else E.C[+a.r.slice(1)]=Math.round(+v)|0}};
   if(E.initial){E.initial=false;for(const id of E.act)stored(id,'a')}

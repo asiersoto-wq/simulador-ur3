@@ -1,0 +1,75 @@
+// Ejemplo para TIA Portal (S7-1500) con el maestro IO-Link de una estación MPS del simulador (v36).
+// Usa el «ejemplo» de la pestaña IO-Link de la estación: X1 columna luminosa, X2 sensor capacitivo,
+// X3 sensor inductivo y X4 indicador RGB, los cuatro en modo IO-Link.
+// Importar: Fuentes externas > Agregar nueva fuente externa > este archivo >
+// clic derecho > Generar bloques a partir de la fuente. Llamar desde el OB1 con las direcciones del maestro
+// (por defecto %IB400…/%QB400… en la estación 1, %IB440…/%QB440… en la 2, etc.; míralas en la pestaña IO-Link):
+//
+//   "IOLink_DB"(PQI := %IB400,
+//               Cap_valor := %IW406, Cap_SSC1 := %I408.0, Cap_SSC2 := %I408.1,
+//               Ind_valor := %IW410, Ind_SSC1 := %I412.0,
+//               Seta := %I1.5,
+//               Torre => %QB402, Luz => %QB414);
+//
+// Datos de proceso del maestro (los del simulador):
+//   entradas  +0 PQI (bit k = el puerto X(k+1) tiene datos válidos) · +1 DI (puertos en modo DI)
+//             +2+4k/+3+4k valor del sensor del puerto X(k+1) (INT 0…1000) · +4+4k bit 0 SSC1, bit 1 SSC2
+//   salidas   +0 DQ (puertos en modo DQ) · +2+4k byte de la luz del puerto X(k+1)
+//   columna   bit 0 rojo · 1 ámbar · 2 verde · 3 azul · 4 blanco · 5 zumbador · 6 intermitente
+//   RGB       bit 0 rojo · 1 verde · 2 azul · 6 intermitente
+FUNCTION_BLOCK "IOLink"
+{ S7_Optimized_Access := 'TRUE' }
+VERSION : 0.1
+   VAR_INPUT
+      PQI : Byte;              // datos válidos por puerto
+      Cap_valor : Int;         // X2 capacitivo: 0…1000 (metal ≈ 870, plástico ≈ 450 a 2 mm)
+      Cap_SSC1 : Bool;         // X2: hay pieza (SP1)
+      Cap_SSC2 : Bool;         // X2: valor alto (SP2): probablemente metálica
+      Ind_valor : Int;         // X3 inductivo: solo metal
+      Ind_SSC1 : Bool;         // X3: pieza metálica
+      Seta : Bool;             // I1.5 de la estación (1 = desenclavada)
+      Umbral_metal : Int := 700;  // para clasificar con el valor del capacitivo
+   END_VAR
+   VAR_OUTPUT
+      Torre : Byte;            // X1 columna luminosa
+      Luz : Byte;              // X4 indicador RGB
+      Metal : Bool;            // pieza metálica delante de los sensores
+      Plastico : Bool;         // pieza de plástico (roja o negra)
+      Fallo_IOLink : Bool;     // falta algún dispositivo
+   END_VAR
+   VAR
+      Hay_pieza : Bool;
+   END_VAR
+
+BEGIN
+   // ---- diagnóstico: los cuatro puertos deben tener datos válidos
+   #Fallo_IOLink := (#PQI AND 16#0F) <> 16#0F;
+
+   // ---- clasificación con los dos sensores
+   #Hay_pieza := #Cap_SSC1;
+   #Metal := #Ind_SSC1 OR (#Cap_SSC1 AND #Cap_valor >= #Umbral_metal);
+   #Plastico := #Hay_pieza AND NOT #Metal;
+
+   // ---- columna luminosa (X1)
+   #Torre := 16#00;
+   IF NOT #Seta THEN
+      #Torre := 16#41;                      // rojo intermitente (bit 0 + bit 6)
+   ELSIF #Fallo_IOLink THEN
+      #Torre := 16#62;                      // ámbar intermitente con zumbador (bits 1, 5, 6)
+   ELSIF #Metal THEN
+      #Torre := 16#08;                      // azul
+   ELSIF #Plastico THEN
+      #Torre := 16#04;                      // verde
+   ELSE
+      #Torre := 16#10;                      // blanco: esperando pieza
+   END_IF;
+
+   // ---- indicador RGB (X4): blanco = R+G+B
+   IF #Metal THEN
+      #Luz := 16#04;                        // azul
+   ELSIF #Plastico THEN
+      #Luz := 16#01;                        // rojo
+   ELSE
+      #Luz := 16#02;                        // verde
+   END_IF;
+END_FUNCTION_BLOCK

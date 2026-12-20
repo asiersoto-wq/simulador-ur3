@@ -136,10 +136,10 @@ const LS='ur3sim.mps';
 const ST=[];let SEL=0;const ENG=new Map();
 function newStation(type,o={}){const n=ST.length+1;const s={id:'M'+n,n,type,name:o.name||('Estación '+n),x:o.x??0.15,y:o.y??-0.40,z:o.z??0.03,a:o.a??-PI/2,sup:o.sup||'mesa',mode:o.mode||'graf',ib:o.ib??0,qb:o.qb??0,inst:o.inst||'',prog:o.prog||TYPES[type].demo(),
   I:Array(16).fill(0),Q:Array(16).fill(0),Qm:Array(16).fill(0),Qplc:Array(16).fill(0),force:{},wIn:Array(16).fill(0),run:false,cylT:o.cylT,beltV:o.beltV};
- TYPES[type].init(s);ST.push(s);TYPES[type].build(s);const E=GRAF.Engine();ENG.set(s.id,E);recompile(s);return s}
+ TYPES[type].init(s);IOL.attach(s,o.iol);ST.push(s);TYPES[type].build(s);const E=GRAF.Engine();ENG.set(s.id,E);recompile(s);return s}
 function recompile(s){const sym=symMap(s);const cp=GRAF.compile(s.prog,sym);const E=ENG.get(s.id);const wasRun=E.run;E.load(cp);if(wasRun&&!cp.errs.length){/* sigue con la nueva versión */E.reset()}else if(cp.errs.length)E.stop();s.cp=cp;if(UI.ed&&ST[SEL]===s)UI.ed.setErrs(cp.errs);return cp}
-function symMap(s){const io=TYPES[s.type].io,m={};io.I.forEach((x,i)=>{if(x)m[x[0].toLowerCase()]='I'+ref(i)});io.Q.forEach((x,i)=>{if(x)m[x[0].toLowerCase()]='Q'+ref(i)});return m}
-function symList(s){const io=TYPES[s.type].io,o=[];io.I.forEach((x,i)=>{if(x)o.push([x[0],'I'+ref(i),T(x[1])])});io.Q.forEach((x,i)=>{if(x)o.push([x[0],'Q'+ref(i),T(x[1])])});return o}
+function symMap(s){const io=TYPES[s.type].io,m={};io.I.forEach((x,i)=>{if(x)m[x[0].toLowerCase()]='I'+ref(i)});io.Q.forEach((x,i)=>{if(x)m[x[0].toLowerCase()]='Q'+ref(i)});for(const x of IOL.sym(s))m[x[0].toLowerCase()]=x[1];return m}
+function symList(s){const io=TYPES[s.type].io,o=[];io.I.forEach((x,i)=>{if(x)o.push([x[0],'I'+ref(i),T(x[1])])});io.Q.forEach((x,i)=>{if(x)o.push([x[0],'Q'+ref(i),T(x[1])])});for(const x of IOL.sym(s))o.push([x[0],x[1][0]==='W'?'IO-Link':x[1],T(x[2])]);return o}
 /* ---------------- 3D de la estación de distribución ---------------- */
 function beltTex(){const c=document.createElement('canvas');c.width=64;c.height=16;const g=c.getContext('2d');g.fillStyle='#1c1d1f';g.fillRect(0,0,64,16);g.fillStyle='#2b2d30';for(let i=0;i<64;i+=8)g.fillRect(i,0,3,16);
  const t=new THREE.CanvasTexture(c);t.wrapS=t.wrapT=THREE.RepeatWrapping;t.repeat.set(12,1);return t}
@@ -682,7 +682,7 @@ function draw(){for(const w of WP){const g=meshOf(w),M=worldPose(w);syncIns(w,g)
  for(const s of ST){const V=s.V;if(!V)continue;TYPES[s.type].draw(s);V.sep.rotation.z=(1-s.sep)*PI/3;V.tex.offset.x=-s.bpos/(DI.bx1-DI.bx0)*12;
   setLed(V.s0,s.I[0]);setLed(V.s1,s.I[1]);setLed(V.s2,!s.I[2]);V.beam.visible=!!s.I[2];setLed(V.sepL,s.sep>0.5);
   setLed(V.mcL,s.Qe[0]&&!s.Qe[1]);setLed(V.mcR,s.Qe[1]&&!s.Qe[0]);setLed(V.bStart.l,s.Qe[8]);setLed(V.bReset.l,s.Qe[9]);setLed(V.lQ1,s.Qe[10]);setLed(V.lQ2,s.Qe[11]);setLed(V.bStop.l,0);
-  V.bStart.m.position.z=s.btn.start?0.054:0.058;V.bStop.m.position.z=s.btn.stop?0.054:0.058;V.bReset.m.position.z=s.btn.reset?0.054:0.058;V.key.rotation.z=s.key?PI/2:0;V.es.position.z=s.estop?0.061:0.067}}
+  IOL.draw(s,performance.now()/1000);V.bStart.m.position.z=s.btn.start?0.054:0.058;V.bStop.m.position.z=s.btn.stop?0.054:0.058;V.bReset.m.position.z=s.btn.reset?0.054:0.058;V.key.rotation.z=s.key?PI/2:0;V.es.position.z=s.estop?0.061:0.067}}
 function drawDist(s){const V=s.V;V.pu.position.y=DI.magY-WR+s.cyl*DI.stroke;setLed(V.rd0,s.I[4]);setLed(V.rd1,s.I[5]);setLed(V.emp,!s.I[6]);setLed(V.vL,s.Qe[4])}
 /* ---------------- ciclo ---------------- */
 let last=0,BR=null;
@@ -694,8 +694,9 @@ function tick(now){const t=now/1000;let dt=last?Math.min(0.1,t-last):0;last=t;
   for(let k=0;k<n;k++){const I=ty.sensors(s);for(const i of ty.wirable)if(s.wIn[i])I[i]=1;
    const hi=ty.hs.i,ha=hsAuto(s);if(!s.wIn[hi]){if(ha!=null)I[hi]=ha;else if(s.nextReady)I[hi]=1}
    for(const i in s.force)I[i]=s.force[i];s.I=I;
-   let Q;if(s.mode==='graf'){Q=E.run?E.scan(I,t-dt+h*(k+1)).slice():Array(16).fill(0)}else if(s.mode==='plc')Q=s.Qplc.slice();else Q=s.Qm.slice();
-   s.Q=Q;const Qe=Q.map((v,i)=>s.estop&&i<8?0:v?1:0);s.Qe=Qe;ty.tick(s,h,Qe)}
+   IOL.tick(s);// sensores IO-Link (v36)
+   let Q;if(s.mode==='graf'){Q=E.run?E.scan(IOL.fillIn(s,I.slice()),t-dt+h*(k+1)).slice():Array(16).fill(0)}else if(s.mode==='plc')Q=s.Qplc.slice();else Q=s.Qm.slice();
+   IOL.outs(s,Q);Q=Q.slice(0,16);s.Q=Q;const Qe=Q.map((v,i)=>s.estop&&i<8?0:v?1:0);s.Qe=Qe;ty.tick(s,h,Qe)}
   if(!dt){s.I=ty.sensors(s);s.Q=s.Q||Array(16).fill(0);s.Qe=s.Qe||Array(16).fill(0)}}
  draw();bridgeTick(t);if(UI.open)uiTick(t)}
 function nextOf(s){return nextAt(s,TYPES[s.type].outPt(s))}// la estación cuya entrada de cinta está junto a la salida de la cinta de s
@@ -748,17 +749,17 @@ const BRG={on:false,ws:null,ok:false,txt:'Desconectado',cpu:'',port:8770,lastTx:
 function bridgeConnect(){if(BRG.ws)return;let ws;try{ws=new WebSocket('ws://127.0.0.1:'+BRG.port)}catch(e){BRG.txt='Error: '+e.message;return}BRG.ws=ws;BRG.txt='Conectando con el Puente PLCSIM…';
  ws.onopen=()=>{BRG.txt='Conectado con el puente';ws.send(JSON.stringify(helloMsg()));BRG.lastTx=''};
  ws.onmessage=e=>{let m;try{m=JSON.parse(e.data)}catch{return}if(m.t==='info'){BRG.ok=!!m.ok;BRG.txt=m.txt||'';BRG.cpu=m.cpu||''}
-  if(m.t==='in'&&m.st)for(const id in m.st){const s=ST.find(o=>o.id===id),b=m.st[id];if(!s&&Array.isArray(b)&&SA()&&SA().pnIn){SA().pnIn(id,b);continue}if(!s||!Array.isArray(b)||!own(s.id))continue;for(let i=0;i<16;i++)s.Qplc[i]=(b[i>>3]>>(i&7))&1}
+  if(m.t==='in'&&m.st)for(const id in m.st){const s=ST.find(o=>o.id===id),b=m.st[id];if(!s&&Array.isArray(b)&&IOL.plcIn(ST,id,b))continue;if(!s&&Array.isArray(b)&&SA()&&SA().pnIn){SA().pnIn(id,b);continue}if(!s||!Array.isArray(b)||!own(s.id))continue;for(let i=0;i<16;i++)s.Qplc[i]=(b[i>>3]>>(i&7))&1}
   if(m.t==='err'){BRG.txt=m.txt;BRG.ok=false}};
- ws.onclose=()=>{BRG.ws=null;BRG.ok=false;if(BRG.on)BRG.txt=T('Sin puente en')+' ws://127.0.0.1:'+BRG.port+'. '+T('Abre el Puente PLCSIM y marca «Estaciones MPS».');for(const s of ST)s.Qplc.fill(0)};ws.onerror=()=>{}}
-function bridgeTick(t){if(!BRG.on){if(BRG.ws){BRG.ws.onclose=null;BRG.ws.close();BRG.ws=null;BRG.ok=false;BRG.txt='Desconectado';for(const s of ST)s.Qplc.fill(0)}return}
+ ws.onclose=()=>{BRG.ws=null;BRG.ok=false;if(BRG.on)BRG.txt=T('Sin puente en')+' ws://127.0.0.1:'+BRG.port+'. '+T('Abre el Puente PLCSIM y marca «Estaciones MPS».');for(const s of ST)s.Qplc.fill(0);IOL.plcClear(ST)};ws.onerror=()=>{}}
+function bridgeTick(t){if(!BRG.on){if(BRG.ws){BRG.ws.onclose=null;BRG.ws.close();BRG.ws=null;BRG.ok=false;BRG.txt='Desconectado';for(const s of ST)s.Qplc.fill(0);IOL.plcClear(ST)}return}
  if(!BRG.ws){if(t>BRG.tRe){BRG.tRe=t+3;bridgeConnect()}return}if(BRG.ws.readyState!==1)return;
- const st={};if(SA()&&SA().pnIO)for(const x of SA().pnIO())st[x.id]=x.out();for(const s of ST){if(!own(s.id))continue;const ty=TYPES[s.type],b=Array(ty.ni||2).fill(0);for(let i=0;i<16;i++)if(s.I[i])b[i>>3]|=1<<(i&7);if(ty.inX)ty.inX(s,b);st[s.id]=b}const j=JSON.stringify(st);if(j!==BRG.lastTx||t>BRG.tTx+0.2){BRG.lastTx=j;BRG.tTx=t;BRG.ws.send(JSON.stringify({t:'out',st}))}}
-function helloMsg(){const X=SA()&&SA().pnIO?SA().pnIO():[];return{t:'hola',kind:'mps',ver:1,st:[...ST.filter(s=>own(s.id)).map(s=>({id:s.id,name:s.name,inst:s.inst,ib:s.ib,qb:s.qb,ni:TYPES[s.type].ni||2,nq:2})),...X.map(x=>({id:x.id,name:x.name,inst:x.inst||'',ib:x.ib,qb:x.qb,ni:x.n,nq:x.n}))]}}
+ const st={};if(SA()&&SA().pnIO)for(const x of SA().pnIO())st[x.id]=x.out();for(const s of ST){if(!own(s.id))continue;const ty=TYPES[s.type],b=Array(ty.ni||2).fill(0);for(let i=0;i<16;i++)if(s.I[i])b[i>>3]|=1<<(i&7);if(ty.inX)ty.inX(s,b);st[s.id]=b;if(IOL.hello(s))st[IOL.plcId(s)]=IOL.inBytes(s)}const j=JSON.stringify(st);if(j!==BRG.lastTx||t>BRG.tTx+0.2){BRG.lastTx=j;BRG.tTx=t;BRG.ws.send(JSON.stringify({t:'out',st}))}}
+function helloMsg(){const X=SA()&&SA().pnIO?SA().pnIO():[];return{t:'hola',kind:'mps',ver:1,st:[...ST.filter(s=>own(s.id)).map(s=>({id:s.id,name:s.name,inst:s.inst,ib:s.ib,qb:s.qb,ni:TYPES[s.type].ni||2,nq:2})),...ST.filter(s=>own(s.id)).map(IOL.hello).filter(Boolean),...X.map(x=>({id:x.id,name:x.name,inst:x.inst||'',ib:x.ib,qb:x.qb,ni:x.n,nq:x.n}))]}}
 function bridgeHello(){if(BRG.ws&&BRG.ws.readyState===1)BRG.ws.send(JSON.stringify(helloMsg()))}
 /* ---------------- guardar / cargar ---------------- */
 let svT=0;
-function save(){clearTimeout(svT);svT=setTimeout(()=>{try{localStorage.setItem(LS,JSON.stringify({v:6,br:BRG.on,sel:SEL,st:ST.map(s=>({type:s.type,name:s.name,x:s.x,y:s.y,z:s.z,a:s.a,sup:s.sup,mode:s.mode,ib:s.ib,qb:s.qb,inst:s.inst,prog:s.prog,cylT:s.cylT,beltV:s.beltV,key:s.key,nextReady:s.nextReady,own:s.own||undefined,...TYPES[s.type].saveX(s)})),
+function save(){clearTimeout(svT);svT=setTimeout(()=>{try{localStorage.setItem(LS,JSON.stringify({v:6,br:BRG.on,sel:SEL,st:ST.map(s=>({type:s.type,name:s.name,x:s.x,y:s.y,z:s.z,a:s.a,sup:s.sup,mode:s.mode,ib:s.ib,qb:s.qb,inst:s.inst,prog:s.prog,cylT:s.cylT,beltV:s.beltV,key:s.key,nextReady:s.nextReady,own:s.own||undefined,iol:IOL.save(s),...TYPES[s.type].saveX(s)})),
   free:WP.filter(w=>w.loc.k==='free').map(w=>({c:w.col,ins:w.ins||undefined,...w.loc}))}))}catch{}},300)}
 function loadMag(s,cols){for(const c of cols){if(s.stack.length+(s.fx?1:0)>=7)break;const w={id:wpN++,col:c,loc:{k:'mag',s:s.id}};WP.push(w);s.stack.push(w.id)}}
 // v1 → v2: la cinta pasó a cruzar la placa (como en la estación real); se gira la estación para que conserve su huella
@@ -865,8 +866,8 @@ root.innerHTML=`<style>${CSS}</style><header class="mp-top"><button id="mpBack" 
  <label class="mp-st"><input type="checkbox" id="mpAir" checked> Aire 6 bar</label></header>
  <div class="mp-body"><div class="mp-left"><div class="mp-v3"><canvas id="mpView" aria-label="Vista 3D de la estación"></canvas><div class="vb"><button data-mv="iso">3D</button><button data-mv="top">Planta</button><button data-mv="front">Frente</button><button data-mv="cell">Célula</button></div><div class="hint">Clic en una pieza: retirarla a mano · clic en el pupitre: pulsar</div></div>
   <div class="mp-con" id="mpCon"></div><div class="mp-mag" id="mpMag"></div></div>
-  <div class="mp-right"><nav class="mp-tabs" role="tablist"><button data-tab="graf">GRAFCET</button><button data-tab="io">Entradas y salidas</button><button data-tab="plc">PLC / PROFINET</button><button data-tab="cfg">Estación</button><button data-tab="help">Ayuda</button></nav>
-   <div class="mp-pg" data-pg="graf"></div><div class="mp-pg pad" data-pg="io" hidden></div><div class="mp-pg pad" data-pg="plc" hidden></div><div class="mp-pg pad" data-pg="cfg" hidden></div><div class="mp-pg pad" data-pg="help" hidden></div></div></div>`;
+  <div class="mp-right"><nav class="mp-tabs" role="tablist"><button data-tab="graf">GRAFCET</button><button data-tab="io">Entradas y salidas</button><button data-tab="iol">IO-Link</button><button data-tab="plc">PLC / PROFINET</button><button data-tab="cfg">Estación</button><button data-tab="help">Ayuda</button></nav>
+   <div class="mp-pg" data-pg="graf"></div><div class="mp-pg pad" data-pg="io" hidden></div><div class="mp-pg pad" data-pg="iol" hidden></div><div class="mp-pg pad" data-pg="plc" hidden></div><div class="mp-pg pad" data-pg="cfg" hidden></div><div class="mp-pg pad" data-pg="help" hidden></div></div></div>`;
 document.body.appendChild(root);
 const view3=$('#mpView'),R3=new THREE.WebGLRenderer({canvas:view3,antialias:true});R3.setPixelRatio(Math.min(devicePixelRatio,2));R3.shadowMap.enabled=true;R3.outputEncoding=THREE.sRGBEncoding;R3.setClearColor(0xeef2f5);
 const cam3=new THREE.PerspectiveCamera(35,1,0.01,30);const orb={th:-0.9,ph:0.75,r:1.25,tg:new THREE.Vector3()};
@@ -915,7 +916,7 @@ function show(tab){UI.tab=tab;root.querySelectorAll('.mp-tabs [data-tab]').forEa
 root.querySelector('.mp-tabs').onclick=e=>{const b=e.target.closest('[data-tab]');if(b)show(b.dataset.tab)};
 function renderTab(){const s=ST[SEL];if(!s)return;const pg=root.querySelector(`[data-pg="${UI.tab}"]`);
  if(UI.tab==='graf'){if(hidden(s)){if(UI.ed||UI.lk!==s){UI.ed=null;UI.lk=s;pg.innerHTML=lockPage(s)}return}UI.lk=null;if(!UI.ed||UI.edS!==s){pg.innerHTML='';UI.ed=GRAF.Editor(pg,{prog:()=>s.prog,engine:()=>s.mode==='graf'?ENG.get(s.id):null,symList:()=>symList(s),readonly:()=>false,onChange:()=>{recompile(s);save()}});UI.edS=s;UI.ed.setErrs(s.cp.errs)}else UI.ed.render();return}
- if(UI.tab==='io')pg.innerHTML=ioPage(s);if(UI.tab==='plc')pg.innerHTML=plcPage(s);if(UI.tab==='cfg')pg.innerHTML=cfgPage(s);if(UI.tab==='help')pg.innerHTML=helpOf(s)+robotHelp(s)}
+ if(UI.tab==='io')pg.innerHTML=ioPage(s);if(UI.tab==='plc')pg.innerHTML=plcPage(s);if(UI.tab==='cfg')pg.innerHTML=cfgPage(s);if(UI.tab==='iol'){pg.innerHTML=IOL.page(s);IOL.live(s,pg)}if(UI.tab==='help')pg.innerHTML=helpOf(s)+robotHelp(s)}
 function ioRows(s,k){const io=TYPES[s.type].io[k],base=k==='I'?s.ib:s.qb;return io.map((x,i)=>{const v=k==='I'?s.I[i]:s.Qe[i],forced=k==='I'&&s.force[i]!=null,wired=k==='I'&&s.wIn[i];
   const sl=i<8?SYSLINK[k][i]:'';const ctl=k==='I'?`<button data-fz="${i}" title="Forzar la entrada: automático → 1 → 0">${forced?'F='+s.force[i]:'Forzar'}</button>`:s.mode==='man'?`<button data-qm="${i}">${s.Qm[i]?'Poner a 0':'Poner a 1'}</button>`:'';
   return`<tr><td class="v"><span class="b${v?' on':''}">${v?1:0}</span></td><td><code class="notr">%${k}${base+(i>>3)}.${i&7}</code></td><td class="notr"><code>${k}${ref(i)}</code></td><td class="notr">${x?esc(x[0]):''}</td><td>${x?esc(x[1]):'<span class="mut">libre</span>'}${wired?' <span class="f">(cableada)</span>':''}${forced?' <span class="f">(forzada)</span>':''}</td><td class="mut notr">${sl}</td><td>${ctl}</td></tr>`}).join('')}
@@ -995,7 +996,7 @@ function stTxt(s){const E=ENG.get(s.id);if(s.mode==='graf'){if(s.cp&&s.cp.errs.l
 function uiTick(t){const s=ST[SEL];if(!s)return;if(view3.clientWidth){const w=view3.clientWidth,h=view3.clientHeight;if(view3.width!==Math.round(w*R3.getPixelRatio())||view3.height!==Math.round(h*R3.getPixelRatio())){R3.setSize(w,h,false);cam3.aspect=w/h;cam3.updateProjectionMatrix()}R3.render(U.scene,cam3)}
  if(t-UI.t<0.15)return;UI.t=t;$('#mpSt').textContent=stTxt(s);const E=ENG.get(s.id);$('#mpRun').hidden=s.mode!=='graf';$('#mpStop').hidden=s.mode!=='graf';
  const sig=s.mode+'|'+(E.run?[...E.act].join(',')+'|'+[...E.ok].join(','):'-');if(UI.tab==='graf'&&UI.ed&&sig!==UI.sig){UI.sig=sig;UI.ed.live()}
- const sig2=s.I.join('')+(s.ain||'')+s.Qe.join('')+JSON.stringify(s.force)+BRG.txt+BRG.ok+s.mode;if((UI.tab==='io'||UI.tab==='plc')&&sig2!==UI.sig2&&!root.querySelector('[data-pg] input:focus')){UI.sig2=sig2;renderTab()}
+ if(UI.tab==='iol')IOL.live(s,root);const sig2=s.I.join('')+(s.ain||'')+s.Qe.join('')+JSON.stringify(s.force)+BRG.txt+BRG.ok+s.mode;if((UI.tab==='io'||UI.tab==='plc')&&sig2!==UI.sig2&&!root.querySelector('[data-pg] input:focus')){UI.sig2=sig2;renderTab()}
  const pb=(k,on)=>{const b=root.querySelector(`[data-pb="${k}"]`);if(b)b.classList.toggle('on',!!on)};pb('start',s.Qe[8]);pb('reset',s.Qe[9]);
  const q1=$('#mpQ1'),q2=$('#mpQ2');if(q1)q1.classList.toggle('on',!!s.Qe[10]);if(q2)q2.classList.toggle('on',!!s.Qe[11]);const k=$('#mpKey');if(k)k.textContent=s.key?'AUTO':'MAN';const es=$('#mpEs');if(es)es.classList.toggle('on',!!s.estop);
  const mg=$('#mpMag [data-cnt]');if(mg&&(s.type==='dist'||s.type==='pp')){const t=s.type==='pp'?nIns(s)+'/'+(PP.cap+1):(s.stack.length+(s.fx?1:0))+'/7';if(mg.textContent!==t)mg.textContent=t}}
@@ -1003,6 +1004,12 @@ function openEnv(){UI.open=true;root.hidden=false;renderAll();orb.cell=false;app
 function close(){UI.open=false;root.hidden=true}
 root.addEventListener('keydown',e=>{if(e.key==='Enter'&&e.target.id==='mpPw'){const b=root.querySelector('[data-lk=open]');if(b)b.click()}});
 document.addEventListener('keydown',e=>{if(UI.open&&e.key==='Escape'&&!e.target.closest('input,textarea,select'))close()});
+// IO-Link (v36): contexto para src/iolink.js y eventos de su pestaña
+IOL.ctx({DI,WR,WP,bx,cy,led,setLed,MAT});
+IOL.bindUI(root,{st:()=>ST[SEL],live:()=>{const s=ST[SEL];if(s)IOL.live(s,root)},
+ taken:(s,k)=>{const o=new Set();const io=TYPES[s.type].io;for(const x of[...io.I,...io.Q])if(x)o.add(x[0].toLowerCase());IOL.ports(s).forEach((p,j)=>{if(j!==k&&p.dev!=='none')for(const y of IOL.sym({iol:{on:true,np:8,p:s.iol.p.map((q,i)=>i===j?q:{dev:'none',mode:'off'})}}))o.add(y[0].toLowerCase())});return o},
+ hidden,msg:(m,ok)=>{const p=root.querySelector('[data-pg="iol"]');if(!p)return;const d=document.createElement('p');d.style.color=ok?'#17663a':'var(--bad)';d.style.fontWeight='600';d.textContent=m;p.prepend(d)},
+ changed:(s,struct,re,prog)=>{if(struct){recompile(s);bridgeHello();if(prog)UI.ed=null}save();if(struct||re)renderTab()}});
 load();renderAll();
 function openSt(id){const i=ST.findIndex(s=>s.id===id);if(i>=0)SEL=i;openEnv()}
 return{machOf,snapSt,applySt,piecesOf,applyPieces,wipe,salaGive,salaTake,bridgeHello,get SELST(){return ST[SEL]},robotPts,pwHash,DEF,tick,hit,open:openEnv,openSt,rebuild,close,grab,release,lost,src,dst,val,clearIn,setIn,ST,WP,ENG,TYPES,BRG,press,get isOpen(){return UI.open},save,DI,newStation,supportZ}})();

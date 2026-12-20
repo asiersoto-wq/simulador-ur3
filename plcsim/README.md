@@ -332,6 +332,21 @@ Con Python: `python puente_plcsim.py --instancia PLC_robot --mps` (robot y estac
 
 Protocolo (por si quieres hacer otro puente): la página manda `{"t":"hola","kind":"mps","st":[{"id":"M1","inst":"","ib":0,"qb":0,"ni":2,"nq":2}]}` y cada vez que cambian las entradas `{"t":"out","st":{"M1":[IB0,IB1]}}`; el puente contesta `{"t":"in","st":{"M1":[QB0,QB1]}}` y `{"t":"info","ok":true,"txt":"…","cpu":"RUN"}`.
 
+### Maestro IO-Link en las estaciones (v36)
+
+En la pestaña **IO-Link** de cada estación se monta un maestro IO-Link (4 u 8 puertos) con sensores capacitivos e inductivos, columnas luminosas, indicadores RGB o pilotos de 24 V. Para el PLC el maestro es un módulo más, con sus propias direcciones (por defecto **%IB400…/%QB400…** en la estación 1, **%IB440…** en la 2, etc.; se cambian en la pestaña). El puente lo trata como una estación más (aparece en su lista como «<estación> · IO-Link»), así que en TIA Portal no hay que configurar nada: se leen y escriben esas direcciones.
+
+| Byte | Entradas (%IB) | Salidas (%QB) |
+|---|---|---|
+| +0 | PQI: bit k = el puerto X(k+1) tiene datos IO-Link válidos | DQ: pin 4 de los puertos en modo DQ (bit k = X(k+1)) |
+| +1 | DI: pin 4 de los puertos en modo DI (SIO) | — |
+| +2+4k, +3+4k | Sensor del puerto X(k+1): valor de proceso, INT 0…1000 (se lee con %IW) | Luz del puerto X(k+1): bit 0 rojo · 1 ámbar · 2 verde · 3 azul · 4 blanco · 5 zumbador · 6 intermitente (RGB: bit 0 rojo · 1 verde · 2 azul · 6 intermitente) |
+| +4+4k | Sensor: bit 0 SSC1, bit 1 SSC2 | — |
+
+Con el «ejemplo» de la pestaña en la estación 1: columna en **%QB402**, capacitivo en **%IW406** / **%I408.0** / **%I408.1**, inductivo en **%IW410** / **%I412.0**, RGB en **%QB414**. Ejemplo: `IOLink_ejemplo.scl`. Esta distribución de bytes es la del simulador; con un maestro real se añade su GSDML, se elige la longitud de datos de cada puerto y la de cada dispositivo se mira en su IODD.
+
+El PLC de prueba del puente (`--modo demo`) pone las luces de los maestros IO-Link en verde cuando algún sensor da SSC1 y en ámbar intermitente si no. El puente acepta hasta 32 módulos (estaciones, maestros IO-Link y acopladores); los puentes anteriores, 16.
+
 ## Sala: acopladores PN/PN entre alumnos (v35)
 
 En la sala del aula ([../sala/README.md](../sala/README.md)) cada alumno simula su máquina con su propio PLCSIM. Un **acoplador PN/PN virtual** une dos PLC: el simulador lo manda al puente como una «estación» más del puerto 8770, con `ni`/`nq` bytes en las direcciones que el alumno elige (por defecto `%IB300`/`%QB300`). Marca **«Estaciones MPS y acopladores PN/PN de la sala»** en `PuentePLCSIM.exe` aunque tu máquina sea un robot. En la sala el puente solo recibe las estaciones que ha reservado ese alumno.
