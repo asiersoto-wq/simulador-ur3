@@ -25,7 +25,7 @@ import threading
 import time
 import traceback
 
-VERSION = '2.5'
+VERSION = '2.6'
 
 # CPUs S7-1500 que se pueden elegir (sin E/S integradas). Firmware V3.0: lo admiten TIA V18 y V19.
 # Para cada CPU se prueban, en orden, estas referencias/firmware hasta que TIA Portal acepte una.
@@ -826,17 +826,75 @@ def alarmas_de(item):
     return res
 
 
-def entradas_1200(it12, log, avisos):
+def constantes_de_sistema(sw):
+    """[(nombre, tipo)] de las constantes de sistema de las tablas de variables (Openness)."""
+    res = []
+    def en(grp):
+        for t in grp.TagTables:
+            try: cs = list(t.SystemConstants)
+            except Exception: cs = []
+            for c in cs:
+                tipo = ''
+                for at in ('DataTypeName', 'DataType'):
+                    try: tipo = str(getattr(c, at)); break
+                    except Exception:
+                        try: tipo = str(c.GetAttribute(at)); break
+                        except Exception: pass
+                res.append((str(c.Name), tipo))
+        for g in grp.Groups:
+            en(g)
+    try: en(sw.TagTableGroup)
+    except Exception: pass
+    return res
+
+
+def entradas_1200(it12, log, avisos, sw12=None):
     """Entradas y salidas integradas del S7-1200 y sus alarmas de proceso."""
-    di = dq = None; alarmas = []; muestra = None
+    import re
+    di = dq = None; alarmas = []; muestra = None; diag = []
     for sub in items_de(it12):
-        if canales(sub, 'Input') and di is None:
+        ci, co = canales(sub, 'Input'), canales(sub, 'Output')
+        if ci and di is None:
             di = inicio(sub, 'Input'); muestra = sub
-            alarmas = alarmas_de(sub)
-        if canales(sub, 'Output') and dq is None:
+        if co and dq is None:
             dq = inicio(sub, 'Output')
+        if ci:
+            alarmas += [a for a in alarmas_de(sub) if a not in alarmas]
+        # atributos del propio submódulo con «flanco/alarma» y el número de canal en el nombre
+        at = atributos(sub)
+        for k, v in at.items():
+            kl = k.lower()
+            if ('rising' in kl or 'falling' in kl or 'interrupt' in kl or 'edge' in kl):
+                diag.append('%s.%s=%s' % (sub.Name, k, v))
+                m = re.search(r'(\d+)', k)
+                if m and activo(v) and ('rising' in kl or 'falling' in kl):
+                    a = (int(m.group(1)), 'RisingEdge' if 'rising' in kl else 'FallingEdge', None)
+                    if a not in alarmas: alarmas.append(a)
+    if di is None:
+        for sub in items_de(it12):
+            if di is None and 'di' in str(sub.Name).lower(): di = inicio(sub, 'Input')
+            if dq is None and 'dq' in str(sub.Name).lower(): dq = inicio(sub, 'Output')
     if di is not None:
         log('  S7-1200: entradas integradas desde %%IB%d, salidas desde %%QB%s' % (di, dq if dq is not None else '?'))
+    obs12 = obs_de_alarma(sw12) if sw12 is not None else []
+    if obs12 and not alarmas:
+        # Último recurso: los eventos de alarma de proceso del 1200 son constantes de sistema «Rising edge<canal>»
+        cons = constantes_de_sistema(sw12)
+        for nombre, tipo in cons:
+            m = re.match(r'\s*(rising|falling)[ _]?edge[ _]?(\d+)\s*$', nombre, re.I)
+            if m:
+                a = (int(m.group(2)), 'RisingEdge' if m.group(1).lower() == 'rising' else 'FallingEdge', None)
+                if a not in alarmas:
+                    alarmas.append(a); log('  S7-1200: evento «%s» (%s) → canal %d' % (nombre, tipo, a[0]))
+        if not alarmas:
+            log('  (diagnóstico OB40) submódulos del S7-1200: ' + '; '.join(
+                '%s: %d canales' % (x.Name, len(list(getattr(x, 'Channels', []) or []))) for x in items_de(it12)))
+            if muestra is not None:
+                chs = canales(muestra, 'Input')
+                if chs: log('  (diagnóstico OB40) atributos de un canal: ' + ', '.join('%s=%s' % kv for kv in sorted(atributos(chs[0]).items())))
+            if diag: log('  (diagnóstico OB40) ' + ', '.join(diag[:40]))
+            ev = [c for c in cons if 'hw' in c[1].lower() or 'edge' in c[0].lower() or 'flanco' in c[0].lower()]
+            log('  (diagnóstico OB40) constantes de sistema de evento: ' + (', '.join('%s (%s)' % c for c in ev) or 'ninguna'))
     for c, t, ob in alarmas:
         log('  S7-1200: alarma de proceso en %%I%d.%d (%s) → %s' % ((di or 0) + c // 8, c % 8, 'flanco ascendente' if t == 'RisingEdge' else 'flanco descendente', ob or '¿OB?'))
     return {'di': di, 'dq': dq, 'alarmas': alarmas, 'muestra': muestra}
@@ -1071,7 +1129,7 @@ def convertir(ruta_ap, cpu='1511', borrar_1200=False, log=print):
 
         log('Entradas, salidas y alarmas de proceso …')
         try:
-            configurar_es(tia, dev15, sw15, entradas_1200(it12, log, avisos), log, avisos)
+            configurar_es(tia, dev15, sw15, entradas_1200(it12, log, avisos, sw12), log, avisos)
         except Exception as e:
             avisos.append('No pude configurar las entradas y salidas del S7-1500: %s' % mensaje(e))
 
