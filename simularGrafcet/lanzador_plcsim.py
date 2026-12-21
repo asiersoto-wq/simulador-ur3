@@ -28,7 +28,7 @@ AQUI = os.path.dirname(sys.executable if getattr(sys, 'frozen', False) else os.p
 sys.path.insert(0, AQUI)
 import convertir_1200_a_1500 as CV  # noqa: E402
 
-VERSION = '2.1'
+VERSION = '2.2'
 EJERCICIOS = [('garaje', '1 · Puerta de garaje'), ('vaiven', '2 · Vaivén (husillo)'), ('cilindros', '3 · Dos cilindros'),
               ('caucho', '4 · Mezcladora de caucho'), ('pintza', '5 · Pinza de ruedas'),
               ('libre', 'Simulación libre 2D'), ('libre3d', 'Simulación libre 3D')]
@@ -204,6 +204,9 @@ class Lanzador:
                                          % (que, '\n'.join(errs[:6]) or 'mira el registro'))
         try: self.proyecto.Save()
         except Exception: pass
+        try: self.eventos = CV.eventos_hw(dev, self.log)
+        except Exception as e:
+            self.eventos = []; self.log('  (no pude leer las alarmas de proceso: %s)' % CV.mensaje(e))
         self.paso('tia', 'ok')
         return ruta, item
 
@@ -415,6 +418,7 @@ class Lanzador:
         self.paso('puente', 'run')
         import puente_plcsim as P
         a = P.opciones(['--modo', 'api', '--solo-mps', '--instancia', nombre])
+        a.eventos = getattr(self, 'eventos', None) or []  # alarmas de proceso (OB40) que el puente debe disparar
         listo = threading.Event(); err = []
 
         def hilo():

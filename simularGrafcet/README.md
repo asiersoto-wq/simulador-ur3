@@ -7,6 +7,9 @@ Dos programas para Windows (TIA Portal V19 + S7-PLCSIM Advanced V6.0). No necesi
   abre TIA Portal online con el Main [OB1], arranca el puente (estaciones, puerto 8770) y abre el simulador web conectado.
   «Parar» apaga la instancia.
 - **Convertir1200a1500.exe** — solo la conversión: copia el proyecto en «…_1500» con una CPU S7-1500 y el mismo programa.
+  También activa las marcas de sistema y de ciclo en los mismos bytes que en el S7-1200 (FirstScan, Clock_1Hz…),
+  añade al S7-1500 un módulo de entradas DI 16x24VDC HF y uno de salidas DQ 16x24VDC HF en las direcciones del 1200,
+  y copia las alarmas de proceso (OB40) de las entradas. El puente las dispara en PLCSIM Advanced al cambiar la entrada.
 
 Descarga: release [`simular-latest`](../../releases/tag/simular-latest).
 

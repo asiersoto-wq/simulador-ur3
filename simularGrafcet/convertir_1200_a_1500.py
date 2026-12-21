@@ -25,7 +25,7 @@ import threading
 import time
 import traceback
 
-VERSION = '2.4'
+VERSION = '2.5'
 
 # CPUs S7-1500 que se pueden elegir (sin E/S integradas). Firmware V3.0: lo admiten TIA V18 y V19.
 # Para cada CPU se prueban, en orden, estas referencias/firmware hasta que TIA Portal acepte una.
@@ -713,6 +713,281 @@ def recrear_instancias(sw, items, log, avisos, final=True, imp=None, copiar=None
 
 
 # ------------------------------------------------------------------ conversión completa
+# ------------------------------------------------------------------ marcas de sistema y de ciclo
+TAGS_SISTEMA = {'system_byte', 'firstscan', 'diagstatusupdate', 'alwaystrue', 'alwaysfalse'}
+TAGS_CICLO = {'clock_byte', 'clock_10hz', 'clock_5hz', 'clock_2.5hz', 'clock_2hz', 'clock_1.25hz', 'clock_1hz',
+              'clock_0.625hz', 'clock_0.5hz'}
+
+
+def byte_de(direccion):
+    import re
+    m = re.match(r'%M[BWD]?(\d+)', (direccion or '').strip().upper())
+    return int(m.group(1)) if m else None
+
+
+def marcas_del_1200(it12, lista, log):
+    """(byte de marcas de sistema, byte de marcas de ciclo) que usa el S7-1200, o None si no están activadas.
+    El S7-1200 no las da por Openness: se deducen de las variables que TIA crea al activarlas (FirstScan, Clock_1Hz…)."""
+    at = atributos(it12)
+    sis = int(at['SystemMemoryByteAddress']) if at.get('SystemMemoryByte') is True and 'SystemMemoryByteAddress' in at else None
+    cic = int(at['ClockMemoryByteAddress']) if at.get('ClockMemoryByte') is True and 'ClockMemoryByteAddress' in at else None
+    if sis is not None or cic is not None:
+        return sis, cic
+    import re
+    for t in lista.get('tablas', []):
+        try:
+            with open(t['file'], encoding='utf-8-sig') as f:
+                xml = f.read()
+        except Exception:
+            continue
+        for bloque in re.findall(r'<SW\.Tags\.PlcTag\b.*?</SW\.Tags\.PlcTag>', xml, re.S):
+            n = re.search(r'<Name>([^<]*)</Name>', bloque); d = re.search(r'<LogicalAddress>([^<]*)</LogicalAddress>', bloque)
+            if not n or not d:
+                continue
+            nombre = n.group(1).strip().lower(); b = byte_de(d.group(1))
+            if b is None:
+                continue
+            if nombre in TAGS_SISTEMA and sis is None:
+                sis = b; log('  marcas de sistema del S7-1200 en MB%d (variable «%s»)' % (b, n.group(1)))
+            elif nombre in TAGS_CICLO and cic is None:
+                cic = b; log('  marcas de ciclo del S7-1200 en MB%d (variable «%s»)' % (b, n.group(1)))
+    return sis, cic
+
+
+def poner_marcas(it15, sis, cic, log, avisos):
+    """CPU > Marcas de sistema y de ciclo: las activa en el S7-1500 en los mismos bytes que en el S7-1200."""
+    import System
+    for activo, direccion, byte, que in (('SystemMemoryByte', 'SystemMemoryByteAddress', sis, 'marcas de sistema'),
+                                         ('ClockMemoryByte', 'ClockMemoryByteAddress', cic, 'marcas de ciclo')):
+        if byte is None:
+            continue
+        try:
+            it15.SetAttribute(activo, True)  # el byte solo aparece en Openness con la casilla marcada
+            try: it15.SetAttribute(direccion, System.UInt64(byte))
+            except Exception: it15.SetAttribute(direccion, byte)
+            log('  S7-1500: %s activadas en MB%d' % (que, byte))
+        except Exception as e:
+            avisos.append('No pude activar las %s (MB%d) en el S7-1500: %s. Hazlo a mano: CPU > Propiedades > '
+                          'Marcas de sistema y de ciclo.' % (que, byte, mensaje(e)))
+
+
+# ------------------------------------------------------------------ entradas, salidas y alarmas de proceso (OB40)
+# Módulos centrales del S7-1500 (la CPU 1511-1 PN no tiene E/S integradas). La DI HF admite alarmas de proceso.
+MOD_DI = ('DI 16x24VDC HF', ['6ES7 521-1BH00-0AB0'])
+MOD_DQ = ('DQ 16x24VDC/0.5A HF', ['6ES7 522-1BH01-0AB0', '6ES7 522-1BH00-0AB0'])
+FLANCOS = (('rising', 'RisingEdge'), ('falling', 'FallingEdge'))
+
+
+def items_de(item):
+    yield item
+    try: subs = list(item.DeviceItems)
+    except Exception: subs = []
+    for s in subs:
+        yield from items_de(s)
+
+
+def canales(item, io):
+    try: chs = list(item.Channels)
+    except Exception: return []
+    return [c for c in chs if str(c.IoType) == io and str(c.Type) == 'Digital']
+
+
+def inicio(item, io):
+    """Primer byte (%IB o %QB) del submódulo, o None."""
+    try:
+        for a in item.Addresses:
+            if str(a.IoType) == io:
+                return int(a.StartAddress)
+    except Exception:
+        pass
+    return None
+
+
+def activo(v):
+    return v is True or str(v).lower() in ('active', 'activated', 'enabled', 'true')
+
+
+def alarmas_de(item):
+    """[(canal, 'RisingEdge'|'FallingEdge', nombre del OB o None)] de las entradas digitales con alarma de proceso."""
+    res = []
+    for ch in canales(item, 'Input'):
+        at = atributos(ch)
+        for clave, tipo in FLANCOS:
+            mias = [k for k in at if clave in k.lower()]
+            if not any(activo(at[k]) for k in mias if isinstance(at[k], bool) or 'active' in k.lower() or 'enable' in k.lower()):
+                continue
+            ob = None
+            for k in mias:
+                v = at[k]
+                if v is None or isinstance(v, (bool, int, float)): continue
+                try: ob = str(v.Name); break
+                except Exception: pass
+            res.append((int(ch.Number), tipo, ob))
+    return res
+
+
+def entradas_1200(it12, log, avisos):
+    """Entradas y salidas integradas del S7-1200 y sus alarmas de proceso."""
+    di = dq = None; alarmas = []; muestra = None
+    for sub in items_de(it12):
+        if canales(sub, 'Input') and di is None:
+            di = inicio(sub, 'Input'); muestra = sub
+            alarmas = alarmas_de(sub)
+        if canales(sub, 'Output') and dq is None:
+            dq = inicio(sub, 'Output')
+    if di is not None:
+        log('  S7-1200: entradas integradas desde %%IB%d, salidas desde %%QB%s' % (di, dq if dq is not None else '?'))
+    for c, t, ob in alarmas:
+        log('  S7-1200: alarma de proceso en %%I%d.%d (%s) → %s' % ((di or 0) + c // 8, c % 8, 'flanco ascendente' if t == 'RisingEdge' else 'flanco descendente', ob or '¿OB?'))
+    return {'di': di, 'dq': dq, 'alarmas': alarmas, 'muestra': muestra}
+
+
+def obs_de_alarma(sw):
+    """Nombres de los OB de alarma de proceso (OB40…) del programa."""
+    res = []
+    def en(grp):
+        for b in grp.Blocks:
+            b = real(b)
+            try:
+                if b.GetType().Name == 'OB' and 'hardwareinterrupt' in str(b.SecondaryType).lower():
+                    res.append(str(b.Name))
+            except Exception:
+                pass
+        for g in grp.Groups:
+            en(g)
+    try: en(sw.BlockGroup)
+    except Exception: pass
+    return res
+
+
+def enchufar(tia, dev15, mod, pos, nombre, log):
+    """Pone un módulo en el bastidor del S7-1500 (posición pos). Devuelve el DeviceItem o None."""
+    texto, refs = mod
+    tids = []
+    for r in refs:
+        try:
+            tids += sorted({str(real(e).TypeIdentifier) for e in tia.HardwareCatalog.Find(r)
+                            if str(real(e).TypeIdentifier).startswith('OrderNumber:')}, reverse=True)
+        except Exception:
+            pass
+        tids += ['OrderNumber:%s/V%s' % (r, v) for v in ('2.2', '2.1', '2.0', '1.1', '1.0')]
+    rack = None
+    for it in dev15.DeviceItems:
+        try:
+            if any(it.CanPlugNew(t, nombre, pos) for t in tids[:3]): rack = it; break
+        except Exception:
+            pass
+    if rack is None:
+        rack = next(iter(dev15.DeviceItems), None)
+    vistos = set()
+    for t in tids:
+        if t in vistos: continue
+        vistos.add(t)
+        try:
+            if rack.CanPlugNew(t, nombre, pos):
+                m = rack.PlugNew(t, nombre, pos)
+                log('  S7-1500: %s (%s) en el slot %d' % (texto, t.replace('OrderNumber:', ''), pos))
+                return m
+        except Exception:
+            pass
+    return None
+
+
+def poner_inicio(mod, io, byte, log):
+    for sub in items_de(mod):
+        try:
+            for a in sub.Addresses:
+                if str(a.IoType) == io and int(a.StartAddress) != byte:
+                    try: a.StartAddress = byte
+                    except Exception: a.SetAttribute('StartAddress', byte)
+                    log('    dirección: %%%sB%d' % ('I' if io == 'Input' else 'Q', byte))
+        except Exception as e:
+            log('    (no pude poner la dirección %d: %s)' % (byte, mensaje(e)))
+
+
+def activar_alarma(ch, tipo, ob):
+    """Activa la alarma de proceso de un canal y le asigna el OB (el OB solo aparece con la alarma activada)."""
+    import System
+    at = atributos(ch)
+    flag = 'HardwareInterrupt%sActive' % tipo; link = 'HardwareInterrupt%sInterrupt' % tipo
+    if flag not in at:
+        clave = tipo[:-4].lower()
+        flag = next((k for k in at if clave in k.lower() and 'active' in k.lower()), flag)
+    v = at.get(flag)
+    if isinstance(v, bool) or v is None:
+        ch.SetAttribute(flag, True)
+    else:
+        ch.SetAttribute(flag, System.Enum.Parse(v.GetType(), 'Active'))
+    at = atributos(ch)
+    if link not in at:
+        link = next((k for k in at if tipo[:-4].lower() in k.lower() and 'interrupt' in k.lower() and k != flag), link)
+    ch.SetAttribute(link, ob)
+
+
+def configurar_es(tia, dev15, sw15, info, log, avisos):
+    """Añade entradas y salidas al S7-1500 en las mismas direcciones que el S7-1200 y copia sus alarmas de proceso."""
+    di = info['di'] if info['di'] is not None else 0
+    dq = info['dq'] if info['dq'] is not None else 0
+    m_di = enchufar(tia, dev15, MOD_DI, 2, 'DI_16', log)
+    if m_di is None:
+        avisos.append('No pude añadir el módulo de entradas %s al S7-1500.' % MOD_DI[0])
+    else:
+        poner_inicio(m_di, 'Input', di, log)
+    m_dq = enchufar(tia, dev15, MOD_DQ, 3, 'DQ_16', log)
+    if m_dq is None:
+        avisos.append('No pude añadir el módulo de salidas %s al S7-1500.' % MOD_DQ[0])
+    else:
+        poner_inicio(m_dq, 'Output', dq, log)
+
+    obs = obs_de_alarma(sw15)
+    alarmas = info['alarmas']
+    if obs and not alarmas:
+        if info.get('muestra') is not None:
+            chs = canales(info['muestra'], 'Input')
+            if chs: log('  (atributos de un canal del S7-1200: %s)' % ', '.join(sorted(atributos(chs[0]))))
+        avisos.append('El programa tiene %s pero no encontré en el S7-1200 qué entrada lo dispara. Actívalo a mano en el '
+                      'S7-1500: módulo DI_16 > Entradas > canal > «Activar detección de flanco ascendente» y elige el OB.'
+                      % ', '.join(obs))
+        return
+    if not alarmas:
+        return
+    if m_di is None:
+        avisos.append('Sin módulo de entradas no se pueden configurar las alarmas de proceso (%s).' % ', '.join(obs))
+        return
+    chs = {}
+    for sub in items_de(m_di):
+        for ch in canales(sub, 'Input'):
+            chs[int(ch.Number)] = ch
+    for c, tipo, ob in alarmas:
+        nombre = ob if ob and buscar_bloque(sw15, ob) is not None else (obs[0] if obs else None)
+        bloque = buscar_bloque(sw15, nombre) if nombre else None
+        donde = '%%I%d.%d' % (di + c // 8, c % 8)
+        if bloque is None or c not in chs:
+            avisos.append('No pude configurar la alarma de proceso de %s: %s.' % (donde, 'falta el OB' if bloque is None else 'el canal no existe'))
+            continue
+        try:
+            activar_alarma(chs[c], tipo, real(bloque))
+            log('  S7-1500: alarma de proceso en %s (%s) → %s' % (donde, 'flanco ascendente' if tipo == 'RisingEdge' else 'flanco descendente', nombre))
+        except Exception as e:
+            avisos.append('No pude configurar la alarma de proceso de %s → %s: %s. Hazlo a mano en DI_16 > Entradas.'
+                          % (donde, nombre, mensaje(e)))
+
+
+def eventos_hw(dev, log=None):
+    """Alarmas de proceso configuradas en un dispositivo, para que el puente las dispare en PLCSIM Advanced:
+    [{'canal', 'flanco', 'byte', 'bit'}]."""
+    res = []
+    for top in dev.DeviceItems:
+        for sub in items_de(top):
+            al = alarmas_de(sub)
+            if not al: continue
+            ini = inicio(sub, 'Input') or 0
+            for c, tipo, ob in al:
+                res.append({'canal': c, 'flanco': tipo, 'byte': ini + c // 8, 'bit': c % 8, 'ob': ob or ''})
+                if log: log('  alarma de proceso: %%I%d.%d (%s) → %s' % (ini + c // 8, c % 8, tipo, ob or 'OB'))
+    return res
+
+
 def convertir(ruta_ap, cpu='1511', borrar_1200=False, log=print):
     t0 = time.time()
     ruta_ap = os.path.abspath(ruta_ap)
@@ -787,6 +1062,18 @@ def convertir(ruta_ap, cpu='1511', borrar_1200=False, log=print):
 
         log('Copiando en el S7-1500 …')
         importar(SE, sw15, lista, log, avisos, proyecto, sw12)
+
+        log('Marcas de sistema y de ciclo …')
+        sis, cic = marcas_del_1200(it12, lista, log)
+        if sis is None and cic is None:
+            log('  el S7-1200 no las usa')
+        poner_marcas(it15, sis, cic, log, avisos)
+
+        log('Entradas, salidas y alarmas de proceso …')
+        try:
+            configurar_es(tia, dev15, sw15, entradas_1200(it12, log, avisos), log, avisos)
+        except Exception as e:
+            avisos.append('No pude configurar las entradas y salidas del S7-1500: %s' % mensaje(e))
 
         log('Compilando el S7-1500 …')
         errores = []

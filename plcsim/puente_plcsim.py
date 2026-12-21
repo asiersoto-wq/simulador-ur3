@@ -386,8 +386,45 @@ class MpsDemo:
 
 
 class MpsApi:
-    """API de PLCSIM Advanced para las estaciones: cada estación puede usar su instancia (o la del puente)."""
-    def __init__(self, a): self.a = a; self.api = None; self.inst = {}
+    """API de PLCSIM Advanced para las estaciones: cada estación puede usar su instancia (o la del puente).
+    Si el PLC tiene alarmas de proceso (OB40) en entradas digitales, al cambiar esa entrada el puente dispara la alarma
+    con ProcessEvent: PLCSIM Advanced no las lanza solo con escribir la entrada."""
+    def __init__(self, a, log=print):
+        self.a = a; self.api = None; self.inst = {}; self.ev = {}; self.img = {}; self.log = log or (lambda *_: None)
+
+    def eventos(self, name):
+        """[(byte, bit, hwid, canal, tipo)] de las alarmas de proceso configuradas en la instancia."""
+        try: conf = list(self.inst[name].GetConfiguredProcessEvents())
+        except Exception: return []
+        mapa = getattr(self.a, 'eventos', None) or []
+        res = []
+        for e in conf:
+            tipo = str(e.ProcessEventType)
+            if tipo not in ('RisingEdge', 'FallingEdge'): continue
+            c = int(e.Channel)
+            m = next((x for x in mapa if int(x['canal']) == c and x['flanco'] == tipo), None) \
+                or next((x for x in mapa if int(x['canal']) == c), None)
+            byte, bit = (int(m['byte']), int(m['bit'])) if m else (c // 8, c % 8)
+            res.append((byte, bit, e.HardwareIdentifier, e.Channel, e.ProcessEventType))
+            self.log('Alarma de proceso: %%I%d.%d (%s) → se dispara al cambiar la entrada' % (byte, bit, tipo))
+        return res
+
+    def disparar(self, name, addr, b):
+        evs = self.ev.get(name)
+        if not evs: return
+        img = self.img.setdefault(name, {})
+        for byte, bit, hwid, ch, tipo in evs:
+            if not (addr <= byte < addr + len(b)): continue
+            nuevo = (b[byte - addr] >> bit) & 1; viejo = img.get(byte)
+            if viejo is None: continue
+            viejo = (viejo >> bit) & 1
+            if (nuevo, viejo) == ((1, 0) if str(tipo) == 'RisingEdge' else (0, 1)):
+                try:
+                    try: self.inst[name].ProcessEvent(hwid, ch, tipo, 0)  # el último es «out» (número de secuencia)
+                    except TypeError: self.inst[name].ProcessEvent(hwid, ch, tipo)
+                except Exception as e:
+                    self.log('No se pudo disparar la alarma de %%I%d.%d: %s' % (byte, bit, e))
+        for i, x in enumerate(b): img[addr + i] = x
     def open(self, inst=None):
         if self.api is None:
             self.api = cargar_api(self.a.dll)
@@ -400,14 +437,17 @@ class MpsApi:
                 raise PuenteError('no_instance', 'No hay ninguna instancia «%s» en marcha en PLCSIM Advanced. Instancias: %s'
                                   % (name, ', '.join(names) or 'ninguna'), name=name, names=names)
             self.inst[name] = self.api.CreateInterface(name)
+            self.ev[name] = self.eventos(name); self.img.pop(name, None)
         return 'PLCSIM Advanced, instancia %s' % name
     def state(self, inst=None):
         return str(self.inst[inst or self.a.instancia].OperatingState)
     def write(self, inst, addr, b):
-        self.inst[inst or self.a.instancia].InputArea.WriteBytes(addr, self.Array[self.Byte](list(b)))
+        name = inst or self.a.instancia
+        self.inst[name].InputArea.WriteBytes(addr, self.Array[self.Byte](list(b)))
+        self.disparar(name, addr, bytes(b))
     def read(self, inst, addr, n, ib=None):
         return bytes(self.inst[inst or self.a.instancia].OutputArea.ReadBytes(addr, n))
-    def close(self): self.inst = {}
+    def close(self): self.inst = {}; self.ev = {}; self.img = {}
 
 
 class MpsBridge:
@@ -418,7 +458,7 @@ class MpsBridge:
         self.a = a; self.log = log or (lambda *_: None); self.on_change = on_change
         if a.modo == 'db':
             self.log('Las estaciones MPS necesitan PLCSIM Advanced (modo api) o el modo de prueba: con S7 PUT/GET se usa el PLC de prueba')
-        self.plc = MpsApi(a) if a.modo == 'api' else MpsDemo(a)
+        self.plc = MpsApi(a, self.log) if a.modo == 'api' else MpsDemo(a)
         self.st = []; self.inb = {}; self.clients = set(); self.ok = False; self.run = False
         self.info = 'Esperando a la página del simulador…'; self.err = None; self.cycles = 0; self.last = None; self.last_tx = 0
         self.dev = ''; self.cpu = ''
