@@ -25,7 +25,7 @@ import threading
 import time
 import traceback
 
-VERSION = '2.6'
+VERSION = '2.7'
 
 # CPUs S7-1500 que se pueden elegir (sin E/S integradas). Firmware V3.0: lo admiten TIA V18 y V19.
 # Para cada CPU se prueban, en orden, estas referencias/firmware hasta que TIA Portal acepte una.
@@ -1009,6 +1009,7 @@ def configurar_es(tia, dev15, sw15, info, log, avisos):
         return
     if not alarmas:
         return
+    log('  alarmas de proceso del S7-1200 a copiar: ' + (', '.join('canal %d %s' % (c, t) for c, t, _ in alarmas) or 'ninguna'))
     if m_di is None:
         avisos.append('Sin módulo de entradas no se pueden configurar las alarmas de proceso (%s).' % ', '.join(obs))
         return
@@ -1026,7 +1027,10 @@ def configurar_es(tia, dev15, sw15, info, log, avisos):
         try:
             activar_alarma(chs[c], tipo, real(bloque))
             log('  S7-1500: alarma de proceso en %s (%s) → %s' % (donde, 'flanco ascendente' if tipo == 'RisingEdge' else 'flanco descendente', nombre))
+            log('  (comprobación OB40) canal %d del S7-1500: %s' % (c, ', '.join('%s=%s' % (k, getattr(v, 'Name', v))
+                for k, v in sorted(atributos(chs[c]).items()) if 'interrupt' in k.lower() or 'edge' in k.lower())))
         except Exception as e:
+            log('  (diagnóstico OB40) atributos del canal %d del S7-1500: %s' % (c, ', '.join('%s=%s' % kv for kv in sorted(atributos(chs[c]).items()))))
             avisos.append('No pude configurar la alarma de proceso de %s → %s: %s. Hazlo a mano en DI_16 > Entradas.'
                           % (donde, nombre, mensaje(e)))
 
